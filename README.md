@@ -242,6 +242,18 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## T-Deck Plus: ParkCheck (v2.3)
+`ParkCheck-T-Deck/` is the firmware for the LilyGO T-Deck Plus that goes with Park Universe: GPS check-in and
+check-out at the 72 parks and 7 pools, safety checks, issues and notes, and mapping assets with the app's own layers,
+types, icons and condition words. To install, flash `ParkCheck-T-Deck-Plus-v2.3.bin` at address 0x0 with
+esptool-js (steps in `ParkCheck-T-Deck/README.md`). Its `assets.csv` goes into Park Universe with
+`ParkCheck-T-Deck/tools/assets_to_sql.py`, and the items show up on the next Team sync.
+If types are added to the app, re-run `tools/make_icons.py` so the T-Deck matches.
+
+## v2.10.1
+- New asset types: Bike rack, Goal or hoop, Fence or gate, Hose bib; Snow depth points in the Snow layer.
+- The web map's menu shows its real version (it used to say v2.0).
+
 ## Offline map with storage (v2.10)
 Menu ⋮ → **Offline map…** (also a tile under **Work**).
 - **Download for offline** saves the satellite photo of every park onto the phone: **Standard** (about 27 MB) or
