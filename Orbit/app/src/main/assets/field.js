@@ -206,7 +206,7 @@ body.walking .dock,body.walking .card,body.walking .ly-bar:not(.fl-bar),body.osm
     [/grill|bbq|barbecue/, "grill"], [/restroom|bathroom|toilet/, "bathroom"], [/fire ?pit/, "firepit"], [/fountain|drinking|bottle fill/, "fountain"], [/light|lamp|pole|luminaire/, "light"],
     [/mail ?box|cbu/, "mailbox"], [/newspaper/, "newspaper"], [/picnic|table/, "table"], [/playground|play structure|tot lot/, "playground"], [/sign/, "sign"], [/pot|planter/, "flowerpot"],
     [/shelter|pavilion|structure|gazebo/, "structure"], [/ramp|curb cut|ada/, "ramp"], [/stair|steps/, "steps"],
-    [/lateral/, "lateral"], [/main ?line|mainline|\bmain\b/, "mainline"], [/plow|route/, "route"], [/sidewalk|walk|path|trail/, "walk"],
+    [/lateral/, "lateral"], [/main ?line|mainline|\bmain\b/, "mainline"], [/snow ?depth|depth/, "depth"], [/plow|route/, "route"], [/sidewalk|walk|path|trail/, "walk"],
     [/batting cage|cage/, "cage"], [/ball ?field|diamond|infield|softball|baseball/, "ballfield"], [/parking|lot/, "parking"], [/snow storage|storage/, "storage"], [/no ?plow|do not plow/, "noplow"]];
   function matchType(hint, geom) {
     var h = String(hint || "").toLowerCase().trim(); if (!h) return "";

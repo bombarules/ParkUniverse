@@ -45,7 +45,7 @@
     mainline: [["pipe", "Pipe size", "select:PIPE"], ["material", "Material", "select:MATERIAL"], ["depth", "Depth (in)", "num"]],
     ballfield: [["surface", "Surface", "select:SURFACE"], ["bases", "Base distance (ft)", "num"], ["fence", "Fence distance (ft)", "num"]],
     cage: [["lanes", "Lanes", "num"]],
-    storage: [], noplow: [] };
+    storage: [], noplow: [], depth: [["depth", "Depth (in)", "num"]] };
   ["walk", "route", "ramp", "smailbox", "entrance", "exitgate", "steps", "icemelt", "shovel", "parking"].forEach(function (k) { F[k] = [["method", "Method", "select:METHOD"], ["melt", "Ice melt", "select:YESNO"], ["priority", "Priority", "select:PRIORITY"]]; });
   ["base", "bcage", "paint", "chalk", "dragscreen", "spikedrag", "rack", "tamper", "paintmachine", "gear"].forEach(function (k) { F[k] = [["qty", "Quantity", "num"], ["stored", "Stored at", "text"]]; });
   var LISTS = { SIZES: SIZES, PIPE: PIPE, MATERIAL: ["PVC Sch 40", "PVC Class 200", "PVC Class 315", "Poly", "Copper", "Ductile iron", "Other"],
@@ -73,7 +73,7 @@
     ["ramp", "Handicap ramp", "snow", "point", "\u267f", "#2563eb"], ["smailbox", "Mailbox", "snow", "point", "\ud83d\udceb", "#3949ab"],
     ["entrance", "Entrance gate", "snow", "point", "#IN", "#16a34a"], ["exitgate", "Exit gate", "snow", "point", "#OUT", "#dc2626"],
     ["steps", "Steps / stairs", "snow", "point", "#ST", "#78716c"], ["icemelt", "Ice melt spot", "snow", "point", "\ud83e\uddc2", "#94a3b8"],
-    ["shovel", "Other shovel spot", "snow", "point", "\u2744\ufe0f", "#0284c7"],
+    ["shovel", "Other shovel spot", "snow", "point", "\u2744\ufe0f", "#0284c7"], ["depth", "Snow depth", "snow", "point", "\ud83d\udccf", "#38bdf8"],
     ["property", "Property", "places", "point", "\ud83d\udccd", "#22d3ee"], ["parkfix", "Park pin", "places", "point", "\ud83d\udccd", "#22d3ee"],
     ["task", "Task", "work", "record", "\ud83d\udd27", "#f97316"], ["run", "Storm or checklist", "work", "record", "\u2611\ufe0f", "#0ea5e9"],
     ["tick", "Check-off", "work", "record", "\u2714\ufe0f", "#22c55e"], ["roster", "Team names", "work", "record", "\ud83d\udc65", "#7c3aed"],
@@ -145,7 +145,7 @@
     else if (a.type === "meter") { if (p.mxu) bits.push("MXU " + p.mxu); var rl = (p.readings || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; }), last = rl[rl.length - 1]; if (last) bits.push("last " + last.v + " on " + last.d); }
     else if ((a.type === "lateral" || a.type === "mainline") && p.pipe) bits.push(p.pipe);
     else if (p.qty) bits.push("qty " + p.qty);
-    if (layerOf(a) === "snow") { if (p.method) bits.push(p.method); if (p.melt === "Yes") bits.push("ice melt"); if (p.priority) bits.push("priority " + p.priority.charAt(0)); }
+    if (layerOf(a) === "snow") { if (p.depth !== undefined && p.depth !== "") bits.push(p.depth + " in deep"); if (p.method) bits.push(p.method); if (p.melt === "Yes") bits.push("ice melt"); if (p.priority) bits.push("priority " + p.priority.charAt(0)); }
     var m = measure(a); if (m) bits.push(m); return bits.join(" \u00b7 "); }
 
   /* ---------------- icons: tiny pictures, same on the map and in lists ---------------- */
