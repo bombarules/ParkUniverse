@@ -255,7 +255,7 @@
 
   /* ---------- recorded assets: a small model at each GPS spot ---------- */
   S.assets = [];
-  var ASSET3D = {}; ["bench", "trash", "dog", "grill", "bathroom", "firepit", "fountain", "light", "mailbox", "newspaper", "table", "playground", "field", "sign", "structure", "flowerpot", "other", "tree", "stump", "site"].forEach(function (k) { ASSET3D[k] = 1; });
+  var ASSET3D = {}; ["bench", "trash", "dog", "grill", "bathroom", "firepit", "fountain", "light", "mailbox", "newspaper", "table", "playground", "field", "sign", "structure", "flowerpot", "bikerack", "goal", "fence", "other", "tree", "stump", "site"].forEach(function (k) { ASSET3D[k] = 1; });
   function assetModel(a, x, z) {
     var r = rng(a.id || (a.type + x)), rot0 = r() * Math.PI * 2, pr = a.props || {}, rot = pr.rot != null && pr.rot !== "" && !isNaN(pr.rot) ? +pr.rot * Math.PI / 180 : rot0, cs = Math.cos(rot), sn = Math.sin(rot);
     function P(g, col, dx, y, dz, sx, sy, sz) { put(g, col, x + dx * cs - dz * sn, y, z + dx * sn + dz * cs, sx, sy, sz, -rot); }
@@ -285,6 +285,9 @@
       case "sign": P("box", "#5d4037", -1.1, 0, 0, .18, 2.2, .18); P("box", "#5d4037", 1.1, 0, 0, .18, 2.2, .18); P("box", "#6d4c41", 0, 1.1, 0, 2.6, 1.1, .14); P("box", "#f3e7c9", 0, 1.25, .08, 2.2, .7, .02); P("roof", "#4e342e", 0, 2.2, 0, 3, .5, .5); break;
       case "structure": [[-2.4, -1.8], [2.4, -1.8], [-2.4, 1.8], [2.4, 1.8]].forEach(function (o) { P("box", "#e9e2d2", o[0], 0, o[1], .3, 3, .3); }); P("roof", "#8d6e63", 0, 3, 0, 7, 2, 5.4); break;
       case "flowerpot": P("cyl", "#c46a3f", 0, 0, 0, .9, .7, .9); P("cyl", "#5a3d26", 0, .66, 0, .8, .05, .8); ["#e91e63", "#ffb703", "#ab47bc", "#ff7043"].forEach(function (c, i) { P("canopy", c, -.2 + (i % 2) * .4, .7, -.2 + Math.floor(i / 2) * .4, .35, .3, .35); }); P("canopy", "#5aa843", 0, .65, 0, .7, .4, .7); break;
+      case "bikerack": for (var bk = -1; bk <= 1; bk++) { P("box", "#475569", bk * .6, 0, -.3, .06, .8, .06); P("box", "#475569", bk * .6, 0, .3, .06, .8, .06); P("box", "#475569", bk * .6, .8, 0, .06, .06, .66); } break;
+      case "goal": P("cyl", "#4b5563", 0, 0, 0, .16, 3.05, .16); P("box", "#4b5563", 0, 2.85, .3, .1, .1, .6); P("box", "#f8fafc", 0, 2.75, .6, 1.8, 1.05, .06); P("box", "#ea580c", 0, 2.95, .64, .45, .25, .03); P("cyl", "#ea580c", 0, 3.05, .9, .46, .03, .46); break;
+      case "fence": [-2, 0, 2].forEach(function (fx) { P("box", "#6b7280", fx, 0, 0, .1, 1.25, .1); }); P("box", "#9ca3af", 0, 1.12, 0, 4.1, .06, .05); P("box", "#9ca3af", 0, .15, 0, 4.1, .06, .05); P("box", "#cbd5e1", 0, .15, 0, 4, .97, .02); break;
       default: P("cone", "#ff7a1a", 0, 0, 0, .7, 1.1, .7); P("cyl", "#ffffff", 0, .45, 0, .52, .15, .52);
     }
   }
