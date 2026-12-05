@@ -158,6 +158,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
   <button id="mSync" role="menuitem"><i>&#9729;</i><span>Team sync<small id="mSyncT" style="display:block;color:var(--mut);font-size:11.5px;font-weight:500"></small></span></button>
   <button id="mLayers" role="menuitem"><i>&#128477;</i>Map layers&hellip;</button>
   <button id="mDl" role="menuitem"><i>&#11015;</i>Download map&hellip;</button>
+  <button id="mOff" role="menuitem"><i>&#128190;</i>Offline map&hellip;</button>
   <button id="mCopy" role="menuitem"><i>&#128203;</i>Copy pin positions</button>
   <button id="mHome" role="menuitem"><i>&#127968;</i>Home screen settings</button>
   <hr><div class="mstat" id="m3dStat"></div>
@@ -255,13 +256,19 @@ var map=null,sel=-1,look=LS.get("pu-look3","map"),models=LS.get("pu-models",true
 var sat=look==="sat";
 var STD="mapbox://styles/mapbox/standard",SAT="mapbox://styles/mapbox/satellite-streets-v12",STREETS="mapbox://styles/mapbox/streets-v12";
 /* no signal: a plain dark background so parks and every mapped item still show; the normal map comes back with the signal */
-var OFFLINE_STYLE={version:8,name:"offline",glyphs:"mapbox://fonts/mapbox/{fontstack}/{range}.pbf",sources:{},layers:[{id:"bg",type:"background",paint:{"background-color":"#0d1b26"}}]},offMode=navigator.onLine===false;
-function styleFor(){return offMode?OFFLINE_STYLE:look==="sat"?SAT:look==="real"?STD:STREETS}
+/* no signal: the satellite photo saved on the phone (Work \u2192 Offline map) with every park and item drawn on top; labels use fonts inside the app */
+var USGS="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",offMode=navigator.onLine===false,offPreview=false;
+function offlineStyle(){var base=location.href.replace(/[?#].*$/,"").replace(/[^/]*$/,""),mz=19;try{mz=+JSON.parse(localStorage.getItem("pu-off-max")||"19")||19}catch(e){}
+  return{version:8,name:"offline",glyphs:base+"glyphs/{fontstack}/{range}.pbf",sources:{usgs:{type:"raster",tiles:[USGS],tileSize:256,maxzoom:mz,attribution:"USGS The National Map"}},
+    layers:[{id:"bg",type:"background",paint:{"background-color":"#0d1b26"}},{id:"usgs",type:"raster",source:"usgs",paint:{"raster-fade-duration":0}}]}}
+function styleFor(){return offMode?offlineStyle():look==="sat"?SAT:look==="real"?STD:STREETS}
 var offToldAt=0;
-function goOffline(){if(offMode||!map)return;offMode=true;map.setStyle(OFFLINE_STYLE);if(Date.now()-offToldAt>600000&&!document.body.classList.contains("gated")){offToldAt=Date.now();toast("No signal: showing your parks and items without the background map. It comes back when you\u2019re online.",6000)}}
+function goOffline(){if(offMode||!map)return;offMode=true;map.setStyle(offlineStyle(),{diff:false});if(Date.now()-offToldAt>600000&&!document.body.classList.contains("gated")){offToldAt=Date.now();toast("No signal: showing your parks and items without the background map. It comes back when you\u2019re online.",6000)}}
 /* the background map failed while the phone says it is online (weak signal): try again every couple of minutes */
-setInterval(function(){if(offMode&&map&&navigator.onLine!==false){offMode=false;map.setStyle(styleFor())}},120000);
-window.addEventListener("online",function(){if(offMode&&map){offMode=false;map.setStyle(styleFor());toast("Back online.")}});
+setInterval(function(){if(offMode&&!offPreview&&map&&navigator.onLine!==false){offMode=false;map.setStyle(styleFor(),{diff:false})}},120000);
+/* Offline map \u2192 Preview: show the saved map while online */
+function previewOffline(on){if(!map)return;on=!!on;if(on===offPreview&&on===offMode)return;offPreview=on;offMode=on||navigator.onLine===false;map.setStyle(styleFor(),{diff:false})}
+window.addEventListener("online",function(){if(offMode&&!offPreview&&map){offMode=false;map.setStyle(styleFor(),{diff:false});toast("Back online.")}});
 window.addEventListener("offline",function(){if(map&&!map.isStyleLoaded())goOffline()});
 var HOME={center:[-104.8885,39.7745],zoom:12.6,pitch:58,bearing:-22};
 function note(t){var n=$("note")||document.createElement("div");n.id="note";n.className="note glass";n.textContent=t;document.body.appendChild(n)}
@@ -498,6 +505,7 @@ $("mCopy").onclick=function(){closeMenu();var o={};PL.forEach(function(p){o[p.n]
   try{navigator.clipboard.writeText(j).then(function(){toast("Pin positions copied. Paste them in a message to keep or share them.")},function(){window.prompt("Copy these pin positions",j)})}catch(e){window.prompt("Copy these pin positions",j)}};
 $("mSync").onclick=function(){closeMenu();window.PUSync&&PUSync.open()};
 $("mLayers").onclick=function(){closeMenu();window.PUAssets&&PUAssets.openLayersPanel()};
+$("mOff").onclick=function(){closeMenu();if(window.PUOffline)PUOffline.open()};
 $("mDl").onclick=function(){closeMenu();window.PUAssets&&PUAssets.openExport(sel>=0?PL[sel].n:"")};
 $("mHome").onclick=function(){closeMenu();if(window.BombaNative&&BombaNative.homeSettings)BombaNative.homeSettings();else toast("Home screen settings are only in the Park Universe app.")};
 
@@ -608,7 +616,7 @@ window.__pu={PL:PL,pick:pick,tourStart:tourStart,tour:function(){return tour},ro
 var namesOn=true;function setNames(on){namesOn=on;if(!map)return;["pu-label","pu-sel-label","pu-dot","pu-glow"].forEach(function(id){if(map.getLayer(id))map.setLayoutProperty(id,"visibility",on?"visible":"none")})}
 function setTempLook(l){if(look===l)return;if(!prevLook)prevLook=look;look=l;sat=look==="sat";if(map)map.setStyle(styleFor())}
 function restoreLook(){if(prevLook){look=prevLook;prevLook=null;sat=look==="sat";if(map)map.setStyle(styleFor())}}
-window.PU={openSnowRules:function(i){openSnow(i)},map:function(){return map},look:function(){return look},setTempLook:setTempLook,restoreLook:restoreLook,setNames:setNames,PL:PL,pick:pick,openApps:function(){openApps()},selected:function(){return sel},toast:toast,padFor:padFor,std:function(){return look==="real"&&!offMode},offline:function(){return offMode},moveMode:moveMode,
+window.PU={openSnowRules:function(i){openSnow(i)},map:function(){return map},look:function(){return look},setTempLook:setTempLook,restoreLook:restoreLook,setNames:setNames,PL:PL,pick:pick,openApps:function(){openApps()},selected:function(){return sel},toast:toast,padFor:padFor,std:function(){return look==="real"&&!offMode},offline:function(){return offMode},previewOffline:previewOffline,previewing:function(){return offPreview},reloadOffline:function(){if(offMode&&map)map.setStyle(styleFor(),{diff:false})},moveMode:moveMode,
   closeAll:function(){closeMenu();closeSheet();closeApps();$("snow").hidden=true;closeCard();if(tour)tourStop()}};
 })();
 </script>
@@ -618,4 +626,5 @@ window.PU={openSnowRules:function(i){openSnow(i)},map:function(){return map},loo
 <script src="ops.js"></script>
 <script src="field.js"></script>
 <script src="team.js"></script>
+<script src="offline.js"></script>
 </body></html>
