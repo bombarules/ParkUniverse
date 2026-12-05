@@ -45,7 +45,7 @@
     mainline: [["pipe", "Pipe size", "select:PIPE"], ["material", "Material", "select:MATERIAL"], ["depth", "Depth (in)", "num"]],
     ballfield: [["surface", "Surface", "select:SURFACE"], ["bases", "Base distance (ft)", "num"], ["fence", "Fence distance (ft)", "num"]],
     cage: [["lanes", "Lanes", "num"]],
-    storage: [], noplow: [] };
+    storage: [], noplow: [], depth: [["depth", "Depth (in)", "num"]] };
   ["walk", "route", "ramp", "smailbox", "entrance", "exitgate", "steps", "icemelt", "shovel", "parking"].forEach(function (k) { F[k] = [["method", "Method", "select:METHOD"], ["melt", "Ice melt", "select:YESNO"], ["priority", "Priority", "select:PRIORITY"]]; });
   ["base", "bcage", "paint", "chalk", "dragscreen", "spikedrag", "rack", "tamper", "paintmachine", "gear"].forEach(function (k) { F[k] = [["qty", "Quantity", "num"], ["stored", "Stored at", "text"]]; });
   var LISTS = { SIZES: SIZES, PIPE: PIPE, MATERIAL: ["PVC Sch 40", "PVC Class 200", "PVC Class 315", "Poly", "Copper", "Ductile iron", "Other"],
@@ -58,10 +58,12 @@
     ["fountain", "Fountain", "assets", "point", "\u26f2", "#039be5"], ["light", "Light", "assets", "point", "\ud83d\udca1", "#f9a825"], ["mailbox", "Mailbox", "assets", "point", "\ud83d\udceb", "#3949ab"],
     ["newspaper", "Newspaper box", "assets", "point", "\ud83d\udcf0", "#546e7a"], ["table", "Picnic table", "assets", "point", "\ud83e\uddfa", "#a1887f"], ["playground", "Playground", "assets", "point", "\ud83c\udfa0", "#ef6c00"],
     ["field", "Athletic field", "assets", "point", "\u26bd", "#2e7d32"], ["sign", "Park sign", "assets", "point", "\ud83d\udea9", "#6d4c41"], ["structure", "Structure", "assets", "point", "\ud83c\udfe0", "#8e24aa"],
-    ["flowerpot", "Flower pot", "assets", "point", "\ud83c\udf37", "#d81b60"], ["other", "Other", "assets", "point", "\ud83d\udccd", "#607d8b"],
+    ["flowerpot", "Flower pot", "assets", "point", "\ud83c\udf37", "#d81b60"],
+    ["bikerack", "Bike rack", "assets", "point", "\ud83d\udeb2", "#0f766e"], ["goal", "Goal or hoop", "assets", "point", "\ud83c\udfc0", "#c2410c"], ["fence", "Fence or gate", "assets", "point", "\ud83d\udea7", "#78716c"],
+    ["other", "Other", "assets", "point", "\ud83d\udccd", "#607d8b"],
     ["tree", "Tree", "trees", "point", "@tree", "#15803d"], ["stump", "Stump", "trees", "point", "@stump", "#7c5a3a"], ["site", "Planting site", "trees", "point", "@site", "#65a30d"],
     ["head", "Sprinkler head", "irrigation", "point", "@head", "#ef4444"], ["backflow", "Backflow device", "irrigation", "point", "@backflow", "#14b8a6"],
-    ["timer", "Timer clock", "irrigation", "point", "@timer", "#eab308"], ["valve", "Zone valve", "irrigation", "point", "@valve", "#f97316"], ["coupler", "Quick coupler", "irrigation", "point", "@coupler", "#a855f7"], ["meter", "Water meter (MXU)", "irrigation", "point", "#M", "#0891b2"],
+    ["timer", "Timer clock", "irrigation", "point", "@timer", "#eab308"], ["valve", "Zone valve", "irrigation", "point", "@valve", "#f97316"], ["coupler", "Quick coupler", "irrigation", "point", "@coupler", "#a855f7"], ["meter", "Water meter (MXU)", "irrigation", "point", "#M", "#0891b2"], ["hosebib", "Hose bib", "irrigation", "point", "#HB", "#0d9488"],
     ["lateral", "Lateral line", "irrigation", "line", "@line", "#3b82f6"], ["mainline", "Mainline", "irrigation", "line", "@line", "#1d4ed8"],
     ["ballfield", "Ball field outline", "fields", "polygon", "@poly", "#c2410c"], ["cage", "Batting cage outline", "fields", "polygon", "@poly", "#64748b"],
     ["base", "Bases", "fields", "point", "#B", "#f5f5f4"], ["bcage", "Portable cage", "fields", "point", "\ud83e\udd45", "#475569"], ["paint", "Field paint", "fields", "point", "\ud83c\udfa8", "#db2777"],
@@ -71,7 +73,7 @@
     ["ramp", "Handicap ramp", "snow", "point", "\u267f", "#2563eb"], ["smailbox", "Mailbox", "snow", "point", "\ud83d\udceb", "#3949ab"],
     ["entrance", "Entrance gate", "snow", "point", "#IN", "#16a34a"], ["exitgate", "Exit gate", "snow", "point", "#OUT", "#dc2626"],
     ["steps", "Steps / stairs", "snow", "point", "#ST", "#78716c"], ["icemelt", "Ice melt spot", "snow", "point", "\ud83e\uddc2", "#94a3b8"],
-    ["shovel", "Other shovel spot", "snow", "point", "\u2744\ufe0f", "#0284c7"],
+    ["shovel", "Other shovel spot", "snow", "point", "\u2744\ufe0f", "#0284c7"], ["depth", "Snow depth", "snow", "point", "\ud83d\udccf", "#38bdf8"],
     ["property", "Property", "places", "point", "\ud83d\udccd", "#22d3ee"], ["parkfix", "Park pin", "places", "point", "\ud83d\udccd", "#22d3ee"],
     ["task", "Task", "work", "record", "\ud83d\udd27", "#f97316"], ["run", "Storm or checklist", "work", "record", "\u2611\ufe0f", "#0ea5e9"],
     ["tick", "Check-off", "work", "record", "\u2714\ufe0f", "#22c55e"], ["roster", "Team names", "work", "record", "\ud83d\udc65", "#7c3aed"],
@@ -143,7 +145,7 @@
     else if (a.type === "meter") { if (p.mxu) bits.push("MXU " + p.mxu); var rl = (p.readings || []).slice().sort(function (x, y) { return x.d < y.d ? -1 : x.d > y.d ? 1 : 0; }), last = rl[rl.length - 1]; if (last) bits.push("last " + last.v + " on " + last.d); }
     else if ((a.type === "lateral" || a.type === "mainline") && p.pipe) bits.push(p.pipe);
     else if (p.qty) bits.push("qty " + p.qty);
-    if (layerOf(a) === "snow") { if (p.method) bits.push(p.method); if (p.melt === "Yes") bits.push("ice melt"); if (p.priority) bits.push("priority " + p.priority.charAt(0)); }
+    if (layerOf(a) === "snow") { if (p.depth !== undefined && p.depth !== "") bits.push(p.depth + " in deep"); if (p.method) bits.push(p.method); if (p.melt === "Yes") bits.push("ice melt"); if (p.priority) bits.push("priority " + p.priority.charAt(0)); }
     var m = measure(a); if (m) bits.push(m); return bits.join(" \u00b7 "); }
 
   /* ---------------- icons: tiny pictures, same on the map and in lists ---------------- */
