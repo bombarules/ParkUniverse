@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.2
+- The ⋮ menu scrolls when it is taller than the screen, so Check for update and the version line are always reachable.
+
 ## T-Deck Plus: ParkCheck (v2.3)
 `ParkCheck-T-Deck/` is the firmware for the LilyGO T-Deck Plus that goes with Park Universe: GPS check-in and
 check-out at the 72 parks and 7 pools, safety checks, issues and notes, and mapping assets with the app's own layers,
