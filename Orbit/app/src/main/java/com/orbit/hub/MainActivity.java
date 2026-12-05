@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private static final int REQ_MEDIA_LOC = 55;
     private static final int REQ_GEO = 56;
     private String pendingOpen = "due";
+    private OfflineTiles tiles;
     private static final String DUE_CHANNEL = "due";
     private static final String EXTRA_OPEN = "open";
     private Uri lastCapture;
@@ -107,6 +108,7 @@ public class MainActivity extends Activity {
         // Follow the phone's larger text setting, but cap it so screens still fit.
         int zoom = Math.round(getResources().getConfiguration().fontScale * 100f);
         settings.setTextZoom(Math.max(85, Math.min(zoom, 115)));
+        tiles = new OfflineTiles(this);
         web.setWebViewClient(new AppClient());
         watchNetwork(settings);
         web.addJavascriptInterface(new Bridge(), "BombaNative");
@@ -219,9 +221,10 @@ public class MainActivity extends Activity {
             NetworkCapabilities nc = n == null ? null : cm.getNetworkCapabilities(n);
             boolean on = nc != null && nc.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET);
             settings.setCacheMode(on ? WebSettings.LOAD_DEFAULT : WebSettings.LOAD_CACHE_ELSE_NETWORK);
+            tiles.setOnline(on);
             cm.registerDefaultNetworkCallback(new ConnectivityManager.NetworkCallback() {
-                @Override public void onAvailable(Network network) { runOnUiThread(() -> settings.setCacheMode(WebSettings.LOAD_DEFAULT)); }
-                @Override public void onLost(Network network) { runOnUiThread(() -> settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK)); }
+                @Override public void onAvailable(Network network) { tiles.setOnline(true); runOnUiThread(() -> settings.setCacheMode(WebSettings.LOAD_DEFAULT)); }
+                @Override public void onLost(Network network) { tiles.setOnline(false); runOnUiThread(() -> settings.setCacheMode(WebSettings.LOAD_CACHE_ELSE_NETWORK)); }
             });
         } catch (Exception ignored) {
         }
@@ -416,6 +419,8 @@ public class MainActivity extends Activity {
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
             Uri u = req.getUrl();
+            WebResourceResponse tile = tiles == null ? null : tiles.serve(u);   // offline satellite map
+            if (tile != null) return tile;
             if ("https".equals(u.getScheme()) && HOST.equals(u.getHost())
                     && u.getPath() != null && u.getPath().startsWith(PREFIX)) {
                 String path = u.getPath().substring(PREFIX.length());
@@ -587,6 +592,30 @@ public class MainActivity extends Activity {
 
     /** Bridge the page's existing UI expects, under its original name. */
     public class Bridge {
+
+        /** Offline map: {"tiles":["z/x/y", ...]}. Progress arrives at window.bombaOffline({...}). */
+        @JavascriptInterface
+        public void offlineDownload(String json) {
+            try {
+                JSONArray a = new JSONObject(json).getJSONArray("tiles");
+                List<String> list = new ArrayList<>(a.length());
+                for (int i = 0; i < a.length(); i++) list.add(a.getString(i));
+                tiles.download(list, status -> web.post(() ->
+                        web.evaluateJavascript("window.bombaOffline&&window.bombaOffline(" + status + ")", null)));
+            } catch (Exception e) {
+                web.post(() -> web.evaluateJavascript("window.bombaOffline&&window.bombaOffline({\"error\":\"bad list\",\"finished\":true})", null));
+            }
+        }
+
+        @JavascriptInterface
+        public void offlineCancel() { tiles.cancel(); }
+
+        /** {"tiles": n, "bytes": n, "running": bool} */
+        @JavascriptInterface
+        public String offlineInfo() { return tiles.info(); }
+
+        @JavascriptInterface
+        public void offlineClear() { new Thread(() -> tiles.clear()).start(); }
 
         @JavascriptInterface
         public void requestApps() {

@@ -242,3 +242,20 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## Offline map with storage (v2.10)
+Menu ⋮ → **Offline map…** (also a tile under **Work**).
+- **Download for offline** saves the satellite photo of every park onto the phone: **Standard** (about 27 MB) or
+  **Sharpest** (about 94 MB, close enough to see benches and paths). It covers 250 m around each park, 800 m around
+  Central Park, anything mapped outside them, and the whole area zoomed out. It runs in the background with a progress bar
+  and Cancel; **Update saved map** later fills any gaps and adds newly mapped spots.
+- With no signal the map switches to the saved photo by itself, with every park, item and label drawn on top.
+  Places you look at while online are kept too.
+- **Preview the offline map** shows the saved version while you're online; **Delete** removes it (your work stays).
+- **Your work on this phone** lists mapped items, photos, field reports, space used, and changes waiting to upload.
+  Everything done without signal is saved on the phone at once and uploads by itself when you're back online.
+  The app also asks Android to keep this storage so it's never cleared to make room.
+- A **📴 No signal** pill at the top shows when you're offline and how many changes are waiting.
+- Satellite photo: USGS The National Map (USDA NAIP orthoimagery), public domain. It's saved inside the app's private
+  storage and removed if the app is uninstalled. Street names from the normal map aren't included.
+- Files: `OfflineTiles.java` (saving and serving the map pieces), `offline.js` (the screen), `glyphs/` (label font,
+  Open Sans, Apache 2.0). The web version shows the screen but can't save the map; that needs the phone app.
