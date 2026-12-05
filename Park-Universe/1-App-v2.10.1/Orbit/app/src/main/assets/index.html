@@ -1,0 +1,631 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Park Universe</title>
+<link href="vendor/mapbox-gl.css" rel="stylesheet">
+<style>
+:root{--glass:rgba(10,18,30,.78);--glass2:rgba(16,28,44,.92);--line:rgba(255,255,255,.14);--ink:#eef6ff;--mut:#9fb6cc;--acc:#4ee1a0;--acc2:#ffc857;--pool:#22d3ee;--snow:#7cc8ff;--danger:#ff7a6b;color-scheme:dark}
+*{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#05080d;color:var(--ink);font:15px/1.4 system-ui,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
+#map{position:fixed;inset:0}
+.glass{background:var(--glass);backdrop-filter:blur(14px) saturate(1.3);-webkit-backdrop-filter:blur(14px) saturate(1.3);border:1px solid var(--line);box-shadow:0 6px 24px rgba(0,0,0,.45)}
+/* top bar */
+.top{position:fixed;left:0;right:0;top:0;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 0;display:flex;align-items:flex-start;gap:8px;z-index:5;pointer-events:none}
+.top>*{pointer-events:auto}
+.brand{display:flex;align-items:center;gap:8px;padding:7px 14px 7px 8px;border-radius:99px;font-weight:800;letter-spacing:.2px}
+.brand svg{width:26px;height:26px;flex:none}
+.brand{cursor:pointer;transition:padding .2s}.brand>div{display:none}.brand:not(.open){padding:8px;border-radius:14px}
+.brand.open>div{display:block}.brand.open{padding:7px 14px 7px 8px;border-radius:99px}
+.brand small{display:block;font-weight:500;font-size:11px;color:var(--mut);letter-spacing:0;margin-top:-2px}
+.sp{flex:1}
+.rbtn{width:42px;height:42px;border-radius:14px;display:grid;place-items:center;font-size:19px}
+#bMe{font-size:17px;color:#7cc0ff}#bMe:active{background:#1e88ff}
+.rcol{display:flex;flex-direction:column;gap:8px}
+.rbtn[aria-pressed=true]{background:var(--acc);color:#04241a;border-color:transparent}
+/* dock */
+.dock{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(12px + env(safe-area-inset-bottom,0px));display:flex;gap:4px;padding:6px;border-radius:22px;z-index:5;width:min(440px,calc(100% - 16px));box-sizing:border-box;justify-content:space-between}
+.dock button{display:flex;flex-direction:column;align-items:center;gap:2px;min-width:0;flex:1 1 0;white-space:nowrap;padding:6px 2px;border:0;border-radius:16px;background:none;font-size:11.5px;font-weight:700;color:var(--mut)}
+.dock button i{font-style:normal;font-size:21px;line-height:1;color:var(--ink)}
+.dock button:active,.dock button.on{background:rgba(255,255,255,.1);color:var(--ink)}
+.dock .fly i{color:var(--acc2)}
+/* place card */
+.card{position:fixed;left:8px;right:8px;bottom:calc(var(--dockH,84px) + 6px);border-radius:18px;padding:11px 12px 9px;z-index:6;max-width:520px;margin:0 auto;max-height:calc(100% - var(--dockH,84px) - 90px - env(safe-area-inset-top,0px) - env(safe-area-inset-bottom,0px));overflow:auto;overscroll-behavior:contain}
+.card h2{margin:0 36px 0 0;font-size:18px;line-height:1.2;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cat{display:inline-flex;align-items:center;gap:5px;font-size:12px;color:var(--mut)}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--c);flex:none;box-shadow:0 0 0 2px rgba(255,255,255,.7)}
+.addr{margin:3px 0 6px;font-size:12.5px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.am{display:flex;flex-wrap:nowrap;gap:5px;margin:0 0 8px;overflow-x:auto;scrollbar-width:none}.am::-webkit-scrollbar{display:none}.am span{flex:none;background:rgba(255,255,255,.08);border:1px solid var(--line);border-radius:8px;padding:1px 7px;font-size:11.5px;white-space:nowrap}
+.x{position:absolute;right:8px;top:8px;width:30px;height:30px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:15px}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btns a,.btns button{flex:1 1 0;min-width:0;text-align:center;padding:7px 3px;letter-spacing:-.1px;border-radius:12px;text-decoration:none;font-weight:700;font-size:12.5px;border:1px solid var(--line);color:var(--ink);background:rgba(255,255,255,.06);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.btns .p{background:linear-gradient(135deg,#34d399,#22d3ee);color:#03221a;border-color:transparent}
+.btns .ic{flex:0 0 34px;padding-left:0;padding-right:0}
+.btns .fv[aria-pressed=true]{color:var(--acc2);border-color:var(--acc2)}
+@media (max-width:340px){.btns a,.btns button{font-size:11.5px}.dock button{font-size:10.5px}.dock button i{font-size:18px}.lytabs button{font-size:9px}.card h2{font-size:16.5px}}
+.lytabs{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:4px;margin-top:7px}
+.lytabs button{position:relative;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;padding:6px 1px 5px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:10px;line-height:1.1;white-space:nowrap;overflow:hidden;min-width:0}
+.lytabs i{font-style:normal;font-size:17px;line-height:1.1}.lytabs span{max-width:100%;overflow:hidden;text-overflow:ellipsis}.lytabs b{position:absolute;top:2px;right:3px;min-width:15px;height:15px;padding:0 4px;border-radius:8px;background:#22d3ee;color:#03221a;font-size:9.5px;line-height:15px;text-align:center}.lytabs b.z{display:none}.placing .ly-bar{display:none!important}
+.src{font-size:10.5px;color:var(--mut);margin:6px 0 0}
+/* sheet: places list */
+.sheet{position:fixed;left:0;right:0;bottom:0;height:68vh;border-radius:22px 22px 0 0;z-index:8;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);max-width:640px;margin:0 auto}
+.sh{padding:12px 14px 8px;display:flex;flex-direction:column;gap:9px;border-bottom:1px solid var(--line)}
+.shrow{display:flex;align-items:center;gap:8px}
+.shrow h3{margin:0;font-size:17px;flex:1}
+.flyl{border:0;border-radius:10px;padding:7px 11px;background:var(--acc2);color:#2a1d00;font-weight:800;font-size:13px}
+.search{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;outline:none}
+.search:focus{border-color:var(--acc)}
+.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chips button{flex:none;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:13px;font-weight:700;color:var(--mut)}
+.chips button[aria-pressed=true]{background:var(--ink);color:#08121c;border-color:transparent}
+.list{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
+.row{display:flex;gap:12px;align-items:flex-start;width:100%;text-align:left;padding:11px 16px;border:0;border-bottom:1px solid var(--line);background:none}
+.row .dot{margin-top:6px}
+.row b{display:block;font-size:15.5px}.row small{display:block;color:var(--mut);font-size:13px;margin-top:1px}
+.row:active{background:rgba(255,255,255,.06)}
+.empty{padding:28px 16px;color:var(--mut);text-align:center}
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:7}
+/* tour */
+.tour{position:fixed;left:10px;right:10px;top:calc(64px + env(safe-area-inset-top,0px));max-width:520px;margin:0 auto;border-radius:18px;padding:10px 12px;z-index:6;display:flex;align-items:center;gap:10px}
+.tour .tt{flex:1;min-width:0}
+.tour .tt small{display:block;color:var(--acc2);font-weight:800;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase}
+.tour .tt b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tour .tt span{display:block;color:var(--mut);font-size:12.5px}
+.tc{display:flex;gap:4px}
+.tc button{width:38px;height:38px;padding:0;white-space:nowrap;font-size:14px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:15px}
+.tc .pl{background:var(--acc2);color:#2a1d00;border-color:transparent}
+.bar{position:absolute;left:12px;right:12px;bottom:5px;height:3px;border-radius:3px;background:rgba(255,255,255,.12);overflow:hidden}
+.bar i{display:block;height:100%;background:var(--acc2);width:0;transition:width .4s}
+.touring .dock,.touring .card{display:none!important}
+.touring .toast{top:auto;bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+/* apps drawer */
+.drawer{position:fixed;inset:0;z-index:9;background:rgba(5,9,15,.94);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top,0px)) 14px calc(12px + env(safe-area-inset-bottom,0px))}
+.dhead{display:flex;gap:8px;align-items:center;margin-bottom:10px}
+.dhead .search{flex:1}
+.dsec{color:var(--mut);font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;margin:12px 4px 8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(76px,1fr));gap:12px 6px}
+.app{display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:6px 2px;border-radius:14px;font-size:12px;text-align:center;line-height:1.2}
+.app:active{background:rgba(255,255,255,.08)}
+.app img,.app .ai{width:52px;height:52px;border-radius:16px;display:grid;place-items:center;font-size:26px}
+.app .ai{background:var(--c,#2b3d52)}
+.app .ai3{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 75%,#fff),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.35);overflow:hidden}
+.app .ai3 img{width:100%;height:100%;border-radius:0;transform:scale(1.18)}
+.app span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.dscroll{flex:1;overflow:auto}
+/* menu */
+.menu{position:fixed;right:12px;top:calc(160px + env(safe-area-inset-top,0px));border-radius:16px;padding:6px;z-index:8;min-width:220px}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;text-align:left;font-size:14.5px}
+.menu button:active{background:rgba(255,255,255,.08)}
+.menu i{font-style:normal;width:22px;text-align:center}
+.menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.mstat{font-size:12px;color:var(--mut);padding:6px 12px 8px;max-width:260px}
+/* misc */
+.toast{position:fixed;left:50%;top:calc(66px + env(safe-area-inset-top,0px));transform:translateX(-50%);background:#0b1520;border:1px solid var(--line);color:#fff;padding:10px 16px;border-radius:99px;font-size:13.5px;z-index:20;max-width:92%;text-align:center;box-shadow:0 6px 20px rgba(0,0,0,.5)}
+.note{position:fixed;left:12px;right:12px;top:calc(70px + env(safe-area-inset-top,0px));z-index:6;padding:12px 14px;border-radius:14px;font-size:14px;max-width:520px;margin:0 auto}
+.moving{position:fixed;left:12px;right:12px;top:calc(64px + env(safe-area-inset-top,0px));z-index:6;padding:10px 14px;border-radius:14px;font-size:14px;font-weight:700;max-width:520px;margin:0 auto;display:flex;gap:10px;align-items:center;background:var(--acc2);color:#2a1d00}
+.moving span{flex:1}
+.xhair{position:fixed;left:50%;top:50%;width:64px;height:64px;margin:-32px 0 0 -32px;z-index:6;pointer-events:none}
+.xhair i,.xhair b{position:absolute;background:#fff;box-shadow:0 0 0 1.5px rgba(0,0,0,.65)}
+.xhair i{left:31px;top:0;width:2px;height:64px}.xhair b{top:31px;left:0;height:2px;width:64px}
+.xhair:after{content:"";position:absolute;left:24px;top:24px;width:12px;height:12px;border:2px solid #ffe066;border-radius:50%;box-shadow:0 0 0 1.5px rgba(0,0,0,.6)}
+.placebar{position:fixed;left:10px;right:10px;bottom:calc(14px + env(safe-area-inset-bottom,0px));z-index:7;border-radius:18px;padding:10px 12px;max-width:520px;margin:0 auto}
+.pbinfo{font-size:13px;color:var(--mut);margin-bottom:8px;text-align:center}
+.pbrot{display:flex;gap:6px;align-items:center;margin-bottom:8px}.pbrot button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:800;font-size:14px}
+.pbrot b{min-width:48px;text-align:center;font-size:15px}#pbField{flex:1.3}
+.pbbtns{display:flex;gap:6px}.pbbtns button{flex:1;white-space:nowrap;padding:11px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:800;font-size:13.5px}
+.pbbtns .p{flex:1.3;background:linear-gradient(135deg,#34d399,#22d3ee);color:#03221a;border-color:transparent}
+.placing .dock,.placing .card,.placing .top .rcol{display:none!important}.moving button{border:0;border-radius:10px;padding:6px 12px;background:rgba(0,0,0,.18);font-weight:800}
+.mapboxgl-ctrl-bottom-left,.mapboxgl-ctrl-bottom-right{bottom:calc(76px + env(safe-area-inset-bottom,0px))}
+.mapboxgl-ctrl-logo{opacity:.7}
+/* snow page */
+.snow{position:fixed;inset:0;background:#08121c;overflow:auto;z-index:10;padding-top:env(safe-area-inset-top,0px)}
+.snow .hd{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px;background:#08121c;border-bottom:1px solid var(--line);z-index:2}
+.snow .hd button{border:1px solid var(--line);background:rgba(255,255,255,.06);border-radius:10px;padding:6px 12px}
+.sb{padding:14px 16px 32px;max-width:720px;margin:0 auto}
+.sb h2{margin:0}.sb h3{margin:20px 0 8px;font-size:16px}.mut{color:var(--mut);margin:2px 0}
+.ph{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.ph div,.ph img{aspect-ratio:4/3;width:100%;object-fit:cover;border-radius:10px;border:1px dashed var(--line);display:flex;align-items:center;justify-content:center;text-align:center;font-size:12px;color:var(--mut)}
+.bx{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(255,255,255,.04)}.bx b{display:block}.tbc{font-size:12px;color:var(--mut)}
+.dd{display:grid;gap:10px}.dd section{border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
+.dd h4{margin:0 0 4px}.dd ul{margin:0;padding-left:20px}.dd li{margin:3px 0}.do h4{color:var(--acc)}.dont h4{color:var(--danger)}
+.fine{font-size:12px;color:var(--mut);margin-top:12px}
+@media (min-width:900px){.card{left:auto;right:16px;bottom:auto;top:calc(74px + env(safe-area-inset-top,0px));width:400px;max-height:80vh}.sheet{left:16px;right:auto;width:400px;top:calc(74px + env(safe-area-inset-top,0px));bottom:96px;height:auto;border-radius:22px}}
+</style>
+<script src="vendor/mapbox-gl.js"></script>
+<script src="vendor/three.min.js"></script>
+<script src="parks3d.js"></script>
+</head><body>
+<div id="map" role="region" aria-label="3D map of Central Park parks and pools"></div>
+
+<div class="top">
+  <div class="brand glass" id="brand" role="button" tabindex="0" aria-label="Park Universe" aria-expanded="false">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><defs><radialGradient id="pg" cx="12" cy="14" r="12" gradientUnits="userSpaceOnUse"><stop offset="0" stop-color="#9BE88A"/><stop offset=".6" stop-color="#3C9A48"/><stop offset="1" stop-color="#17502A"/></radialGradient></defs><ellipse cx="16" cy="19" rx="14" ry="3.6" fill="none" stroke="#E8C4A0" stroke-width="1.6" transform="rotate(-14 16 19)"/><circle cx="16" cy="19" r="8.5" fill="url(#pg)"/><rect x="15.3" y="6.5" width="1.4" height="5" fill="#7A5232"/><circle cx="16" cy="6.2" r="3.4" fill="#4DB55A"/><path d="M7.6 21.2A14 3.6 0 0 0 30 17" transform="rotate(-14 16 19)" fill="none" stroke="#E8C4A0" stroke-width="1.6"/></svg>
+    <div>Park Universe<small id="sub">Central Park · 79 places</small></div>
+  </div>
+  <div class="sp"></div>
+  <div class="rcol">
+    <button class="rbtn glass" id="bView" aria-label="Show the whole community">&#127757;</button>
+    <button class="rbtn glass" id="bMe" aria-label="Show where I am"><span style="display:inline-block;transform:rotate(-45deg)">&#10148;</span></button>
+    <button class="rbtn glass" id="bMenu" aria-label="Map options" aria-expanded="false">&#8942;</button>
+  </div>
+</div>
+
+<div class="menu glass" id="menu" hidden role="menu">
+  <button id="mSat" role="menuitem"><i>&#128506;</i><span id="mSatT">Map look: Bubble 3D</span></button>
+  <button id="mLight" role="menuitem"><i>&#127769;</i><span id="mLightT">Light: Auto</span></button>
+  <button id="m3d" role="menuitem"><i>&#127795;</i><span id="m3dT">Hide 3D models</span></button>
+  <hr>
+  <button id="mSync" role="menuitem"><i>&#9729;</i><span>Team sync<small id="mSyncT" style="display:block;color:var(--mut);font-size:11.5px;font-weight:500"></small></span></button>
+  <button id="mLayers" role="menuitem"><i>&#128477;</i>Map layers&hellip;</button>
+  <button id="mDl" role="menuitem"><i>&#11015;</i>Download map&hellip;</button>
+  <button id="mOff" role="menuitem"><i>&#128190;</i>Offline map&hellip;</button>
+  <button id="mCopy" role="menuitem"><i>&#128203;</i>Copy pin positions</button>
+  <button id="mHome" role="menuitem"><i>&#127968;</i>Home screen settings</button>
+  <hr><div class="mstat" id="m3dStat"></div>
+</div>
+
+<div class="tour glass" id="tour" hidden aria-live="polite">
+  <div class="tt"><small id="tTag">Fly-over</small><b id="tName"></b><span id="tSub"></span></div>
+  <div class="tc">
+    <button id="tPrev" aria-label="Previous place">&#9198;</button>
+    <button id="tPlay" class="pl" aria-label="Pause">&#10074;&#10074;</button>
+    <button id="tNext" aria-label="Next place">&#9197;</button>
+    <button id="tSpd" aria-label="Tour speed">1&times;</button>
+    <button id="tStop" aria-label="End fly-over">&#10005;</button>
+  </div>
+  <div class="bar"><i id="tBar"></i></div>
+</div>
+
+<div class="moving" id="moving" hidden><span id="movT"></span><button id="movX">Cancel</button></div>
+<div class="xhair" id="xhair" hidden aria-hidden="true"><i></i><b></b></div>
+<div class="placebar glass" id="placebar" hidden><div class="pbinfo" id="pbInfo">Satellite photo &middot; drag the map to line up the +</div>
+  <div class="pbrot" id="pbRot" hidden><button id="pbRL">&#10226; 15&deg;</button><b id="pbDeg">0&deg;</b><button id="pbRR">15&deg; &#10227;</button><button id="pbField" hidden aria-label="Field shape">&#9918; Diamond</button></div>
+  <div class="pbbtns"><button id="pbGps">&#128205; My GPS</button><button id="pbLook">Street map</button><button class="p" id="pbOk">Place here</button></div></div>
+
+<div class="card glass" id="card" hidden></div>
+
+<div class="scrim" id="scrim" hidden></div>
+<div class="sheet glass" id="sheet" hidden role="dialog" aria-label="Places">
+  <div class="sh">
+    <div class="shrow"><h3 id="sheetT">Places</h3><button class="flyl" id="addProp" style="background:linear-gradient(135deg,#34d399,#22d3ee);color:#03221a">&#65291; Property</button><button class="flyl" id="flyList">&#9992; Fly</button><button class="x" style="position:static" id="sheetX" aria-label="Close">&#10005;</button></div>
+    <input class="search" id="q" type="search" placeholder="Search parks and pools" autocomplete="off">
+    <div class="chips" id="chips"></div>
+  </div>
+  <div class="list" id="list"></div>
+</div>
+
+<div class="drawer" id="drawer" hidden role="dialog" aria-label="Apps">
+  <div class="dhead"><input class="search" id="dq" type="search" placeholder="Search apps" autocomplete="off"><button class="x" style="position:static" id="dX" aria-label="Close apps">&#10005;</button></div>
+  <div class="dscroll">
+    <div class="dsec">All41 apps</div><div class="grid" id="gIn"></div>
+    <div id="phoneSec" hidden><div class="dsec">Phone apps</div><div class="grid" id="gPh"></div></div>
+  </div>
+</div>
+
+<div class="snow" id="snow" hidden></div>
+
+<nav class="dock glass" aria-label="Park Universe">
+  <button id="dPlaces"><i>&#9776;</i>Places</button>
+  <button id="dFly" class="fly"><i>&#9992;</i>Fly over</button>
+  <button id="dAssets"><i>&#128205;</i>Assets</button>
+  <button id="dApps"><i>&#9638;</i>Apps</button>
+  <button id="dLive"><i>&#9673;</i>Live</button>
+</nav>
+
+<script>
+(function(){
+"use strict";
+/* ---------------- data ---------------- */
+var TOKEN="pk.eyJ1IjoiYm9tYmFydWxlcyIsImEiOiJjbXZvZzRjdTEwdG1qMnlxNDAxdWdqZ2U2In0.8u-9Ntnu7OCGUEVccIx6Qw";
+var CAT={large:["Large park","#34d399"],sports:["Sports field","#ffb454"],water:["Water feature","#38bdf8"],picnic:["Picnic","#ff7a6b"],small:["Small park","#a3e635"],dog:["Dog park","#c4a1ff"],amph:["Amphitheater","#fbbf24"],pool:["Pool","#22d3ee"],facility:["Facility / building","#94a3b8"],other:["Other property","#cbd5e1"]};
+/* parks: [name, mapX, mapY, category, amenities, address, mca slug] */
+var P=[["Central Park", 250, 742, "large", "80 acres, Playground, Benches, Fountain, Walking paths", "8801 Martin Luther King Jr Blvd, Denver, CO 80238", "central-park"], ["Spectator Park", 340, 812, "large", "Pickleball courts, Multi-age fitness course, Playground", "2650 N Dallas Wy, Denver, CO 80238", "spectator-park"], ["Observation Point", 410, 202, "large", "Gas grill, Shade structure, Picnic tables, Play area", "5969 Hanover St, Denver, CO 80238", "observation-point"], ["Runway 35 Sport Field", 298, 692, "sports", "Sand volleyball, Basketball court, Playground, Picnic tables", "Yosemite St, Denver, CO 80238", "runway-35-small-park-sport-field"], ["F54 Sports Field & Park", 352, 234, "sports", "Sand volleyball, Basketball court, Playground, Picnic tables", "R42G+JG, Denver, CO 80238", "f54-sports-field"], ["Puddle Jumper West Field", 190, 852, "sports", "Sport field, Playground, Picnic tables, Grill", "2401 Xenia St, Denver, CO 80238", "puddle-jumper-west-field"], ["Jet Stream East Field", 385, 688, "sports", "Sport field, Playground", "E 36th Ave, Denver, CO 80238", "jet-stream-east-field"], ["F-15 East Field", 418, 792, "sports", "Sport field, Playground", "2802 Hanover St, Denver, CO 80220", "f15-east-field"], ["Aviator West Field", 144, 792, "sports", "Sport field", "8054 E 28th Ave, Denver, CO 80238", "aviator-west-field"], ["Aviator East Field", 154, 798, "sports", "Sport field, Playground, Benches", "8054 E 28th Ave, Denver, CO 80238", "aviator-east-field"], ["Central Park Pavilion", 267, 762, "water", "Outdoor water feature, Pavilion", "8801 Martin Luther King Jr Blvd, Denver, CO 80238", "central-park-pavilion"], ["Conservatory Green Plaza", 177, 443, "water", "Outdoor water feature, Fire pit, Tables", "8304 E 49th Pl, Denver, CO 80238", "conservatory-green-plaza"], ["Beeler Park & Plaza", 247, 261, "water", "Outdoor water feature, Tables, Benches, Dog bag dispenser", "9215 E 57th Pl, Denver, CO 80238", "beeler-park-plaza"], ["West Crescent", 40, 775, "water", "Outdoor water feature, Tables", "2923 Roslyn St, Denver, CO 80238", "west-crescent"], ["Buffalo Wallow", 118, 312, "water", "Outdoor water feature", "5545 Valentia Ct, Denver, CO 80238", "buffalo-wallow"], ["Conservatory Green & Amphitheater", 263, 484, "amph", "Amphitheater, Picnic tables, Benches, Dog bag dispenser", "8912 E 47th Ave, Denver, CO 80238", "conservatory-green-amphitheater"], ["Founders’ Green & Amphitheater", 82, 777, "amph", "Amphitheater, Benches", "7601 29th Ave, Denver, CO 80238", "founders-green-amphitheater"], ["Pizza Park", 261, 371, "picnic", "Outdoor pizza oven, Picnic tables, Umbrellas, Trash", "8900 E 52nd Pl, Denver, CO 80238", "pizza-park"], ["Willow Bark Dog Park", 230, 332, "dog", "Dog park", "54th Pl, Denver, CO 80238", "willow-bark-dog-park"], ["Mews 1", 141, 705, "small", "Benches", "8015 E 34th Ave, Denver, CO 80238", "mews-1"], ["Mews 2", 161, 705, "small", "Pergola, Benches, Dog bag dispenser, Trash", "8153 E 34th Ave, Denver, CO 80238", "mews-2"], ["Mews 3", 125, 705, "small", "Benches, Dog bag dispenser, Trash", "7904 E 34th Ave, Denver, CO 80238", "mews-3"], ["Mews 4", 168, 708, "small", "Picnic tables, Trash", "8194 E 34th Ave, Denver, CO 80238", "mews-4"], ["Mews 5", 141, 719, "small", "Benches", "8012 E 33rd Ave, Denver, CO 80238", "mews-5"], ["Mews 6", 160, 719, "small", "Pergola, Benches, Dog bag dispenser", "8144 E 33rd Ave, Denver, CO 80238", "mews-6"], ["Summer Park", 397, 748, "small", "Playground, Benches", "9807 E 31st Ave, Denver, CO 80238", "summer-park"], ["Autumn Park", 382, 734, "small", "Shade, Benches, Dog bag dispensers", "9701 E 32nd Ave, Denver, CO 80238", "autumn-park"], ["Winter Park", 383, 708, "small", "Benches", "9708 E 34th Pl, Denver, CO 80238", "winter-park"], ["Spring Park", 330, 748, "small", "Pergola, Benches", "3105 Elmira Ct, Denver, CO 80238", "spring-park"], ["Arc Park", 404, 792, "small", "Playground, Benches, Dog bag dispensers", "9858 E 28th Ave, Denver, CO 80220", "arc-park"], ["Square Park", 423, 790, "small", "Benches", "9989 E 28th Pl, Denver, CO 80238", "square-park"], ["Terra Park", 165, 791, "small", "Benches", "8187 E 28th Ave, Denver, CO 80238", "terra-park"], ["Measurement Park", 111, 790, "small", "Benches", "7807 E 28th Pl, Denver, CO 80238", "measurement-park"], ["35th Drive & Wabash Street Park", 224, 690, "small", "Playground, Benches", "8599 E 35th Pl, Denver, CO 80238", "35-drive-wabash-street-park"], ["Charleston A Park", 200, 706, "small", "Benches, Dog bag dispensers", "3405 Xanthia St, Denver, CO 80238", "charleston-a-park"], ["Charleston B Park", 265, 706, "small", "Benches, Dog bag dispenser", "E 34th Ave, Denver, CO 80238", "charleston-b-park"], ["Charleston C Park", 361, 702, "small", "Benches, Dog bag dispenser", "3420 Alton St, Denver, CO 80238", "charleston-c-park"], ["Arrowhead Park", 345, 690, "small", "Benches, Dog bag dispenser", "3495 Florence Way, Denver, CO 80238", "arrowhead-park"], ["Cherry Pie Park", 485, 799, "small", "Benches", "2754 Kenton Ct, Denver, CO 80238", "cherry-pie-park"], ["Rumble Park", 465, 795, "small", "Benches, Dog bag dispenser, Trash", "2790 Jamaica Way, Denver, CO 80238", "rumble-park"], ["Sail Park", 300, 805, "small", "Benches", "E 27th Ave, Denver, CO 80238", "sail-park"], ["Heritage Park", 230, 835, "small", "Benches", "E 25th Ave, Denver, CO 80238", "heritage-park"], ["Harvest Park", 95, 820, "small", "Community table, Playground", "Tamarac St, Denver, CO 80238", "harvest-park"], ["Constellation Park", 150, 915, "small", "Shade, Benches", "20th Pl, Denver, CO 80238", "constellation-park"], ["Bouquet Park", 120, 808, "small", "Benches", "11447 W 27th Ave, Denver, CO 80238", "bouquet-park"], ["Song Bird Park", 147, 850, "small", "Pergola, Benches, Trash", "8055 E 24th Ave, Denver, CO 80238", "song-bird-park"], ["24th Ave. Park", 361, 844, "small", "Pergolas, Benches", "2441 Alton Street, Denver, CO 80238", "24-ave-park"], ["Fred Thomas Park", 35, 865, "small", "Playground, Sport fields", "2400 Quebec St, Denver, CO 80207", "fred-thomas-park"], ["MLK Park", 69, 762, "small", "Benches", "7511 M.L.K. Jr Blvd, Denver, CO 80207", "mlk-park"], ["Aurora Park (Fulton St)", 455, 838, "small", "Playground, Benches", "2526 Fulton Street, Aurora, CO 80010", "26-fulton-park"], ["Aurora Park (Elmira St)", 420, 842, "small", "Playground, Picnic shelter", "2503 Elmira St, Aurora, CO 80010", "aurora-park"], ["Green Links", 142, 422, "small", "Benches, Community garden plots", "8052 E 50th Dr, Denver, CO 80238", "green-links"], ["Valencia Street Parkway", 122, 430, "small", "Benches", "5000 Valentia St, Denver, CO 80238", "valentia-street-parkway"], ["Spinning Spokes Parklet", 185, 408, "small", "Community garden plots", "5038 Yosemite St, Denver, CO 80238", "spinning-spokes-parklet"], ["Prairie Basin Park", 82, 385, "small", "Open space", "8198 E 51st Ave, Denver, CO 80238", "prairie-basin-park"], ["Boston Street Garden", 72, 395, "small", "Trail, Benches", "6270 E 52nd Ave, Denver, CO 80238", "boston-street-garden"], ["Wicker Park", 275, 385, "small", "Playground", "5190 Beeler Ct, Denver, CO 80239", "wicker-park"], ["Lilac Lane Passageway", 268, 360, "small", "Trellis", "8946 Beekman Pl, Denver, CO 80238", "lilac-lane-passageway"], ["Cottonwood Gallery", 190, 352, "small", "Playground, Benches", "5106 Verbena St, Denver, CO 80238", "cottonwood-gallery"], ["Quilted Garden Park", 165, 318, "small", "Playground, Benches", "5477 Willow St, Denver, CO 80238", "quilted-garden-park"], ["Prairie Meadows Park", 142, 335, "small", "Open space, Playground, Benches, Trash", "8300 E Prairie Meadow Dr, Denver, CO 80238", "prairie-meadows-park"], ["Sandhills Prairie Park", 205, 320, "small", "Greenspace", "8760 54th Pl, Denver, CO 80238", "sandhills-prairie-park"], ["Uplands Park", 142, 399, "small", "Benches", "5026 Steele St, Denver, CO 80216", "uplands-park"], ["Willow Basin Park", 90, 275, "small", "Greenspace, Access to trails", "5026 Steele St, Denver, CO 80216", "willow-basin-park"], ["Beeler Street Parkway", 247, 225, "small", "Trail, Benches", "9240 E 59th N Pl, Denver, CO 80239", "beeler-street-parkway"], ["Cottonwood Clearing Park", 243, 191, "small", "Benches", "9190 E 59th N Pl, Denver, CO 80238", "cottonwood-clearing-park"], ["Pea Pod Park", 288, 176, "small", "Benches, Dog bag dispenser, Trash", "9384 E 59th N Pl, Denver, CO 80239", "pea-pod-park"], ["59th Place Parkway", 278, 188, "small", "Trail, Climbing rocks, Balance logs", "5952 Boston Ct, Denver, CO 80238", "59-place-parkway"], ["Lifted Meadow Park", 278, 220, "small", "Dog bag dispenser, Trash", "5852 Boston Ct, Denver, CO 80238", "lifted-meadow-park"], ["Rolling Bluff Park", 278, 154, "small", "Benches, Play structures", "9390 E 61st Pl, Denver, CO 80238", "rolling-bluff-park"], ["Front Porch Park", 248, 122, "small", "Pergola, Picnic tables, Benches", "9006 62nd Ave, Denver, CO 80238", "front-porch-park"], ["North Prairie Basin", 250, 85, "small", "Open space", "6143-6101 Chester Wy, Denver, CO 80239", "north-prairie-basin"]];
+/* pools: [name, amenities, address, mca slug, park it sits next to] */
+var POOLS=[
+ ["Aviator Pool","Community's first pool, Adult & youth programs, Party pad","8054 E 28th Ave, Denver, CO 80238","aviator-pool","Aviator West Field"],
+ ["F-15 Pool","Lap lanes, Lots of shade, Splash features, Playground nearby","2831 Hanover St, Denver, CO 80238","f15-pool","F-15 East Field"],
+ ["Puddle Jumper Pool","Zero-depth entry, Shallow for little ones, Splash fountains, Party pad","2401 Xenia St, Denver, CO 80238","puddle-jumper-pool","Puddle Jumper West Field"],
+ ["Jet Stream Pool","Lap lanes, Diving board, Room to play","3574 Alton St, Denver, CO 80238","jet-stream-pool","Jet Stream East Field"],
+ ["Runway 35 Pool","Competition pool, Swim team, Diving board","8863 E 47th Ave, Denver, CO 80238","runway-35-pool","Conservatory Green & Amphitheater"],
+ ["Maverick Pool","Family leisure pool, 4 lap lanes, Splash features","8822 Beekman Pl, Denver, CO 80238","maverick-pool","Conservatory Green Plaza"],
+ ["Splash Landing Pool","Lap lanes, Two slides, Zero-depth entry, Party pad","9888 E 59th Pl, Denver, CO 80238","splashlanding-pool","F54 Sports Field & Park"]];
+var EST={"Central Park":"2007"};
+/* exact GPS (lon, lat) */
+var KML={"Front Porch Park": [-104.8818577, 39.8087565], "Cottonwood Clearing Park": [-104.8822064, 39.8044109], "Beeler Park & Plaza": [-104.88194, 39.8], "Lifted Meadow Park": [-104.8794042, 39.8025798], "Pea Pod Park": [-104.8784725, 39.8053503], "Rolling Bluff Park": [-104.8793898, 39.8067463], "F54 Sports Field & Park": [-104.8736875, 39.8015625]};
+function fb(p){var x=p[1],y=p[2];return [-104.8820+(x-247)/12255,y<570?39.79976-(y-265)/15900:39.7601-(y-762)/15900]}
+
+var LS={get:function(k,d){try{var v=localStorage.getItem(k);return v==null?d:JSON.parse(v)}catch(e){return d}},set:function(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+var slug=function(s){return String(s).toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"")};
+var esc=function(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})};
+var $=function(id){return document.getElementById(id)};
+
+/* one list: 72 parks + 7 pools.  src: 0 approximate, 1 address lookup, 2 exact */
+var PL=P.map(function(p){return{n:p[0],cat:p[3],am:p[4],addr:p[5],mca:p[6],ll:KML[p[0]]||fb(p),src:KML[p[0]]?2:0,pool:false}});
+POOLS.forEach(function(q,k){
+  var near=PL.filter(function(x){return x.n===q[4]})[0],base=near?near.ll:[-104.8895,39.7735];
+  PL.push({n:q[0],cat:"pool",am:q[1],addr:q[2],mca:q[3],ll:[base[0]+.0014*Math.cos(k*1.7+.6),base[1]+.0010*Math.sin(k*1.7+.6)],src:0,pool:true});
+});
+var BASE=PL.length;
+var GEO=LS.get("geo2",{}),OVR=LS.get("pins_ll2",{}),FAV=LS.get("fav5",{});
+var ROT=LS.get("pu-rot",{}),FLD=LS.get("pu-field",{});
+PL.forEach(function(p){if(!KML[p.n]&&GEO[p.n]){p.ll=GEO[p.n];p.src=1}if(OVR[p.n]){p.ll=OVR[p.n];p.src=2}if(ROT[p.n]!=null)p.rot=ROT[p.n];if(FLD[p.n])p.field=FLD[p.n]});
+$("sub").textContent="Central Park \u00b7 "+PL.length+" places";
+
+/* ---------------- map ---------------- */
+var map=null,sel=-1,look=LS.get("pu-look3","map"),models=LS.get("pu-models",true),light=LS.get("pu-light","auto");
+var sat=look==="sat";
+var STD="mapbox://styles/mapbox/standard",SAT="mapbox://styles/mapbox/satellite-streets-v12",STREETS="mapbox://styles/mapbox/streets-v12";
+/* no signal: a plain dark background so parks and every mapped item still show; the normal map comes back with the signal */
+/* no signal: the satellite photo saved on the phone (Work \u2192 Offline map) with every park and item drawn on top; labels use fonts inside the app */
+var USGS="https://basemap.nationalmap.gov/arcgis/rest/services/USGSImageryOnly/MapServer/tile/{z}/{y}/{x}",offMode=navigator.onLine===false,offPreview=false;
+function offlineStyle(){var base=location.href.replace(/[?#].*$/,"").replace(/[^/]*$/,""),mz=19;try{mz=+JSON.parse(localStorage.getItem("pu-off-max")||"19")||19}catch(e){}
+  return{version:8,name:"offline",glyphs:base+"glyphs/{fontstack}/{range}.pbf",sources:{usgs:{type:"raster",tiles:[USGS],tileSize:256,maxzoom:mz,attribution:"USGS The National Map"}},
+    layers:[{id:"bg",type:"background",paint:{"background-color":"#0d1b26"}},{id:"usgs",type:"raster",source:"usgs",paint:{"raster-fade-duration":0}}]}}
+function styleFor(){return offMode?offlineStyle():look==="sat"?SAT:look==="real"?STD:STREETS}
+var offToldAt=0;
+function goOffline(){if(offMode||!map)return;offMode=true;map.setStyle(offlineStyle(),{diff:false});if(Date.now()-offToldAt>600000&&!document.body.classList.contains("gated")){offToldAt=Date.now();toast("No signal: showing your parks and items without the background map. It comes back when you\u2019re online.",6000)}}
+/* the background map failed while the phone says it is online (weak signal): try again every couple of minutes */
+setInterval(function(){if(offMode&&!offPreview&&map&&navigator.onLine!==false){offMode=false;map.setStyle(styleFor(),{diff:false})}},120000);
+/* Offline map \u2192 Preview: show the saved map while online */
+function previewOffline(on){if(!map)return;on=!!on;if(on===offPreview&&on===offMode)return;offPreview=on;offMode=on||navigator.onLine===false;map.setStyle(styleFor(),{diff:false})}
+window.addEventListener("online",function(){if(offMode&&!offPreview&&map){offMode=false;map.setStyle(styleFor(),{diff:false});toast("Back online.")}});
+window.addEventListener("offline",function(){if(map&&!map.isStyleLoaded())goOffline()});
+var HOME={center:[-104.8885,39.7745],zoom:12.6,pitch:58,bearing:-22};
+function note(t){var n=$("note")||document.createElement("div");n.id="note";n.className="note glass";n.textContent=t;document.body.appendChild(n)}
+function toast(t,ms){[].forEach.call(document.querySelectorAll(".toast"),function(o){o.remove()});var n=document.createElement("div");n.className="toast";n.setAttribute("role","status");n.textContent=t;document.body.appendChild(n);setTimeout(function(){n.remove()},ms||3500)}
+function preset(){if(light!=="auto")return light;var h=new Date().getHours();return h>=5&&h<8?"dawn":h>=8&&h<17?"day":h>=17&&h<20?"dusk":"night"}
+function dkm(a,b){var dx=(a[0]-b[0])*85,dy=(a[1]-b[1])*111;return Math.sqrt(dx*dx+dy*dy)}
+
+function geojson(){return{type:"FeatureCollection",features:PL.map(function(p,i){return{type:"Feature",id:i,geometry:{type:"Point",coordinates:p.ll},
+  properties:{i:i,name:p.n,color:CAT[p.cat][1],r:window.PU3D?PU3D.radius(p):20,pool:p.pool?1:0,rank:p.pool?0:p.cat==="large"?1:p.cat==="small"?3:2,fav:FAV[p.n]?1:0}}})}}
+var rbT=0;function refresh(){if(map&&map.getSource("pu"))map.getSource("pu").setData(geojson());clearTimeout(rbT);rbT=setTimeout(function(){window.PU3D&&PU3D.rebuild()},250)}
+
+function addLayers(){
+  if(!map||map.getSource("pu"))return;
+  var std=look==="real"&&!offMode,slot=std?{slot:"top"}:{};
+  if(window.PU3D_WORLD){PU3D_WORLD.reset();PU3D_WORLD.setOn(look!=="real"&&models)}
+  if(std){try{map.setConfigProperty("basemap","lightPreset",preset());map.setConfigProperty("basemap","showPointOfInterestLabels",true)}catch(e){}}
+  else if(look==="map"){
+    try{map.setFog({range:[1,12],color:"#eef3f6","high-color":"#9cc8ea","space-color":"#d8ecfa","horizon-blend":.07,"star-intensity":0})}catch(e){}
+    try{map.setLights([{id:"amb",type:"ambient",properties:{color:"#ffffff",intensity:.62}},{id:"sun",type:"directional",properties:{direction:[210,48],color:"#fffaf0",intensity:.55,"cast-shadows":true,"shadow-intensity":.4}}])}catch(e){}
+    if(map.getSource("composite")){try{map.addLayer({id:"pu-bld",source:"composite","source-layer":"building",filter:["!=",["get","underground"],"true"],type:"fill-extrusion",minzoom:13.5,
+      paint:{"fill-extrusion-color":["match",["get","type"],["commercial","retail","office","supermarket","hotel"],"#d9dde3",["school","university","hospital","civic","public","church"],"#e6ddd0","#e9e4dc"],
+        "fill-extrusion-height":["interpolate",["linear"],["zoom"],13.5,0,14.2,["max",4,["coalesce",["get","height"],6]]],"fill-extrusion-base":["coalesce",["get","min_height"],0],"fill-extrusion-opacity":.95,"fill-extrusion-vertical-gradient":true}},map.getLayer("poi-label")?"poi-label":undefined)}catch(e){}}
+  }
+  else if(look==="sat"){
+    try{map.setFog({range:[1,12],color:"#d6e4f0","high-color":"#245bde","space-color":"#0b0f1a","horizon-blend":.08})}catch(e){}
+    if(map.getSource("composite")){try{map.addLayer({id:"pu-bld",source:"composite","source-layer":"building",filter:["==","extrude","true"],type:"fill-extrusion",minzoom:14,
+      paint:{"fill-extrusion-color":"#d8d2c6","fill-extrusion-height":["get","height"],"fill-extrusion-base":["get","min_height"],"fill-extrusion-opacity":.85}})}catch(e){}}
+  }
+  map.addSource("pu",{type:"geojson",data:geojson()});
+  map.addLayer(Object.assign({id:"pu-glow",type:"circle",source:"pu",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,7,16,18],"circle-color":["get","color"],"circle-opacity":["interpolate",["linear"],["zoom"],14.5,.22,16,models?0:.22],"circle-blur":.8,"circle-pitch-alignment":"map"}},slot));
+  map.addLayer(Object.assign({id:"pu-dot",type:"circle",source:"pu",paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,["case",["==",["get","pool"],1],6,5],15,["case",["==",["get","pool"],1],11,9.5],18,["case",["==",["get","pool"],1],13,11]],
+    "circle-color":["get","color"],"circle-stroke-color":"#ffffff","circle-stroke-width":["interpolate",["linear"],["zoom"],11,1.2,16,2.4],"circle-emissive-strength":1,"circle-opacity":look==="map"?1:["interpolate",["linear"],["zoom"],14.5,1,16,models?0:1],"circle-stroke-opacity":look==="map"?1:["interpolate",["linear"],["zoom"],14.5,1,16,models?0:1]}},slot));
+  /* tap target the size of each 3D model (radius in metres) */
+  map.addLayer(Object.assign({id:"pu-hit",type:"circle",source:"pu",paint:{"circle-radius":["interpolate",["exponential",2],["zoom"],10,["/",["get","r"],58.74],22,["/",["get","r"],0.01434]],
+    "circle-color":"#ffffff","circle-opacity":0.001,"circle-pitch-alignment":"map","circle-pitch-scale":"map"}},slot));
+  if(models&&window.THREE&&window.PU3D){try{map.addLayer(PU3D.layer(PL,{slot:std?"top":undefined,color:function(p){return catOf(p)[1]},onError:function(e){toast("3D models couldn't start: "+String(e&&e.message||e).slice(0,90),8000)}}));PU3D.setLight(look==="real"?preset():"day");PU3D.setSel(sel)}catch(e){}}
+  map.addLayer(Object.assign({id:"pu-sel",type:"circle",source:"pu",filter:["==",["get","i"],sel],paint:{"circle-radius":["interpolate",["linear"],["zoom"],11,11,16,22],
+    "circle-color":"rgba(0,0,0,0)","circle-stroke-color":"#ffffff","circle-stroke-width":3,"circle-emissive-strength":1}},slot));
+  map.addLayer(Object.assign({id:"pu-label",type:"symbol",source:"pu",filter:["!=",["get","i"],sel],layout:{"text-field":["get","name"],"text-size":["interpolate",["linear"],["zoom"],11,["case",["==",["get","pool"],1],12,10],16,["case",["==",["get","pool"],1],16,14]],
+    "text-anchor":"top","text-offset":[0,.9],"text-max-width":9,"symbol-sort-key":["get","rank"],"text-padding":3,"text-letter-spacing":.02},
+    paint:look==="map"?{"text-color":["case",["==",["get","pool"],1],"#075985","#0b2238"],"text-halo-color":"#ffffff","text-halo-width":1.8}:{"text-color":["case",["==",["get","pool"],1],"#cffafe","#ffffff"],"text-halo-color":"rgba(4,12,22,.92)","text-halo-width":1.6,"text-emissive-strength":1}},slot));
+  if(window.PUAssets){try{PUAssets.addLayers()}catch(e){}}
+  if(!namesOn)setTimeout(function(){setNames(false)},0);
+  map.addLayer(Object.assign({id:"pu-sel-label",type:"symbol",source:"pu",filter:["==",["get","i"],sel],layout:{"text-field":["get","name"],"text-size":17,"text-anchor":"top","text-offset":[0,1.2],"text-allow-overlap":true,"text-ignore-placement":true,"text-max-width":11},
+    paint:look==="map"?{"text-color":"#0b2238","text-halo-color":"#fff3c4","text-halo-width":2.4}:{"text-color":"#fff8e1","text-halo-color":"rgba(4,12,22,.95)","text-halo-width":2,"text-emissive-strength":1}},slot));
+}
+function setSel(i){sel=i;window.PU3D&&PU3D.setSel(i);if(map&&map.getLayer("pu-sel")){map.setFilter("pu-sel",["==",["get","i"],i]);map.setFilter("pu-sel-label",["==",["get","i"],i]);map.setFilter("pu-label",["!=",["get","i"],i])}}
+
+if(window.mapboxgl){
+  mapboxgl.accessToken=TOKEN;
+  try{
+    map=new mapboxgl.Map({container:"map",style:styleFor(),preserveDrawingBuffer:true,center:HOME.center,zoom:11.2,pitch:0,bearing:0,antialias:true,attributionControl:true,
+      config:{basemap:{lightPreset:preset(),showPointOfInterestLabels:true}}});
+  }catch(e){note("3D maps need WebGL, which this device or browser doesn't support.")}
+}else note("The map couldn't load. Check your internet connection, then reopen Park Universe.");
+
+if(map){
+  map.on("style.load",addLayers);
+  map.on("error",function(e){var m=String(e&&e.error&&(e.error.message||e.error.status)||"");
+    if(!offMode&&!e.sourceId&&!map.isStyleLoaded()&&(navigator.onLine===false||/fetch|network|Failed|load/i.test(m)))goOffline();
+    if(e&&e.sourceId&&/satellite|mapbox(?!-dem)/.test(e.sourceId+" "+m)&&look==="sat"){window.__satErr=(e.error&&(e.error.status||""))+" "+m.slice(0,80);
+      if(!window.__satWarned){window.__satWarned=1;toast("Satellite photos aren't loading ("+window.__satErr.trim()+"). Switch to Street map, or send Claude a screenshot.",7000)}}
+    if(/401|403|token|Unauthorized|Forbidden/i.test(m)&&!$("note"))note("The map was blocked by Mapbox. The access key may not allow this app. Open Mapbox \u2192 Tokens and allow bombarules.github.io.")});
+  map.once("load",function(){if(window.PU3D_WORLD&&models)PU3D_WORLD.attach(map);setTimeout(function(){if(!tour)map.flyTo(Object.assign({},HOME,{duration:3500,essential:true}))},300);geocodeAll()});
+  ["pu-hit","pu-dot","pu-label","pu-glow"].forEach(function(id){
+    map.on("click",id,function(e){if(moving!==-1)return;if(window.PUAssets&&PUAssets.focus())return;var gl=["as-icons","as-line","as-fill"].filter(function(l){return map.getLayer(l)});if(gl.length&&map.queryRenderedFeatures(e.point,{layers:gl}).length)return;var f=e.features&&e.features[0];if(f){e.originalEvent&&(e.originalEvent.cancelBubble=true);pick(f.properties.i,{from:"map"})}});
+    map.on("mouseenter",id,function(){map.getCanvas().style.cursor="pointer"});
+    map.on("mouseleave",id,function(){map.getCanvas().style.cursor=""});
+  });
+  map.on("click",function(e){
+    if(moving===-2&&moveCb){map.easeTo({center:[e.lngLat.lng,e.lngLat.lat],duration:350});return}
+    if(e.originalEvent&&e.originalEvent._asset)return;
+    if(moving>=0){var p=PL[moving];p.ll=[+e.lngLat.lng.toFixed(6),+e.lngLat.lat.toFixed(6)];p.src=2;OVR[p.n]=p.ll;LS.set("pins_ll2",OVR);refresh();toast(p.n+" moved. Saved on this phone.");var i=moving;endMove();pick(i,{from:"map"});return}
+    var hit=map.queryRenderedFeatures(e.point,{layers:["pu-hit","pu-dot","pu-label","pu-glow"].filter(function(l){return map.getLayer(l)})});
+    if(!hit.length&&!tour)closeCard();
+  });
+  map.on("dragstart",function(e){if(tour&&!tour.paused&&e.originalEvent)tourPause(true)});
+  map.on("move",function(){if(moving===-2)pbInfo()});
+  map.on("moveend",function(){if(moving===-2)preview()});
+  map.on("touchstart",function(e){if(tour&&!tour.paused&&e.originalEvent&&e.originalEvent.touches&&e.originalEvent.touches.length>1)tourPause(true)});
+  if(window.ResizeObserver)new ResizeObserver(function(){map.resize()}).observe($("map"));
+}
+
+/* look up street addresses once, remember them on this phone */
+function geocodeAll(){
+  if(!window.fetch)return;var q=[];
+  PL.forEach(function(p,i){if(p.src||!/^\d/.test(p.addr||"")||/ W /.test(p.addr)||/Steele St/.test(p.addr))return;q.push(i)});
+  var k=0;function next(){if(k>=q.length)return;var i=q[k++],p=PL[i],ref=p.ll.slice();
+    fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(p.addr)+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN)
+    .then(function(r){return r.json()}).then(function(j){var f=j.features&&j.features[0];
+      if(f&&f.geometry&&f.geometry.coordinates&&!OVR[p.n]){var c=f.geometry.coordinates;if(dkm(c,ref)<4){p.ll=c;p.src=1;GEO[p.n]=c;LS.set("geo2",GEO);refresh()}}})
+    .catch(function(){}).then(next)}
+  for(var w=0;w<4&&w<q.length;w++)next();
+}
+
+/* ---------------- place card ---------------- */
+function catOf(p){return CAT[p.cat]||CAT.small}
+function pick(i,o){o=o||{};var p=PL[i];if(!p)return;setSel(i);if(!tour)showCard(i);
+  if(map&&!o.noFly){var z=Math.max(map.getZoom(),16.6);map.flyTo({center:p.ll,zoom:z,pitch:62,bearing:map.getBearing(),duration:o.from==="map"?900:2200,essential:true,padding:padFor()})}}
+function padFor(){var w=window.innerWidth;return w>=900?{right:420,top:40,bottom:40,left:40}:{bottom:Math.round(window.innerHeight*.32),top:40,left:20,right:20}}
+function showCard(i){var p=PL[i],c=catOf(p),q=p.addr||(p.n+", Central Park, Denver, CO 80238"),el=$("card");
+  el.innerHTML='<button class="x" id="cX" aria-label="Close">&#10005;</button><h2></h2><span class="cat"><span class="dot" style="--c:'+c[1]+'"></span><span id="cC"></span></span>'+
+   '<p class="addr" id="cA"></p><div class="am" id="cAm"></div><div class="btns">'+
+   '<a class="p" target="_blank" rel="noopener" id="cDir">Directions</a><a target="_blank" rel="noopener" id="cMca">MCA page</a>'+
+   '<button class="ic fv" id="cFv" aria-label="Save place"></button><button class="ic" id="cSn" aria-label="Snow removal">&#10052;</button><button class="ic" id="cMv" aria-label="Move or turn this park">&#128205;</button><button class="ic" id="cEd" aria-label="Edit this property" hidden>&#9998;</button></div><div class="lytabs" id="cTabs"></div><p class="src" id="cSrc" hidden></p>';
+  el.querySelector("h2").textContent=p.n;
+  $("cC").textContent=c[0]+(EST[p.n]?" \u00b7 Est. "+EST[p.n]:"");
+  $("cA").textContent=(p.addr||"").replace(/^R42G\+JG, /,"Plus code R42G+JG, ");
+  p.am.split(", ").forEach(function(a){var s=document.createElement("span");s.textContent=a;$("cAm").appendChild(s)});
+  $("cDir").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
+  $("cMca").href=/^https?:/.test(p.mca||"")?p.mca:"https://www.mca80238.com/facilities/"+p.mca;$("cMca").hidden=!p.mca;
+  var fv=$("cFv");fv.textContent=FAV[p.n]?"\u2605":"\u2606";fv.setAttribute("aria-pressed",!!FAV[p.n]);
+  fv.onclick=function(){if(FAV[p.n])delete FAV[p.n];else FAV[p.n]=1;LS.set("fav5",FAV);refresh();showCard(i);if(!$("sheet").hidden)drawList()};
+  $("cSn").onclick=function(){if(window.PUAssets)PUAssets.openLayer("snow",p.n);else openSnow(i)};
+  if(window.PUAssets){var tabs=$("cTabs");PUAssets.LAYERS.forEach(function(l){var b=document.createElement("button");b.id=l.id==="assets"?"cAs":"cTab_"+l.id;
+      var cnt=PUAssets.layerCount(p.n,l.id);b.innerHTML='<i>'+l.e+'</i><span></span><b'+(cnt?'':' class="z"')+'></b>';b.querySelector("span").textContent=l.id==="irrigation"?"Water":l.name;b.querySelector("b").textContent=cnt;b.setAttribute("aria-label",l.name+", "+cnt);b.onclick=function(){PUAssets.openLayer(l.id,p.n)};tabs.appendChild(b)});
+    var dl=document.createElement("button");dl.id="cDl";dl.innerHTML='<i>\u2b07</i><span>Map</span>';dl.onclick=function(){PUAssets.openExport(p.n)};tabs.appendChild(dl);
+    var by=PUAssets.counts(p.n,"assets"),tot=Object.keys(by).length;
+    if(tot){var sm=document.createElement("div");sm.className="am";Object.keys(by).forEach(function(k){var sp=document.createElement("span");sp.innerHTML='<img alt="" src="'+PUAssets.iconURL(k)+'" style="width:15px;height:15px;vertical-align:-3px"> '+by[k]+" "+PUAssets.T[k].name.toLowerCase();sm.appendChild(sp)});$("cSrc").parentNode.insertBefore(sm,$("cSrc"))}}$("cMv").onclick=function(){startMove(i)};$("cX").onclick=closeCard;
+  if(p.custom){$("cEd").hidden=false;$("cEd").onclick=function(){propForm(p)}}
+  $("cSrc").textContent=p.custom?(p.geo==="approx"||p.geo==="todo"?"Pin: approximate \u2014 tap \ud83d\udccd to place it exactly":p.geo==="exact"?"Pin: exact location \u00b7 tap \u270e to edit":"Added property \u00b7 tap \u270e to edit"):p.src===2?"Pin: exact location":p.src===1?"Pin: from the street address":"Pin: approximate \u2014 tap \ud83d\udccd to place it exactly";
+  if(window.PUOps)try{PUOps.decorateCard(p,i,el)}catch(e){}
+  el.hidden=false;dockH();
+}
+function dockH(){var d=document.querySelector(".dock");if(d){var r=d.getBoundingClientRect();document.documentElement.style.setProperty("--dockH",Math.round(window.innerHeight-r.top)+"px")}}
+window.addEventListener("resize",dockH);setTimeout(dockH,50);
+function closeCard(){$("card").hidden=true;setSel(-1)}
+
+/* move a pin: tap the map where the place really is */
+var moving=-1,moveCb=null;
+var prevLook=null;
+var moveOpt=null,moveDeg=null,pvT=0;
+function moveMode(msg,cb,o){o=o||{};closeCard();if(tour)tourStop();moveCb=cb;moving=-2;moveOpt=o;moveDeg=o.rot!=null?((Math.round(o.rot)%360)+360)%360:null;
+  $("pbRot").hidden=moveDeg==null;if(moveDeg!=null)$("pbDeg").textContent=moveDeg+"\u00b0";$("movT").textContent=msg;$("moving").hidden=false;
+  $("xhair").hidden=false;$("placebar").hidden=false;document.body.classList.add("placing");
+  if(look!=="sat"){prevLook=look;look="sat";sat=true;if(map)map.setStyle(SAT)}$("pbLook").textContent="Street map";
+  var c=o.center||(map?[map.getCenter().lng,map.getCenter().lat]:HOME.center);
+  if(map)map.flyTo({center:c,zoom:o.zoom||19.6,pitch:0,bearing:0,duration:1200,essential:true});
+  pbInfo()}
+function pbInfo(){if(!map)return;var c=map.getCenter();$("pbInfo").textContent=(look==="sat"?"Satellite photo":"Street map")+" \u00b7 + is at "+c.lat.toFixed(6)+", "+c.lng.toFixed(6)}
+function finishPlace(ll){var cb=moveCb,d=moveDeg;moveOpt=null;endMove();if(cb&&ll)cb(ll,d)}
+function preview(){if(!moveOpt||!moveOpt.preview||!map)return;clearTimeout(pvT);pvT=setTimeout(function(){if(!moveOpt)return;var c=map.getCenter();moveOpt.preview([c.lng,c.lat],moveDeg)},120)}
+function turn(d){if(moveDeg==null)return;moveDeg=((moveDeg+d)%360+360)%360;$("pbDeg").textContent=moveDeg+"\u00b0";preview()}
+function startMove(i){var p=PL[i],orig={ll:p.ll.slice(),rot:p.rot,field:p.field},start=p.rot!=null?p.rot:(window.PU3D&&PU3D.defaultRot?PU3D.defaultRot(p.n):0);
+  moveMode("Line up the + and turn "+p.n+" to match",function(ll,deg){p.ll=ll;p.rot=deg;p.src=2;
+    if(p.custom){PUAssets.saveProperty({id:p.custom,ll:ll,rot:deg,geo:"exact",field:p.field||""}).then(function(){toast(p.n+" moved.");var j=PL.map(function(x){return x.custom}).indexOf(p.custom);if(j>=0)pick(j,{from:"map"})});return}
+    OVR[p.n]=p.ll;LS.set("pins_ll2",OVR);var R=LS.get("pu-rot",{});R[p.n]=deg;LS.set("pu-rot",R);if(p.field){FLD[p.n]=p.field;LS.set("pu-field",FLD)}
+    if(window.PUAssets&&PUAssets.saveFix)PUAssets.saveFix(p.n,ll,deg,p.field?{field:p.field}:null).catch(function(){});refresh();toast(p.n+" moved and turned.");pick(i,{from:"map"})},
+    {center:p.ll,zoom:18.4,rot:start,preview:function(ll,deg){p.ll=ll;p.rot=deg;if(window.PU3D)PU3D.rebuild()},cancel:function(){p.ll=orig.ll;p.rot=orig.rot;p.field=orig.field;if(window.PU3D)PU3D.rebuild()}});
+  var fb=$("pbField");fb.hidden=p.cat!=="sports";if(!fb.hidden){var sty=function(){return window.PU3D&&PU3D.fieldStyle?PU3D.fieldStyle(p):"rect"};
+    var lab=function(){var t=sty();fb.innerHTML=t==="baseball"?"&#9918; Diamond":t==="infield"?"&#9670; Infield only":"&#9645; Rectangle"};lab();
+    fb.onclick=function(){var t=sty();p.field=t==="baseball"?"infield":t==="infield"?"rect":"baseball";lab();if(window.PU3D)PU3D.rebuild()}}}
+function endMove(){moving=-1;moveCb=null;$("pbField").hidden=true;$("moving").hidden=true;$("xhair").hidden=true;$("placebar").hidden=true;document.body.classList.remove("placing");if(window.PUAssets&&PUAssets.focus()&&map)map.easeTo({pitch:0,duration:600});
+  if(prevLook){look=prevLook;prevLook=null;sat=look==="sat";if(map)map.setStyle(styleFor())}}
+$("movX").onclick=function(){if(moveOpt&&moveOpt.cancel)moveOpt.cancel();moveOpt=null;endMove()};
+$("pbRL").onclick=function(){turn(-15)};$("pbRR").onclick=function(){turn(15)};
+$("pbOk").onclick=function(){if(!map)return;var c=map.getCenter();finishPlace([+c.lng.toFixed(7),+c.lat.toFixed(7)])};
+$("pbLook").onclick=function(){if(!map)return;var cam={center:map.getCenter(),zoom:map.getZoom()};if(look==="sat"){look=prevLook||"map";this.textContent="Satellite photo"}else{look="sat";this.textContent="Street map"}sat=look==="sat";map.setStyle(styleFor());map.jumpTo(cam);pbInfo()};
+$("pbGps").onclick=function(){var m=window.PUAssets&&PUAssets.me();if(!m){window.PUAssets&&PUAssets.startGPS();toast("Finding your GPS\u2026 tap again in a moment.");return}
+  map.flyTo({center:[m.lng,m.lat],zoom:Math.max(map.getZoom(),19.6),duration:600});toast("+ moved to your GPS (\u00b1"+Math.round(m.acc)+" m). Fine-tune by dragging, then Place here.")};
+var brandT=0;function brandToggle(open){var b=$("brand");open=open==null?!b.classList.contains("open"):open;b.classList.toggle("open",open);b.setAttribute("aria-expanded",open);clearTimeout(brandT);if(open)brandT=setTimeout(function(){brandToggle(false)},4000)}
+$("brand").onclick=function(){brandToggle()};$("brand").onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();brandToggle()}};
+$("bMe").onclick=function(){window.PUAssets&&PUAssets.locateMe()};
+$("dAssets").onclick=function(){if(tour)tourStop();window.PUAssets&&PUAssets.openList({})};
+
+/* ---------------- places list ---------------- */
+var filt="all";
+var FILTERS=[["all","All"],["park","Parks"],["pool","Pools"],["fav","Saved \u2605"],["large","Large"],["sports","Sports"],["water","Water"],["small","Small"]];
+function match(p){var q=$("q").value.trim().toLowerCase();if(q&&(p.n+" "+p.am+" "+p.addr).toLowerCase().indexOf(q)<0)return false;
+  return filt==="all"||(filt==="park"&&!p.pool)||(filt==="pool"&&p.pool)||(filt==="fav"&&FAV[p.n])||p.cat===filt}
+function shown(){var a=[];PL.forEach(function(p,i){if(match(p))a.push(i)});return a}
+function drawChips(){var c=$("chips");c.innerHTML="";FILTERS.forEach(function(f){var b=document.createElement("button");b.textContent=f[1];b.setAttribute("aria-pressed",filt===f[0]);b.onclick=function(){filt=f[0];drawChips();drawList()};c.appendChild(b)})}
+function drawList(){var l=$("list"),a=shown();l.innerHTML="";
+  $("sheetT").textContent=a.length+(a.length===1?" place":" places");
+  if(!a.length){l.innerHTML='<div class="empty">Nothing matches. Try another search or filter.</div>';return}
+  a.sort(function(x,y){var px=PL[x],py=PL[y];return (py.pool-px.pool)||px.n.localeCompare(py.n)});
+  a.forEach(function(i){var p=PL[i],c=catOf(p),b=document.createElement("button");b.className="row";
+    b.innerHTML='<span class="dot" style="--c:'+c[1]+'"></span><span><b></b><small></small></span>';
+    b.querySelector("b").textContent=p.n+(FAV[p.n]?" \u2605":"");b.querySelector("small").textContent=c[0]+" \u00b7 "+p.am;
+    b.onclick=function(){closeSheet();if(tour)tourStop();pick(i)};l.appendChild(b)})}
+function openSheet(){closeAll();$("scrim").hidden=false;$("sheet").hidden=false;drawChips();drawList();$("dPlaces").classList.add("on")}
+function closeSheet(){$("sheet").hidden=true;$("scrim").hidden=true;$("dPlaces").classList.remove("on")}
+$("q").oninput=drawList;$("sheetX").onclick=closeSheet;$("scrim").onclick=closeSheet;$("dPlaces").onclick=function(){$("sheet").hidden?openSheet():closeSheet()};
+
+/* ---------------- fly-over tour ---------------- */
+var tour=null,tid=0,SPEEDS=[1,1.8,.55],spd=0;
+function route(list){ /* short path: always fly to the nearest place not yet visited */
+  if(!list.length)return[];var left=list.slice(),start=0,cp=PL.map(function(p){return p.n}).indexOf("Central Park");
+  if(map){var c=map.getCenter(),best=1e9;left.forEach(function(i,k){var d=dkm([c.lng,c.lat],PL[i].ll);if(d<best){best=d;start=k}})}
+  if(cp>=0&&left.indexOf(cp)>=0&&(!map||map.getZoom()<13))start=left.indexOf(cp);
+  var out=[left.splice(start,1)[0]];
+  while(left.length){var last=PL[out[out.length-1]].ll,bk=0,bd=1e9;left.forEach(function(i,k){var d=dkm(last,PL[i].ll);if(d<bd){bd=d;bk=k}});out.push(left.splice(bk,1)[0])}
+  return out}
+function bearingTo(a,b){var y=Math.sin((b[0]-a[0])*Math.PI/180)*Math.cos(b[1]*Math.PI/180),x=Math.cos(a[1]*Math.PI/180)*Math.sin(b[1]*Math.PI/180)-Math.sin(a[1]*Math.PI/180)*Math.cos(b[1]*Math.PI/180)*Math.cos((b[0]-a[0])*Math.PI/180);return Math.atan2(y,x)*180/Math.PI}
+function tourStart(only){
+  if(!map){toast("The map isn't loaded yet.");return}
+  var list=only?shown():PL.map(function(_,i){return i});
+  if(!list.length){toast("No places to fly to. Change the filter.");return}
+  closeAll();endMove();
+  tour={order:route(list),k:0,paused:false};window.PU3D&&PU3D.setAnimate(true);document.body.classList.add("touring");$("tour").hidden=false;
+  toast("Fly-over of "+tour.order.length+" places. Drag the map any time to pause.",3000);tourGo();
+}
+function tourUI(){var i=tour.order[tour.k],p=PL[i];
+  $("tTag").textContent=(tour.paused?"Paused":"Flying to")+" \u00b7 "+(tour.k+1)+" of "+tour.order.length;
+  $("tName").textContent=p.n;$("tSub").textContent=catOf(p)[0]+" \u00b7 "+p.am;
+  $("tPlay").innerHTML=tour.paused?"&#9654;":"&#10074;&#10074;";$("tPlay").setAttribute("aria-label",tour.paused?"Play":"Pause");
+  $("tBar").style.width=((tour.k+1)/tour.order.length*100)+"%"}
+function tourGo(){
+  if(!tour)return;var id=++tid,i=tour.order[tour.k],p=PL[i],s=SPEEDS[spd];setSel(i);tourUI();if(tour.paused)return;
+  var c=map.getCenter(),from=[c.lng,c.lat],dist=dkm(from,p.ll),b=dist>.05?bearingTo(from,p.ll):map.getBearing()+40;
+  var dur=Math.min(7500,Math.max(2600,1800+dist*1500))/s;
+  map.flyTo({center:p.ll,zoom:17.1,pitch:66,bearing:b,duration:dur,curve:1.42,speed:1.1,essential:true,padding:{top:120,bottom:40,left:0,right:0}});
+  map.once("moveend",function(){if(!tour||id!==tid||tour.paused)return;
+    map.easeTo({bearing:b+80,zoom:17.5,duration:6500/s,easing:function(t){return t},essential:true});
+    map.once("moveend",function(){if(!tour||id!==tid||tour.paused)return;
+      if(tour.k<tour.order.length-1){tour.k++;tourGo()}else{var n=tour.order.length;tourStop();toast("Fly-over complete \u2014 "+n+" places visited.");map.flyTo(Object.assign({},HOME,{duration:4000,essential:true}))}})})}
+function tourPause(byUser){if(!tour)return;tour.paused=true;tid++;map.stop();tourUI();if(byUser)toast("Fly-over paused. Tap \u25b6 to keep going.")}
+function tourResume(){if(!tour)return;tour.paused=false;tourGo()}
+function tourStep(d){if(!tour)return;tour.k=(tour.k+d+tour.order.length)%tour.order.length;tid++;map.stop();tourGo()}
+function tourStop(){if(!tour)return;[].forEach.call(document.querySelectorAll(".toast"),function(o){o.remove()});var i=tour.order[tour.k];tour=null;window.PU3D&&PU3D.setAnimate(false);tid++;map&&map.stop();document.body.classList.remove("touring");$("tour").hidden=true;if(i!=null)showCard(i)}
+$("dFly").onclick=function(){tourStart(false)};$("flyList").onclick=function(){tourStart(true)};$("tPlay").onclick=function(){tour&&(tour.paused?tourResume():tourPause())};
+$("tPrev").onclick=function(){tourStep(-1)};$("tNext").onclick=function(){tourStep(1)};$("tStop").onclick=tourStop;
+$("tSpd").onclick=function(){spd=(spd+1)%SPEEDS.length;this.innerHTML=["1&times;","2&times;","&frac12;&times;"][spd];this.setAttribute("aria-label",["Normal speed","Fast","Slow"][spd]);if(tour&&!tour.paused){tid++;map.stop();tourGo()}};
+
+/* ---------------- top controls & menu ---------------- */
+$("bView").onclick=function(){if(tour)tourStop();closeCard();map&&map.flyTo(Object.assign({},HOME,{duration:2200,essential:true}))};
+if(!window.PoolBridge)fetch("https://api.github.com/repos/bombarules/ParkUniverse/releases/latest",{headers:{Accept:"application/vnd.github+json"}}).then(function(r){return r.ok?r.json():null}).then(function(j){var m=j&&/^v?(\d+(?:\.\d+)+)/.exec(j.tag_name||"");if(m){window.PU_WEB_VER=m[1];try{menuText()}catch(e){}}}).catch(function(){});
+function menuText(){if(window.__satErr)$("m3dStat").dataset.sat=" \u00b7 satellite: "+window.__satErr;if(window.PUSync)$("mSyncT").textContent=PUSync.status();$("m3dStat").textContent="3D models: "+(window.PU3D?PU3D.status():"not loaded")+($("m3dStat").dataset.sat||"")+" \u00b7 v"+(window.PoolBridge&&PoolBridge.version?PoolBridge.version():(window.PU_WEB_VER||"…"));$("mSatT").textContent="Map look: "+{map:"Bubble 3D",real:"Realistic 3D",sat:"Satellite"}[look];$("mLightT").textContent="Light: "+{auto:"Auto",day:"Day",dusk:"Dusk",night:"Night",dawn:"Dawn"}[light];$("m3dT").textContent=models?"Hide 3D models":"Show 3D models";$("mLight").hidden=look!=="real"}
+$("bMenu").onclick=function(){var m=$("menu"),o=m.hidden;closeAll();m.hidden=!o;this.setAttribute("aria-expanded",o);menuText()};
+function closeMenu(){$("menu").hidden=true;$("bMenu").setAttribute("aria-expanded",false)}
+$("mSat").onclick=function(){var o=["map","real","sat"];look=o[(o.indexOf(look)+1)%3];sat=look==="sat";LS.set("pu-look3",look);menuText();if(map)map.setStyle(styleFor())};
+$("mLight").onclick=function(){if(look!=="real")return;var o=["auto","day","dusk","night","dawn"];light=o[(o.indexOf(light)+1)%o.length];LS.set("pu-light",light);menuText();try{map.setConfigProperty("basemap","lightPreset",preset())}catch(e){}window.PU3D&&PU3D.setLight(preset())};
+$("m3d").onclick=function(){models=!models;LS.set("pu-models",models);closeMenu();if(map){if(models&&window.PU3D_WORLD)PU3D_WORLD.attach(map);map.setStyle(styleFor())}};
+$("mCopy").onclick=function(){closeMenu();var o={};PL.forEach(function(p){o[p.n]=[+(+p.ll[0]).toFixed(6),+(+p.ll[1]).toFixed(6)]});var j=JSON.stringify(o,null,1);
+  try{navigator.clipboard.writeText(j).then(function(){toast("Pin positions copied. Paste them in a message to keep or share them.")},function(){window.prompt("Copy these pin positions",j)})}catch(e){window.prompt("Copy these pin positions",j)}};
+$("mSync").onclick=function(){closeMenu();window.PUSync&&PUSync.open()};
+$("mLayers").onclick=function(){closeMenu();window.PUAssets&&PUAssets.openLayersPanel()};
+$("mOff").onclick=function(){closeMenu();if(window.PUOffline)PUOffline.open()};
+$("mDl").onclick=function(){closeMenu();window.PUAssets&&PUAssets.openExport(sel>=0?PL[sel].n:"")};
+$("mHome").onclick=function(){closeMenu();if(window.BombaNative&&BombaNative.homeSettings)BombaNative.homeSettings();else toast("Home screen settings are only in the Park Universe app.")};
+
+/* ---------------- apps drawer ---------------- */
+var BUILT=[
+ {n:"Live screens",i:"live",c:"#0e7490",url:"apps/live.html",d:"Every shared screen on your wall"},
+ {n:"Metro Governor",i:"metro",c:"#1d4e5f",url:"apps/metro-governor/index.html",d:"3D city-building game"},
+ {n:"PoolCommand",i:"poolcmd",c:"#155e75",url:"apps/pool-command.html",d:"Pool status, chemistry and weather holds"},
+ {n:"Pool Plant 3D",i:"plant",c:"#334155",url:"apps/pool-plant/index.html",d:"3D pool plant model and emulator"},
+ {n:"Aquatics Tech",i:"aquatics",c:"#1e3a8a",url:"apps/aquatics-tech.html",d:"Seven pools, plant tools and guides"},
+ {n:"VoluntTold",i:"volunt",c:"#3f2a56",url:"apps/volunttold/index.html",d:"Field reports and volunteer days"},
+ {n:"Field Reports",i:"field",c:"#3d4f2f",url:"apps/field-reports.html",d:"Field reports with saved history"}];
+var phoneApps=null;
+window.bombaApps=function(list){phoneApps=list||[];drawApps()};
+function drawApps(){var q=$("dq").value.trim().toLowerCase(),gi=$("gIn"),gp=$("gPh");gi.innerHTML="";gp.innerHTML="";
+  BUILT.filter(function(a){return!q||a.n.toLowerCase().indexOf(q)>=0}).forEach(function(a){var b=document.createElement("button");b.className="app";
+    b.innerHTML='<span class="ai ai3" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){location.href=a.url};gi.appendChild(b)});
+  if(phoneApps){$("phoneSec").hidden=false;phoneApps.filter(function(a){return a.pkg!=="com.orbit.hub"&&(!q||String(a.label).toLowerCase().indexOf(q)>=0)}).forEach(function(a){var b=document.createElement("button");b.className="app";
+    b.innerHTML=(a.icon?'<img alt="">':'<span class="ai"></span>')+'<span></span>';if(a.icon)b.querySelector("img").src=a.icon;b.lastChild.textContent=a.label;
+    b.onclick=function(){try{BombaNative.launch(a.pkg)}catch(e){}};gp.appendChild(b)})}}
+function openApps(){closeAll();$("drawer").hidden=false;$("dq").value="";drawApps();if(window.BombaNative&&BombaNative.requestApps)try{BombaNative.requestApps()}catch(e){}}
+function closeApps(){$("drawer").hidden=true;$("dq").blur()}
+$("dApps").onclick=openApps;$("dX").onclick=closeApps;$("dq").oninput=drawApps;
+$("dLive").onclick=function(){location.href="apps/live.html"};
+
+/* ---------------- snow removal page (from the MCA parks map) ---------------- */
+var SNOW={};
+function openSnow(i){var p=PL[i],s=SNOW[slug(p.n)]||{},ph="",el=$("snow");
+  if(s.photos&&s.photos.length)s.photos.forEach(function(u){ph+='<img alt="Snow removal reference photo" src="'+esc(u)+'">'});else for(var k=0;k<3;k++)ph+="<div>Photo coming soon</div>";
+  el.innerHTML='<div class="hd"><button id="sbk">&larr; Back</button><b>&#10052; Snow removal</b></div><div class="sb"><h2>'+esc(p.n)+'</h2><p class="mut">'+esc((p.addr||"").replace(/, Denver, CO 80238$/,""))+' \u00b7 '+esc(catOf(p)[0])+'</p>'+
+   '<h3>Photos</h3><div class="ph">'+ph+'</div><h3>Snow removal boundaries</h3>'+
+   '<div class="bx"><b>Curb to curb</b>'+esc(s.curb||"Edge-to-edge limits for this property will be added.")+(s.curb?"":'<div class="tbc">To be confirmed by MCA</div>')+'</div>'+
+   '<div class="bx"><b>Sidewalk to sidewalk</b>'+esc(s.walk||"Walks and paths around the park zones will be added.")+(s.walk?"":'<div class="tbc">To be confirmed by MCA</div>')+'</div>'+
+   (s.notes?'<div class="bx"><b>Notes</b>'+esc(s.notes)+'</div>':'')+
+   '<h3>Around mailboxes</h3><div class="dd"><section class="do"><h4>&#10003; Do</h4><ul><li>Keep a clear, walkable path to every mailbox or cluster box unit.</li><li>Clear the full area in front so box doors open all the way.</li><li>Stack snow on the park side, away from boxes, curb ramps, crosswalks and hydrants.</li><li>Hand-shovel close to boxes and posts.</li></ul></section>'+
+   '<section class="dont"><h4>&#10005; Don\u2019t</h4><ul><li>Don\u2019t push or pile plowed snow against or in front of mailboxes.</li><li>Don\u2019t block curb ramps or sidewalks with snow cleared from the street.</li><li>Don\u2019t strike boxes, posts or pavers with a plow blade or blower.</li></ul></section></div>'+
+   '<h3>MCA resources</h3><div class="btns"><a class="p" target="_blank" rel="noopener" href="https://www.mca80238.com/what-we-do/snow-removal">MCA snow removal</a><a href="tel:3033880724">Call 303.388.0724</a></div><p class="fine">General guidance. MCA confirms the specific rules and boundaries for each property.</p></div>';
+  $("sbk").onclick=function(){el.hidden=true};el.hidden=false;el.scrollTop=0}
+
+/* ---------------- housekeeping ---------------- */
+function closeAll(){closeMenu();closeSheet();closeApps();$("snow").hidden=true;window.PUAssets&&PUAssets.close()}
+window.bombaHome=function(){closeAll();endMove();if(tour)tourStop();closeCard();map&&map.flyTo(Object.assign({},HOME,{duration:1800,essential:true}))};
+document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(tour)tourStop();else closeAll()}});
+setInterval(function(){if(map&&look==="real"&&light==="auto"&&map.isStyleLoaded())try{map.setConfigProperty("basemap","lightPreset",preset());window.PU3D&&PU3D.setLight(preset())}catch(e){}},300000);
+function mergePlaces(){if(!window.PUAssets)return;var selId=sel>=BASE&&PL[sel]?PL[sel].custom:null;PL.length=BASE;
+  if(PUAssets.fixes)PUAssets.fixes().forEach(function(f){for(var k=0;k<BASE;k++)if(PL[k].n===f.label){if(f.lng!=null){PL[k].ll=[f.lng,f.lat];PL[k].src=2}if(f.props&&f.props.rot!=null)PL[k].rot=+f.props.rot;if(f.props&&f.props.field)PL[k].field=f.props.field;break}});
+  PUAssets.places().filter(function(a){return a.lng!=null}).sort(function(a,b){return (a.created||0)-(b.created||0)}).forEach(function(a){var pr=a.props||{},c=CAT[pr.cat]?pr.cat:"other";
+    PL.push({n:a.label||"New property",cat:c,am:pr.am||"",addr:pr.addr||"",mca:pr.mca||"",ll:[a.lng,a.lat],src:2,pool:c==="pool",custom:a.id,geo:pr.geo||"",rot:pr.rot!=null&&pr.rot!==""?+pr.rot:undefined,field:pr.field||undefined})});
+  $("sub").textContent="Central Park \u00b7 "+PL.length+" places";refresh();if(!$("sheet").hidden)drawList();
+  if(selId){var j=PL.map(function(x){return x.custom}).indexOf(selId);if(j<0)closeCard();else{sel=j;if(!$("card").hidden)showCard(j)}}else if(sel>=PL.length)closeCard()}
+function uniqueName(n,except){n=String(n||"").trim();return !PL.some(function(p){return p.n.toLowerCase()===n.toLowerCase()&&p.custom!==except})}
+/* add / edit a property */
+function propForm(p){closeAll();closeCard();var editing=!!(p&&p.custom),d=document.getElementById("propSheet");
+  if(!d){d=document.createElement("div");d.id="propSheet";d.className="as-sheet glass";d.setAttribute("role","dialog");document.body.appendChild(d)}
+  var cats=Object.keys(CAT);
+  d.innerHTML='<div class="hd2"><h3>'+(editing?"Edit property":"Add a property")+'</h3><button class="x" style="position:static" id="ppX" aria-label="Close">&#10005;</button></div><div class="as-body">'+
+   '<div class="as-f"><label for="ppName">Name</label><input id="ppName" maxlength="60" placeholder="e.g. Northfield Pocket Park"></div>'+
+   '<div class="as-f"><label for="ppCat">Type</label><select id="ppCat">'+cats.map(function(k){return '<option value="'+k+'">'+CAT[k][0]+'</option>'}).join("")+'</select></div>'+
+   '<div class="as-f"><label for="ppAddr">Address</label><input id="ppAddr" placeholder="1234 Main St, Denver, CO 80238"></div>'+
+   '<div class="as-f"><label for="ppAm">Amenities (comma separated)</label><input id="ppAm" placeholder="Benches, Playground, Trash"></div>'+
+   '<div class="as-f"><label for="ppMca">MCA page (optional)</label><input id="ppMca" placeholder="link or page name"></div>'+
+   '<div class="sy-err" id="ppErr" hidden style="color:#ff8a80;font-size:13px"></div>'+
+   '<div class="as-act">'+(editing?'<button class="p" id="ppSave">Save</button><button id="ppMove">&#128205; Move pin</button><button class="d" id="ppDel">Delete</button>':'<button class="p" id="ppGps">&#128205; Use my GPS here</button><button class="p" id="ppMap">Place on satellite map</button>')+'</div>'+
+   '<p class="src">'+(editing?"Changes sync to your team when you\u2019re signed in.":"Stand at the property and use GPS, or line up the + on the satellite map.")+'</p></div>';
+  $("ppName").value=editing?p.n:"";$("ppCat").value=editing?p.cat:"small";$("ppAddr").value=editing?p.addr:"";$("ppAm").value=editing?p.am:"";$("ppMca").value=editing?p.mca:"";
+  $("scrim").hidden=false;d.hidden=false;$("ppX").onclick=function(){d.hidden=true;$("scrim").hidden=true};
+  function vals(){var n=$("ppName").value.trim();if(!n){perr("Give the property a name.");return null}if(!uniqueName(n,editing?p.custom:null)){perr("There\u2019s already a place called "+n+".");return null}
+    var m=$("ppMca").value.trim();m=m.replace(/^https?:\/\/(www\.)?mca80238\.com\/facilities\//i,"");return{name:n,cat:$("ppCat").value,addr:$("ppAddr").value,am:$("ppAm").value,mca:m}}
+  function perr(t){$("ppErr").textContent=t;$("ppErr").hidden=!t}
+  function done(a){d.hidden=true;$("scrim").hidden=true;var j=PL.map(function(x){return x.custom}).indexOf(a.id);toast((editing?"Saved ":"Added ")+a.label+".");if(j>=0)pick(j)}
+  if(editing){
+    $("ppSave").onclick=function(){var v=vals();if(!v)return;v.id=p.custom;PUAssets.saveProperty(v).then(done,function(e){perr(e.message)})};
+    $("ppMove").onclick=function(){var v=vals();if(!v)return;v.id=p.custom;PUAssets.saveProperty(v).then(function(){d.hidden=true;$("scrim").hidden=true;var j=PL.map(function(x){return x.custom}).indexOf(p.custom);if(j>=0)startMove(j)})};
+    $("ppDel").onclick=function(){if(!confirm("Delete "+p.n+"? Its assets stay, filed under this name."))return;PUAssets.deleteProperty(p.custom).then(function(){d.hidden=true;$("scrim").hidden=true;toast("Deleted "+p.n+".")})};
+  }else{
+    $("ppGps").onclick=function(){var v=vals();if(!v)return;var m=PUAssets.me&&PUAssets.me();
+      if(!m||m.acc>50){PUAssets.startGPS&&PUAssets.startGPS();perr(m?"GPS is still rough (\u00b1"+Math.round(m.acc)+" m). Wait a moment and tap again, or place it on the map.":"Finding your GPS\u2026 tap again in a moment.");return}
+      v.ll=[m.lng,m.lat];v.acc=m.acc;PUAssets.saveProperty(v).then(done,function(e){perr(e.message)})};
+    $("ppMap").onclick=function(){var v=vals();if(!v)return;d.hidden=true;$("scrim").hidden=true;var m=PUAssets.me&&PUAssets.me();
+      moveMode("Line up the + with "+v.name,function(ll){v.ll=ll;PUAssets.saveProperty(v).then(done,function(e){toast(e.message)})},{center:m?[m.lng,m.lat]:(map?[map.getCenter().lng,map.getCenter().lat]:HOME.center),zoom:18})};
+  }}
+$("addProp").onclick=function(){if(window.PUAssets&&PUAssets.readOnly&&PUAssets.readOnly()){toast("View only \u2014 ask an admin for editor access.");return}propForm(null)};
+/* properties added after the original 79 (fixed ids so they appear once on every phone) */
+var SEED=[
+ {id:"seed-west-baseball",name:"West Baseball Field",cat:"sports",am:"Baseball field",addr:"2500 Dayton St, Aurora, CO 80010",ll:[-104.8748157,39.7531056],rot:45,geo:"exact"},
+ {id:"seed-east-baseball",name:"East Baseball Field",cat:"sports",am:"Baseball field",addr:"9901 E 25th Ave, Aurora, CO 80010",ll:[-104.8698,39.7532],geo:"todo"},
+ {id:"seed-practice-field",name:"Practice Field",cat:"sports",am:"Baseball practice field, Batting cages",addr:"Near E 26th Ave & Elmira St, Aurora, CO 80010",ll:[-104.8743344,39.7533403],rot:225,geo:"approx",field:"infield"},
+ {id:"seed-burnett-baseball",name:"Burnett Baseball Field",cat:"sports",am:"Baseball field",addr:"Near N Dallas St & E 59th Pl, Denver, CO 80238",ll:[-104.8740027,39.8027833],geo:"exact"},
+ {id:"seed-the-cube",name:"The Cube",cat:"facility",am:"Community event center, MCA meetings",addr:"8371 E Northfield Blvd, Denver, CO 80238",ll:[-104.8868,39.7881],geo:"todo"},
+ {id:"seed-mca-office",name:"MCA Office",cat:"facility",am:"MCA administrative offices",addr:"8351 E Northfield Blvd, Denver, CO 80238",ll:[-104.8872,39.7881],geo:"todo"}];
+function seedPlaces(){if(!window.PUAssets||!PUAssets.saveProperty||(PUAssets.readOnly&&PUAssets.readOnly()))return Promise.resolve();var done=LS.get("pu-seeded",{}),have={};
+  PUAssets.places().forEach(function(a){have[a.id]=1});var q=Promise.resolve();
+  SEED.forEach(function(x,k){if(done[x.id]||have[x.id])return;q=q.then(function(){return PUAssets.saveProperty({id:x.id,name:x.name,cat:x.cat,am:x.am,addr:x.addr,ll:x.ll,rot:x.rot,geo:x.geo||"approx",field:x.field||"",created:1762000000000+k}).then(function(){done[x.id]=1;LS.set("pu-seeded",done)},function(){})})});
+  if(!LS.get("pu-mig-infield",false)){var pf=PUAssets.places().filter(function(a){return a.id==="seed-practice-field"})[0];
+    if(pf&&pf.props&&pf.props.field==="baseball")q=q.then(function(){return PUAssets.saveProperty({id:pf.id,field:"infield"})});q=q.then(function(){LS.set("pu-mig-infield",true)})}
+  if(!LS.get("pu-mig-west-rot",false)){var wf=PUAssets.places().filter(function(a){return a.id==="seed-west-baseball"})[0];
+    if(wf&&wf.props&&(wf.props.rot==null||wf.props.rot===""))q=q.then(function(){return PUAssets.saveProperty({id:wf.id,rot:45})});q=q.then(function(){LS.set("pu-mig-west-rot",true)})}
+  if(!LS.get("pu-mig-practice2",false)){var pf2=PUAssets.places().filter(function(a){return a.id==="seed-practice-field"})[0];
+    if(pf2&&pf2.props&&pf2.props.geo==="approx")q=q.then(function(){return PUAssets.saveProperty({id:pf2.id,ll:[-104.8745104,39.7533403],rot:225})});q=q.then(function(){LS.set("pu-mig-practice2",true)})}
+  if(!LS.get("pu-mig-practice3",false)){var pf3=PUAssets.places().filter(function(a){return a.id==="seed-practice-field"})[0];
+    if(pf3&&pf3.props&&pf3.props.geo==="approx"&&Math.abs(pf3.lng-(-104.8745104))<2e-6)q=q.then(function(){return PUAssets.saveProperty({id:pf3.id,ll:[-104.8743344,39.7533403]})});q=q.then(function(){LS.set("pu-mig-practice3",true)})}
+  return q.then(geoPlaces)}
+function geoPlaces(){if(!window.fetch||!window.PUAssets)return;PUAssets.places().filter(function(a){return a.props&&a.props.geo==="todo"&&/^\d/.test(a.props.addr||"")}).forEach(function(a){
+  fetch("https://api.mapbox.com/search/geocode/v6/forward?q="+encodeURIComponent(a.props.addr)+"&proximity=-104.889,39.770&bbox=-104.93,39.74,-104.84,39.83&country=us&limit=1&access_token="+TOKEN)
+   .then(function(r){return r.json()}).then(function(j){var f=j.features&&j.features[0];if(!f||!f.geometry)return;var c=f.geometry.coordinates;if(dkm(c,[a.lng,a.lat])>3)return;PUAssets.saveProperty({id:a.id,ll:c,geo:"address"})}).catch(function(){})})}
+document.addEventListener("DOMContentLoaded",function(){if(window.PUAssets){PUAssets.onPlaces(mergePlaces);if(PUAssets.ready)PUAssets.ready.then(function(){mergePlaces();return seedPlaces()})}});
+window.__pu={PL:PL,pick:pick,tourStart:tourStart,tour:function(){return tour},route:route,shown:shown};
+var namesOn=true;function setNames(on){namesOn=on;if(!map)return;["pu-label","pu-sel-label","pu-dot","pu-glow"].forEach(function(id){if(map.getLayer(id))map.setLayoutProperty(id,"visibility",on?"visible":"none")})}
+function setTempLook(l){if(look===l)return;if(!prevLook)prevLook=look;look=l;sat=look==="sat";if(map)map.setStyle(styleFor())}
+function restoreLook(){if(prevLook){look=prevLook;prevLook=null;sat=look==="sat";if(map)map.setStyle(styleFor())}}
+window.PU={openSnowRules:function(i){openSnow(i)},map:function(){return map},look:function(){return look},setTempLook:setTempLook,restoreLook:restoreLook,setNames:setNames,PL:PL,pick:pick,openApps:function(){openApps()},selected:function(){return sel},toast:toast,padFor:padFor,std:function(){return look==="real"&&!offMode},offline:function(){return offMode},previewOffline:previewOffline,previewing:function(){return offPreview},reloadOffline:function(){if(offMode&&map)map.setStyle(styleFor(),{diff:false})},moveMode:moveMode,
+  closeAll:function(){closeMenu();closeSheet();closeApps();$("snow").hidden=true;closeCard();if(tour)tourStop()}};
+})();
+</script>
+<script src="assets.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="sync.js"></script>
+<script src="ops.js"></script>
+<script src="field.js"></script>
+<script src="team.js"></script>
+<script src="offline.js"></script>
+</body></html>

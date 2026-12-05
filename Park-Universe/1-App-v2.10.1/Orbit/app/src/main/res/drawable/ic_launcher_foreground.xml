@@ -1,0 +1,47 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp" android:height="108dp"
+    android:viewportWidth="108" android:viewportHeight="108">
+    <!-- Park Universe: a park planet with a tree, ringed, in space -->
+    <path android:pathData="M27.10,28.00 a0.9,0.9 0 1,0 1.8,0 a0.9,0.9 0 1,0 -1.8,0" android:fillColor="#FFFFFF" android:fillAlpha="0.8" />
+    <path android:pathData="M79.30,26.00 a0.7,0.7 0 1,0 1.4,0 a0.7,0.7 0 1,0 -1.4,0" android:fillColor="#FFFFFF" android:fillAlpha="0.6" />
+    <path android:pathData="M81.20,74.00 a0.8,0.8 0 1,0 1.6,0 a0.8,0.8 0 1,0 -1.6,0" android:fillColor="#FFFFFF" android:fillAlpha="0.7" />
+    <path android:pathData="M25.40,70.00 a0.6,0.6 0 1,0 1.2,0 a0.6,0.6 0 1,0 -1.2,0" android:fillColor="#FFFFFF" android:fillAlpha="0.5" />
+    <path android:pathData="M69.50,18.00 a0.5,0.5 0 1,0 1.0,0 a0.5,0.5 0 1,0 -1.0,0" android:fillColor="#FFFFFF" android:fillAlpha="0.5" />
+    <path android:pathData="M35.50,40.00 a0.5,0.5 0 1,0 1.0,0 a0.5,0.5 0 1,0 -1.0,0" android:fillColor="#FFFFFF" android:fillAlpha="0.4" />
+    <path android:pathData="M77.50,46.00 a0.5,0.5 0 1,0 1.0,0 a0.5,0.5 0 1,0 -1.0,0" android:fillColor="#FFFFFF" android:fillAlpha="0.5" />
+    <path android:pathData="M27.00,57.00 a27,27 0 1,0 54,0 a27,27 0 1,0 -54,0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="54" android:centerY="57" android:gradientRadius="27">
+                <item android:offset="0" android:color="#597CFFB0" />
+                <item android:offset="0.6" android:color="#1A3FA0FF" />
+                <item android:offset="1" android:color="#003FA0FF" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <group android:rotation="-14" android:pivotX="54" android:pivotY="61">
+        <path android:pathData="M27,61 a27,6.5 0 1,0 54,0 a27,6.5 0 1,0 -54,0" android:fillColor="#00000000" android:strokeColor="#E8C4A0" android:strokeAlpha="0.75" android:strokeWidth="2" />
+    </group>
+    <path android:pathData="M38.00,61.00 a16,16 0 1,0 32,0 a16,16 0 1,0 -32,0">
+        <aapt:attr name="android:fillColor">
+            <gradient android:type="radial" android:centerX="49" android:centerY="55" android:gradientRadius="22">
+                <item android:offset="0" android:color="#FF9BE88A" />
+                <item android:offset="0.55" android:color="#FF3C9A48" />
+                <item android:offset="1" android:color="#FF17502A" />
+            </gradient>
+        </aapt:attr>
+    </path>
+    <path android:pathData="M42.50,57.00 a3.5,3.5 0 1,0 7.0,0 a3.5,3.5 0 1,0 -7.0,0" android:fillColor="#5FC46B" android:fillAlpha="0.85" />
+    <path android:pathData="M59.00,59.00 a3,3 0 1,0 6,0 a3,3 0 1,0 -6,0" android:fillColor="#5FC46B" android:fillAlpha="0.85" />
+    <path android:pathData="M45.40,64.00 a2.6,2.6 0 1,0 5.2,0 a2.6,2.6 0 1,0 -5.2,0" android:fillColor="#2F7FC4" android:fillAlpha="0.85" />
+    <path android:pathData="M58.00,70.00 a2.0,2.0 0 1,0 4.0,0 a2.0,2.0 0 1,0 -4.0,0" android:fillColor="#2F7FC4" android:fillAlpha="0.85" />
+    <path android:pathData="M52.6,46 L53.2,36 L54.8,36 L55.4,46 Z" android:fillColor="#7A5232" />
+    <path android:pathData="M47.80,31.00 a6.2,6.2 0 1,0 12.4,0 a6.2,6.2 0 1,0 -12.4,0" android:fillColor="#3E9E4A" />
+    <path android:pathData="M45.30,34.00 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0" android:fillColor="#358C41" />
+    <path android:pathData="M54.30,34.00 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0" android:fillColor="#358C41" />
+    <path android:pathData="M49.80,27.50 a4.2,4.2 0 1,0 8.4,0 a4.2,4.2 0 1,0 -8.4,0" android:fillColor="#4DB55A" />
+    <group android:rotation="-14" android:pivotX="54" android:pivotY="61">
+        <path android:pathData="M27,61 A27,6.5 0 0,0 81,61" android:fillColor="#00000000" android:strokeColor="#E8C4A0" android:strokeAlpha="0.9" android:strokeWidth="2" />
+    </group>
+    <path android:pathData="M73.80,40.00 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" android:fillColor="#D9D2C5" />
+</vector>
