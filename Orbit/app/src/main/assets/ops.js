@@ -512,7 +512,7 @@
     var ids = POOL_ID[p.n];
     if (ids) { add("\ud83c\udfed Plant 3D", "pool", function () { location.href = "apps/pool-plant/index.html#/" + ids[0]; });
       add("\ud83e\uddea PoolCommand", "pool", function () { location.href = "apps/pool-command.html#pool=" + ids[1]; });
-      add("\ud83d\udcd8 Aquatics Tech", "pool", function () { location.href = "apps/aquatics-tech.html#/" + ids[0]; }); }
+      add("\ud83d\udcd8 Aquatics Tech", "pool", function () { location.href = "apps/aquatics-tech.html#/" + ids[0]; }); if (window.PUPoolData) add("\ud83d\udcca Pool data", "pool", function () { PUPoolData.open(p.n); }); }
     else if (p.pool) add("\ud83e\uddea PoolCommand", "pool", function () { location.href = "apps/pool-command.html"; });
     var storm = activeStorm(); if (storm) { var g = progress(storm, p.n); add("\u2744 " + (g.done === g.all && g.all ? "Cleared \u2713" : "Storm " + g.done + "/" + g.all), "storm", function () { start(screenRun(storm.id)); push(screenRunPark(storm.id, p.n)); }); }
     var due = dueList().filter(function (x) { return x.park === p.n && x.days <= 30; }), late = due.filter(function (x) { return x.days < 0; }).length;
