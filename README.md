@@ -359,6 +359,14 @@ Work → **Add to the map**:
 ## v2.10.2
 - The ⋮ menu scrolls when it is taller than the screen, so Check for update and the version line are always reachable.
 
+## Pool data from Pool Check
+Pool Check is the pool-only T-Deck Plus program (private repo `PoolCheck`). Its Download page has **ParkUniverse.csv**;
+`tools/pool_to_sql.py` in that repo loads it into the `items` table as Work records (they sync to the team and are never map pins):
+readings, shift log / parts / incidents, opening checks, filter and flow, water balance, bather counts, visits and each pool's status.
+- **Work → Pool data**: every pool with its status, latest chlorine and pH (green in range, yellow close, red out) and when it was last tested.
+- A pool's card has **📊 Pool data**: the latest numbers and tabs for each kind of record, newest first.
+- Code: `Orbit/app/src/main/assets/pooldata.js` (types are in `assets.js`, the card button in `ops.js`).
+
 ## T-Deck Plus: ParkCheck (v2.3)
 `ParkCheck-T-Deck/` is the firmware for the LilyGO T-Deck Plus that goes with Park Universe: GPS check-in and
 check-out at the 72 parks and 7 pools, safety checks, issues and notes, and mapping assets with the app's own layers,
