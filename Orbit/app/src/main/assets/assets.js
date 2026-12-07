@@ -675,6 +675,7 @@
       var lb = document.createElement("label"); lb.innerHTML = '<input type="checkbox"><span></span><small></small>'; lb.querySelector("input").checked = VIS[it[0]] !== false; lb.querySelector("span").textContent = (L[it[0]] ? L[it[0]].e + " " : "") + it[1];
       lb.querySelector("small").textContent = n == null ? "" : n + " mapped";
       lb.querySelector("input").onchange = function () { VIS[it[0]] = this.checked; saveVis(); applyVis(); }; $("lyv").appendChild(lb); });
+    (window.PULayerExtras || []).forEach(function (fn) { try { fn($("lyv")); } catch (e) {} });   /* other modules add their own rows (e.g. homeless encounters, admins only) */
   }
 
   /* --- download a park map with chosen layers --- */
