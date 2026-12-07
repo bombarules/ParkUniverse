@@ -344,7 +344,8 @@
     var id = tickId(run, step.key), cur = A.byId(id);
     if (!on) return cur ? A.remove(cur) : Promise.resolve();
     if (cur) return Promise.resolve(); var w = needWho();
-    return A.save({ id: id, type: "tick", created: Date.now(), photoCount: 0, park: park, label: "", notes: "", props: { run: run.id, item: step.key, by: w, t: Date.now() } }); }
+    var pr = { run: run.id, item: step.key, by: w, t: Date.now() }; if ((run.props || {}).ended) pr.after = true;
+    return A.save({ id: id, type: "tick", created: Date.now(), photoCount: 0, park: park, label: "", notes: "", props: pr }); }
 
   /* --- storms --- */
   function screenStormHome() {
@@ -391,11 +392,16 @@
       var q = Promise.resolve(); Object.keys(tk).forEach(function (key) { q = q.then(function () { return A.remove(tk[key]); }); });
       q.then(function () { return A.remove(run); }).then(function () { stack.pop(); refreshAll(); draw(); PU.toast("Deleted."); }, function () {}); };
   }; }
+  var unlockedRuns = {};   /* ended storms opened for editing on this phone, until the app closes */
   function screenRunPark(id, park) { return function () {
-    var run = A.byId(id); if (!run) { stack.pop(); return draw(); } var k = run.props.kind, tk = ticksOf(run), list = steps(run, park), b = $("opBody"), locked = ro() || (k === "storm" && !!run.props.ended);
+    var run = A.byId(id); if (!run) { stack.pop(); return draw(); } var k = run.props.kind, tk = ticksOf(run), list = steps(run, park), b = $("opBody"), endedStorm = k === "storm" && !!run.props.ended,
+      locked = ro() || (endedStorm && !unlockedRuns[run.id]);
     var dn = list.filter(function (s) { return tk[s.key]; }).length; title(park);
     if (k === "storm") action("Map", function () { A.openLayer("snow", park); }); else if (KIND[k].pool) { if (POOL_ID[park]) action("PoolCommand", function () { location.href = "apps/pool-command.html#pool=" + POOL_ID[park][1]; }); } else action("Map", function () { A.openLayer("irrigation", park); });
-    b.innerHTML = '<div class="op-note">' + KIND[k].e + " " + esc(run.label) + ' \u00b7 <b id="rpN"></b><div class="op-bar"><i id="rpBar"></i></div></div><div id="rpRows"></div>' +
+    b.innerHTML = '<div class="op-note">' + KIND[k].e + " " + esc(run.label) + ' \u00b7 <b id="rpN"></b><div class="op-bar"><i id="rpBar"></i></div></div>' +
+      (endedStorm && !ro() ? (locked ? '<div class="op-note warn" style="display:flex;gap:10px;align-items:center"><span style="flex:1">This storm has ended, so its boxes are locked.</span><button class="go" id="rpEdit" style="flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.08);padding:8px 12px;font-weight:800">\u270f\ufe0f Edit boxes</button></div>'
+        : '<div class="op-note warn">Editing an ended storm. Boxes you tick now are marked \u201cadded after the storm\u201d in the log.</div>') : "") +
+      '<div id="rpRows"></div>' +
       (locked || !list.length ? "" : '<div class="as-act"><button class="p" id="rpAll">\u2713 All ' + KIND[k].verb + " here</button></div>") + (k === "storm" ? "" : '<div id="rpCov"></div>');
     function head() { $("rpN").textContent = dn + " of " + list.length + " " + KIND[k].verb; $("rpBar").style.width = (list.length ? Math.round(dn / list.length * 100) : 0) + "%"; }
     head();
@@ -403,11 +409,12 @@
     list.forEach(function (s) { var t = tk[s.key], r = document.createElement("div"); r.className = "op-row";
       r.innerHTML = (s.a ? '<img alt="" src="' + A.iconURL(s.a.type) + '">' : "") + "<span><b></b><small></small></span>" + '<button class="op-tick" aria-label="Done">\u2713</button>';
       r.querySelector("b").textContent = s.text; r.querySelector("b").style.whiteSpace = "normal";
-      var sm = r.querySelector("small"), btn = r.querySelector(".op-tick"), paint = function () { btn.setAttribute("aria-pressed", !!t); sm.textContent = t ? "\u2713 " + niceStamp(t.props.t) + (t.props.by ? " \u00b7 " + t.props.by : "") : s.sub; sm.style.color = t ? "#7ff0c2" : ""; };
+      var sm = r.querySelector("small"), btn = r.querySelector(".op-tick"), paint = function () { btn.setAttribute("aria-pressed", !!t); sm.textContent = t ? "\u2713 " + niceStamp(t.props.t) + (t.props.by ? " \u00b7 " + t.props.by : "") + (t.props.after ? " \u00b7 added after the storm" : "") : s.sub; sm.style.color = t ? "#7ff0c2" : ""; };
       paint(); btn.disabled = locked;
       btn.onclick = function () { var on = !t; btn.disabled = true; setTick(run, park, s, on).then(function () { t = on ? A.byId(tickId(run, s.key)) : null; if (t) tk[s.key] = t; else delete tk[s.key]; dn = list.filter(function (x) { return tk[x.key]; }).length; paint(); head(); btn.disabled = false; refreshBadges(); if (navigator.vibrate) navigator.vibrate(15); }, function () { btn.disabled = false; }); };
       if (s.a) { r.querySelector("span").onclick = function () { openThing(s.a.id); }; r.querySelector("span").style.cursor = "pointer"; }
       $("rpRows").appendChild(r); });
+    if ($("rpEdit")) $("rpEdit").onclick = function () { unlockedRuns[run.id] = true; redraw(); };
     if ($("rpAll")) $("rpAll").onclick = function () { var q = Promise.resolve(); list.forEach(function (s) { if (!tk[s.key]) q = q.then(function () { return setTick(run, park, s, true); }); }); q.then(function () { refreshBadges(); redraw(); PU.toast(park + ": all " + KIND[k].verb + "."); }); };
     if (k === "startup" || k === "blowout") coverageBox(park, $("rpCov"));
     if (k === "storm") { usageBox(run, park, b, locked); if (!ro()) mailToggle(park, b); }
@@ -434,7 +441,7 @@
   function exportRun(run) { var q = A.toCSVq, k = run.props.kind, tk = ticksOf(run), lines = [[k === "storm" ? "Storm" : "Checklist", "Park", "Item", "Type", "Priority", "Method", "Ice melt", "Length/area", "Status", k === "storm" ? "Cleared at" : "Done at", "By", "Item ID"].join(",")];
     runParks(run).forEach(function (p) { steps(run, p.n).forEach(function (s) { var t = tk[s.key], a = s.a, pr = a ? a.props || {} : {};
       if (!p.mapped && !t) return;
-      lines.push([run.label, p.n, s.text, a ? A.tOf(a).name : (p.mapped ? "Step" : /^mail:/.test(s.key) ? "Mailboxes" : "Whole park"), pr.priority || "", pr.method || "", pr.melt || "", a ? A.measure(a) : "", t ? (k === "storm" ? "Cleared" : "Done") : "Not done", t ? new Date(t.props.t).toLocaleString() : "", t ? t.props.by || "" : "", a ? a.id : ""].map(q).join(",")); }); });
+      lines.push([run.label, p.n, s.text, a ? A.tOf(a).name : (p.mapped ? "Step" : /^mail:/.test(s.key) ? "Mailboxes" : "Whole park"), pr.priority || "", pr.method || "", pr.melt || "", a ? A.measure(a) : "", t ? (k === "storm" ? "Cleared" : "Done") : "Not done", t ? new Date(t.props.t).toLocaleString() + (t.props.after ? " (added after the storm)" : "") : "", t ? t.props.by || "" : "", a ? a.id : ""].map(q).join(",")); }); });
     if (k === "storm") { var us = usageOf(run), tot = usageTot(run), cst = costOf(tot);
       if (Object.keys(us).length) { lines.push(""); lines.push(["Park", "Crew hours", "Ice melt bags", "Entered by", "Entered at"].map(q).join(","));
         Object.keys(us).sort().forEach(function (pk) { var p = us[pk].props; lines.push([pk, p.hours || 0, p.bags || 0, p.by || "", new Date(p.t).toLocaleString()].map(q).join(",")); });
