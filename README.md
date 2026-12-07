@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.12
+- **🙋 Crew check-in** sits right after **Reports** in the Work hub (hub tiles can now be placed after another tile).
+
 ## v2.10.11
 - VoluntTold is renamed **Reports** (Work hub tile, Apps tray, page title, CSV file name).
 - Reports has a **‹ Map** button at the top of its home screen that goes back to the map; other screens keep their

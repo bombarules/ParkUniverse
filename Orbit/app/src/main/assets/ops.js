@@ -752,7 +752,7 @@
       ["tags", "\ud83c\udff7", "Print QR tags", "Stickers for benches, backflows, trees\u2026", 0],
       ["summary", "\ud83d\udcc4", "Monthly summary", "One page for the board, as a PDF", 0],
       ["reports", "\ud83d\udcdd", "Reports", frOpenN ? frOpenN + " open" : "Report something you saw", frOpenN]];
-    EXTRA.forEach(function (x) { if (x.show && !x.show()) return; var bd = x.badge ? x.badge() : 0; tiles.splice(x.at == null ? tiles.length : x.at, 0, [x.id, x.icon, typeof x.title === "function" ? x.title() : x.title, x.sub ? x.sub() : "", bd, x.hot ? x.hot() : false, x.on ? x.on() : false]); });
+    EXTRA.forEach(function (x) { if (x.show && !x.show()) return; var bd = x.badge ? x.badge() : 0, ai = x.after ? tiles.map(function (t) { return t[0]; }).indexOf(x.after) : -1; tiles.splice(ai >= 0 ? ai + 1 : x.at == null ? tiles.length : x.at, 0, [x.id, x.icon, typeof x.title === "function" ? x.title() : x.title, x.sub ? x.sub() : "", bd, x.hot ? x.hot() : false, x.on ? x.on() : false]); });
     b.innerHTML = '<div class="op-tiles" id="hubTiles"></div><p class="src" id="hubWho"></p>';
     tiles.forEach(function (t) { var el = document.createElement("button"); el.className = "op-tile" + (t[6] ? " on" : ""); el.id = "hub_" + t[0];
       el.innerHTML = "<i>" + t[1] + "</i><b></b><small></small><em class=\"" + (t[4] ? (t[5] ? "hot" : "") : "z") + '">' + (t[4] || "") + "</em>"; el.querySelector("b").textContent = t[2]; el.querySelector("small").textContent = t[3];
