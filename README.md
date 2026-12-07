@@ -242,6 +242,15 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.14
+- **Check-in is its own screen inside Reports** (tap 🙋 Crew check-in on the Reports home screen):
+  - Every property in the report list (7 pools, 72 parks) with a **Check in** button (or **Move here** if you're checked
+    in somewhere else). Each shows when you were last there, when the crew was last there, and visits this week.
+  - Filters: All, **Nearest** (sorted by distance from where you are), **Not visited this week**, **Where I've been**.
+  - **Where I've been:** your own history by day, with in/out times and hours, and this week's total.
+  - Who is checked in now, and **Check out** for yourself. Uses the same synced check-ins as the map's check-in screen
+    (weekly hours and the printable timesheet stay there). `field-reports.html#crew` opens it directly.
+
 ## v2.10.13
 - **Crew check-in moved into Reports:** a 🙋 Crew check-in tile sits under **New report** on the Reports home screen and
   shows who is checked in (and where you are). It opens the check-in screen on the map, which has a **📝 Reports** button
