@@ -301,13 +301,22 @@
   function usageTot(run) { var u = usageOf(run), h = 0, bg = 0; Object.keys(u).forEach(function (k) { h += +u[k].props.hours || 0; bg += +u[k].props.bags || 0; }); return { hours: Math.round(h * 10) / 10, bags: Math.round(bg * 10) / 10 }; }
   function money(n) { return "$" + (Math.round(n * 100) / 100).toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 }); }
   function costOf(t) { var sp = settings().props || {}, c = 0, any = false; if (+sp.bagCost) { c += t.bags * sp.bagCost; any = true; } if (+sp.hourRate) { c += t.hours * sp.hourRate; any = true; } return any ? c : null; }
+  /* the parks whose mailboxes the crew clears (team setting; Menu \u22ee \u2192 Work \u2192 Snow storm \u2192 a park \u2192 Mailboxes here) */
+  var MAIL_DEFAULT = ["Harvest Park", "Pizza Park", "Wicker Park", "Butterfly Park", "Spectator Park", "Quilted Garden Park", "Maverick Pool"];
+  function mailParks() { var m = (settings().props || {}).mailParks; return Array.isArray(m) ? m : MAIL_DEFAULT; }
+  function hasMail(park) { var n = String(park || "").toLowerCase(); return mailParks().some(function (x) { return String(x).toLowerCase() === n; }); }
+  function setMail(park, on) { var r = settings(), m = mailParks().filter(function (x) { return String(x).toLowerCase() !== String(park).toLowerCase(); }); if (on) m.push(park);
+    r.props = r.props || {}; r.props.mailParks = m.sort(); return A.save(r); }
   function snowItems(park) { return things().filter(function (a) { return A.layerOf(a) === "snow" && CLEAR[a.type] && a.cond !== "Retired" && (!park || a.park === park); }); }
   function pri(a) { var v = parseInt(String((a.props || {}).priority || "2"), 10); return isNaN(v) ? 2 : v; }
   /* the steps of a run at one park */
   function steps(run, park) { var k = (run.props || {}).kind;
     if (k === "storm") { var list = snowItems(park).sort(function (x, y) { return pri(x) - pri(y) || x.type.localeCompare(y.type) || nameOf(x).localeCompare(nameOf(y)); });
-      if (!list.length) return [{ key: "park:" + slug(park), text: "Whole park cleared", sub: "Nothing is mapped in this park\u2019s Snow tab yet, so it is one check." }];
-      return list.map(function (a) { return { key: a.id, a: a, text: nameOf(a), sub: [A.tOf(a).name !== nameOf(a) ? A.tOf(a).name : "", A.summary(a)].filter(Boolean).join(" \u00b7 ") }; }); }
+      var out = list.length ? list.map(function (a) { return { key: a.id, a: a, text: nameOf(a), sub: [A.tOf(a).name !== nameOf(a) ? A.tOf(a).name : "", A.summary(a)].filter(Boolean).join(" \u00b7 ") }; })
+        : [{ key: "park:" + slug(park), text: "Whole park cleared", sub: "Nothing is mapped in this park\u2019s Snow tab yet." }];
+      /* parks with mailboxes to clear get their own check, unless their mailboxes are already mapped one by one */
+      if (hasMail(park) && !list.some(function (a) { return a.type === "smailbox"; })) out.push({ key: "mail:" + slug(park), text: "Mailboxes cleared", sub: "Snow cleared from the mailboxes and the path to them." });
+      return out; }
     if (KIND[k] && KIND[k].pool) return POOL_STEPS[k].map(function (x) { return { key: "step:" + x[0], text: x[1], sub: x[2] || "" }; })
       .concat(poolExtra(k).map(function (x) { return { key: "step:c-" + slug(x), text: x, sub: "Added by the team" }; }));
     var ir = things().filter(function (a) { return A.layerOf(a) === "irrigation" && a.park === park && a.cond !== "Off"; }), of = function (ty) { return ir.filter(function (a) { return a.type === ty; }).sort(function (x, y) { return String((x.props || {}).zone || "").localeCompare(String((y.props || {}).zone || ""), undefined, { numeric: true }) || nameOf(x).localeCompare(nameOf(y)); }); };
@@ -371,8 +380,8 @@
       var list = parks.filter(function (p) { return !q || p.n.toLowerCase().indexOf(q) >= 0; });
       list = nearSort(list, function (p) { return p.n; }); if (!(A.me && A.me())) list.sort(function (x, y) { return (y.mapped - x.mapped) || x.n.localeCompare(y.n); });
       list.sort(function (x, y) { return (x.all && x.done === x.all ? 1 : 0) - (y.all && y.done === y.all ? 1 : 0); });
-      list.forEach(function (p) { var r = document.createElement("button"); r.className = "op-row", r.innerHTML = "<span><b></b><small></small></span>" + '<span class="when ' + (p.done === p.all ? "ok" : p.done ? "soon" : "") + '">' + (p.mapped ? p.done + " / " + p.all : p.done ? "\u2713 cleared" : "not yet") + "</span>";
-        r.querySelector("b").textContent = p.n; r.querySelector("small").textContent = p.mapped ? plural(p.all, "mapped item") : "nothing mapped \u00b7 one check for the park";
+      list.forEach(function (p) { var r = document.createElement("button"); r.className = "op-row", r.innerHTML = "<span><b></b><small></small></span>" + '<span class="when ' + (p.done === p.all ? "ok" : p.done ? "soon" : "") + '">' + (p.done || p.mapped ? p.done + " / " + p.all : "not yet") + "</span>";
+        r.querySelector("b").textContent = p.n; r.querySelector("small").textContent = (p.mapped ? plural(p.all - (hasMail(p.n) ? 1 : 0), "mapped item") : "nothing mapped") + (hasMail(p.n) ? " \u00b7 mailboxes" : "");
         r.onclick = function () { push(screenRunPark(run.id, p.n)); }; box.appendChild(r); });
       if (!list.length) box.innerHTML = '<div class="empty">No park matches.</div>'; }
     rows(); if (k === "storm") costBox(b);
@@ -401,8 +410,13 @@
       $("rpRows").appendChild(r); });
     if ($("rpAll")) $("rpAll").onclick = function () { var q = Promise.resolve(); list.forEach(function (s) { if (!tk[s.key]) q = q.then(function () { return setTick(run, park, s, true); }); }); q.then(function () { refreshBadges(); redraw(); PU.toast(park + ": all " + KIND[k].verb + "."); }); };
     if (k === "startup" || k === "blowout") coverageBox(park, $("rpCov"));
-    if (k === "storm") usageBox(run, park, b, locked);
+    if (k === "storm") { usageBox(run, park, b, locked); if (!ro()) mailToggle(park, b); }
   }; }
+  function mailToggle(park, b) { var on = hasMail(park), row = document.createElement("label");
+    row.style.cssText = "display:flex;gap:10px;align-items:center;margin:10px 2px;font-size:14px";
+    row.innerHTML = '<input type="checkbox" style="width:22px;height:22px"><span>Mailboxes here to clear <small class="mut" style="display:block">Adds a <b>Mailboxes cleared</b> check at this park in every storm. Shared with the team.</small></span>';
+    var cb = row.querySelector("input"); cb.checked = on; cb.onchange = function () { setMail(park, cb.checked).then(function () { PU.toast(cb.checked ? "Mailboxes added to " + park + "." : "Mailboxes removed from " + park + ".", 2500); refreshAll(); redraw(); }, function () {}); };
+    b.appendChild(row); }
   function usageBox(run, park, b, locked) { var u = usageOf(run)[park], p = u ? u.props : {};
     var box = document.createElement("div"); box.className = "op-box"; box.innerHTML = '<h4>Crew time and ice melt here</h4><div class="as-2"><div class="as-f"><label for="usH">Crew hours</label><input id="usH" type="number" inputmode="decimal" min="0" step="0.25" placeholder="e.g. 2.5"></div>' +
       '<div class="as-f"><label for="usB">Ice melt bags</label><input id="usB" type="number" inputmode="decimal" min="0" step="0.5" placeholder="e.g. 3"></div></div><p class="src" id="usS"></p>';
@@ -420,7 +434,7 @@
   function exportRun(run) { var q = A.toCSVq, k = run.props.kind, tk = ticksOf(run), lines = [[k === "storm" ? "Storm" : "Checklist", "Park", "Item", "Type", "Priority", "Method", "Ice melt", "Length/area", "Status", k === "storm" ? "Cleared at" : "Done at", "By", "Item ID"].join(",")];
     runParks(run).forEach(function (p) { steps(run, p.n).forEach(function (s) { var t = tk[s.key], a = s.a, pr = a ? a.props || {} : {};
       if (!p.mapped && !t) return;
-      lines.push([run.label, p.n, s.text, a ? A.tOf(a).name : (p.mapped ? "Step" : "Whole park"), pr.priority || "", pr.method || "", pr.melt || "", a ? A.measure(a) : "", t ? (k === "storm" ? "Cleared" : "Done") : "Not done", t ? new Date(t.props.t).toLocaleString() : "", t ? t.props.by || "" : "", a ? a.id : ""].map(q).join(",")); }); });
+      lines.push([run.label, p.n, s.text, a ? A.tOf(a).name : (p.mapped ? "Step" : /^mail:/.test(s.key) ? "Mailboxes" : "Whole park"), pr.priority || "", pr.method || "", pr.melt || "", a ? A.measure(a) : "", t ? (k === "storm" ? "Cleared" : "Done") : "Not done", t ? new Date(t.props.t).toLocaleString() : "", t ? t.props.by || "" : "", a ? a.id : ""].map(q).join(",")); }); });
     if (k === "storm") { var us = usageOf(run), tot = usageTot(run), cst = costOf(tot);
       if (Object.keys(us).length) { lines.push(""); lines.push(["Park", "Crew hours", "Ice melt bags", "Entered by", "Entered at"].map(q).join(","));
         Object.keys(us).sort().forEach(function (pk) { var p = us[pk].props; lines.push([pk, p.hours || 0, p.bags || 0, p.by || "", new Date(p.t).toLocaleString()].map(q).join(",")); });
