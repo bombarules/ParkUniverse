@@ -810,6 +810,7 @@
   /* ---------------- start ---------------- */
   function hashGo() { var h = location.hash || ""; if (!h || h === "#") return; var m;
     if (h === "#due") go("due"); else if (h === "#tasks") go("tasks"); else if (h === "#storm") go("storm"); else if (h === "#work") go("hub"); else if (h === "#tags") go("tags"); else if (h === "#summary") go("summary");
+    else if ((m = /^#tool=([a-z0-9-]+)$/.exec(h)) && EXTRA.some(function (x) { return x.id === m[1]; })) go(m[1]);
     else if ((m = /^#asset=(.+)$/.exec(h))) { var a = A.byId(decodeURIComponent(m[1])); if (a) A.openAsset(a.id, true); else return; } else return;
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   window.bombaOpen = function (what) { go(what === "due" || what === "tasks" || what === "storm" ? what : "hub"); };
