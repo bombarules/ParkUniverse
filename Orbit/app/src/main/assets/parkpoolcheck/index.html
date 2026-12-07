@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Park Pool Check</title>
+<meta name="claude:search" content="A phone version of a park and pool field check-in tool. You check in at parks and pools with phone GPS, report issues, run safety checks, log pool chemistry readings, run a weather hold and incident clocks, and download the records as CSV files. Dark field-tool look with big green and blue buttons.">
+<meta name="theme-color" content="#0f1a14">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="ParkPool">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<style>
+/* VOICE: a field tool used one-handed in sun, rain and snow: short words, big targets.
+   IDEA: the T-Deck's tile screens, grown up for a phone: a board of sites, a status card for the visit.
+   PICTURE: the live list itself, with distance and days-since chips, and a sticky visit card.
+   COLOUR and TYPE: near-black ground (it was a T-Deck), grass green for parks, pool blue for pools, amber and red for due and bad.
+   LAYOUT: one column, top bar with Parks/Pools switch, bottom tab bar, sheets for forms. */
+:root{color-scheme:dark;--bg:#0d1511;--card:#17221c;--card2:#1f2d25;--line:#2b3b31;--ink:#f2f6f3;--mut:#9fb0a5;--acc:#2fb562;--acc2:#1f8a48;--blu:#3fa4e8;--yel:#e8b829;--org:#f08a24;--red:#e0574f;--r:16px}
+body.pools{--acc:#3fa4e8;--acc2:#2477b5;--bg:#0c131a;--card:#152029;--card2:#1c2a36;--line:#28394a}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:17px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow-x:clip}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+header{position:sticky;top:0;z-index:5;background:var(--bg);padding:calc(env(safe-area-inset-top) + 8px) 14px 8px;display:flex;gap:10px;align-items:center;border-bottom:1px solid var(--line)}
+header h1{font-size:19px;margin:0;font-weight:750;letter-spacing:-.01em;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.seg{display:flex;background:var(--card);border-radius:999px;padding:3px}
+.seg button{border:0;background:none;padding:8px 14px;border-radius:999px;font-weight:650;color:var(--mut);min-height:40px}
+.seg button.on{background:var(--acc);color:#fff}
+.gps{font-size:13px;color:var(--mut);display:flex;align-items:center;gap:6px;white-space:nowrap;background:none;border:0;padding:6px}
+.dot{width:10px;height:10px;border-radius:50%;background:var(--mut);flex:none}
+.dot.ok{background:var(--acc)}.dot.warn{background:var(--yel)}.dot.bad{background:var(--red)}
+main{padding:12px 14px calc(96px + env(safe-area-inset-bottom));max-width:720px;margin:0 auto}
+nav{position:fixed;bottom:0;left:0;right:0;z-index:5;background:var(--card);border-top:1px solid var(--line);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom)}
+nav button{border:0;background:none;color:var(--mut);padding:9px 4px 10px;font-size:13px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;min-height:58px}
+nav button svg{width:24px;height:24px}
+nav button.on{color:var(--acc)}
+h2{font-size:22px;margin:14px 0 8px;line-height:1.15}
+h3{font-size:15px;margin:18px 0 6px;color:var(--mut);font-weight:650}
+.card{background:var(--card);border-radius:var(--r);padding:14px;margin:10px 0}
+.visit{background:linear-gradient(160deg,var(--acc2),var(--card2) 70%);border:1px solid var(--acc)}
+.visit .big{font-size:24px;font-weight:750;line-height:1.15}
+.muted{color:var(--mut)}.small{font-size:14px}
+.row{display:flex;gap:8px;align-items:center}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;margin-top:12px}
+.btn{border:0;border-radius:14px;background:var(--card2);padding:12px 14px;min-height:52px;font-weight:650;text-align:left;display:flex;align-items:center;gap:10px}
+.btn svg{width:22px;height:22px;flex:none}
+.btn.pri{background:var(--acc);color:#fff;justify-content:center;text-align:center}
+.btn.red{background:var(--red);color:#fff;justify-content:center}
+.btn.full{width:100%;justify-content:center;text-align:center}
+.btn.ghost{background:none;border:1px solid var(--line)}
+.btn:disabled{opacity:.45}
+.search{width:100%;background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 14px;font-size:17px;min-height:50px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:8px 0 2px;scrollbar-width:none}
+.chips button{flex:none;border:1px solid var(--line);background:none;border-radius:999px;padding:7px 13px;font-size:14px;font-weight:600;color:var(--mut);min-height:38px}
+.chips button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.list{margin:8px 0;border-radius:var(--r);overflow:hidden;background:var(--card)}
+.item{display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-bottom:1px solid var(--line);background:none;width:100%;text-align:left;min-height:62px}
+.item:last-child{border-bottom:0}
+.item .t{flex:1;min-width:0}
+.item .n{font-weight:650;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.item .s{font-size:14px;color:var(--mut)}
+.pill{font-size:13px;font-weight:700;padding:4px 9px;border-radius:999px;background:var(--card2);white-space:nowrap;color:var(--mut)}
+.pill.ok{background:color-mix(in srgb,var(--acc) 22%,transparent);color:var(--acc)}
+.pill.warn{background:color-mix(in srgb,var(--yel) 22%,transparent);color:var(--yel)}
+.pill.bad{background:color-mix(in srgb,var(--red) 25%,transparent);color:#ff8f88}
+.pill.org{background:color-mix(in srgb,var(--org) 22%,transparent);color:var(--org)}
+.dist{font-variant-numeric:tabular-nums;font-size:14px;color:var(--mut);white-space:nowrap;text-align:right;min-width:52px}
+.prompt{position:fixed;left:10px;right:10px;bottom:calc(70px + env(safe-area-inset-bottom));z-index:8;background:var(--ink);color:var(--bg);border-radius:18px;padding:14px;box-shadow:0 10px 40px #0009;max-width:700px;margin:0 auto}
+.prompt b{font-size:18px}
+.prompt .row{margin-top:10px}
+.prompt .btn{flex:1;justify-content:center}
+.prompt .btn.ghost{border-color:#0003;color:var(--bg)}
+.toast{position:fixed;top:calc(env(safe-area-inset-top) + 64px);left:50%;transform:translateX(-50%);z-index:20;background:var(--ink);color:var(--bg);padding:12px 18px;border-radius:14px;font-weight:650;box-shadow:0 8px 30px #0008;max-width:92vw;text-align:center}
+.toast.bad{background:var(--red);color:#fff}
+.sheet{position:fixed;inset:0;z-index:10;background:#000a;display:flex;align-items:flex-end;justify-content:center}
+.sheet>div{background:var(--bg);width:100%;max-width:720px;max-height:92vh;overflow:auto;border-radius:22px 22px 0 0;padding:6px 16px calc(20px + env(safe-area-inset-bottom));border-top:1px solid var(--line)}
+.sheet .top{display:flex;align-items:center;gap:10px;position:sticky;top:0;background:var(--bg);padding:12px 0 8px;z-index:1}
+.sheet .top h2{margin:0;flex:1}
+.x{border:0;background:var(--card2);border-radius:50%;width:44px;height:44px;font-size:22px;line-height:1}
+label.f{display:block;margin:12px 0 0;font-weight:600;font-size:15px}
+label.f input,label.f select,label.f textarea{display:block;width:100%;margin-top:5px;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px;font-size:17px;min-height:50px}
+textarea{resize:vertical;min-height:90px}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 10px}
+.pf{display:grid;grid-template-columns:1fr auto;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.pf .seg button{padding:8px 16px}
+.pf .seg button.on.fail{background:var(--red)}
+.tick{display:flex;gap:12px;align-items:center;padding:12px 0;border-bottom:1px solid var(--line);font-weight:550;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;min-height:56px}
+.box{width:28px;height:28px;border-radius:8px;border:2px solid var(--mut);flex:none;display:grid;place-items:center;font-weight:900}
+.tick.on .box{background:var(--acc);border-color:var(--acc);color:#fff}
+.board{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px}
+.pool{background:var(--card);border-radius:var(--r);padding:12px;border:0;text-align:left;min-height:130px;display:flex;flex-direction:column;gap:6px;border-top:5px solid var(--mut)}
+.pool.s1{border-top-color:var(--acc)}.pool.s2{border-top-color:var(--org)}.pool.s3{border-top-color:var(--yel)}.pool.s4{border-top-color:var(--red)}
+.pool .n{font-weight:750;font-size:18px;line-height:1.15}
+.chem{display:flex;gap:10px;font-variant-numeric:tabular-nums;font-size:15px;flex-wrap:wrap}
+.chem span b{font-size:18px}
+.c0{color:var(--acc)}.c1{color:var(--yel)}.c2{color:#ff8f88}.c-1{color:var(--mut)}
+.hold{background:linear-gradient(150deg,#5b4510,var(--card));border:1px solid var(--yel)}
+.clock{font-size:46px;font-weight:800;font-variant-numeric:tabular-nums;line-height:1;letter-spacing:-.02em}
+pre.rep{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:12px;font:14px/1.5 ui-monospace,Menlo,monospace}
+.note{font-size:14px;color:var(--mut);margin:6px 2px}
+.empty{padding:26px 14px;text-align:center;color:var(--mut)}
+@media(prefers-reduced-motion:no-preference){.toast,.prompt{animation:up .22s ease-out}@keyframes up{from{opacity:0;translate:0 12px}}}
+@media(min-width:560px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+</style>
+</head>
+<body>
+<header>
+  <h1 id="ttl">Park Check</h1>
+  <button class="gps" id="gpsBtn" aria-label="GPS status"><span class="dot" id="gpsDot"></span><span id="gpsTxt">GPS</span></button>
+  <div class="seg" role="tablist"><button id="mParks" class="on">Parks</button><button id="mPools">Pools</button></div>
+</header>
+<main id="main"><div class="empty">Loading…</div></main>
+<nav id="nav"></nav>
+<div id="layer"></div>
+<script>
+{
+// ---------- Built-in data (from sites.h and pools.h of Park Check 2.37 / Pool Check 3.3) ----------
+const SITES = [["Splash Landing","Pool",0.0,0.0,0,78],["Aviator","Pool",39.758213,-104.890405,0,69],["F-15","Pool",39.758213,-104.868047,0,40],["Jet Stream","Pool",39.764754,-104.870739,0,30],["Puddle Jumper","Pool",39.75444,-104.886651,0,73],["Maverick","Pool",0.0,0.0,0,79],["Runway 35","Pool",39.764503,-104.877838,0,52],["Central Park","Large park",39.761358,-104.881755,1,50],["Spectator Park","Large park",39.756955,-104.874411,1,47],["Observation Point","Large park",39.803722,-104.868699,1,7],["Runway 35 Sport Field","Sports field",39.764503,-104.877838,1,53],["F54 Sports Field & Park","Sports field",39.801563,-104.873688,1,8],["Puddle Jumper West Field","Sports field",39.75444,-104.886651,1,74],["Jet Stream East Field","Sports field",39.764754,-104.870739,1,31],["F-15 East Field","Sports field",39.758213,-104.868047,1,39],["Aviator West Field","Sports field",39.758213,-104.890405,0,68],["Aviator East Field","Sports field",39.757836,-104.889589,1,70],["Central Park Pavilion","Water feature",39.7601,-104.880368,0,49],["Conservatory Green Plaza","Water feature",39.788565,-104.887712,0,24],["Beeler Park & Plaza","Water feature",39.8,-104.88194,0,11],["West Crescent","Water feature",39.759282,-104.898891,0,64],["Buffalo Wallow","Water feature",39.796804,-104.892526,0,17],["Conservatory Green & Amphitheater","Amphitheater",39.785986,-104.880694,0,29],["Founders' Green & Amphitheater","Amphitheater",39.759157,-104.895464,0,62],["Pizza Park","Picnic",39.793093,-104.880858,0,26],["Willow Bark Dog Park","Dog park",39.795546,-104.883387,0,12],["Mews 1","Small park",39.763685,-104.89065,0,60],["Mews 2","Small park",39.763685,-104.889018,0,57],["Mews 3","Small park",39.763685,-104.891955,0,61],["Mews 4","Small park",39.763496,-104.888446,0,56],["Mews 5","Small park",39.762804,-104.89065,0,59],["Mews 6","Small park",39.762804,-104.889099,0,58],["Summer Park","Small park",39.760981,-104.86976,1,37],["Autumn Park","Small park",39.761861,-104.870984,0,36],["Winter Park","Small park",39.763496,-104.870902,0,32],["Spring Park","Small park",39.760981,-104.875227,0,35],["Arc Park","Small park",39.758213,-104.869189,1,38],["Square Park","Small park",39.758339,-104.867639,0,41],["Terra Park","Small park",39.758276,-104.888691,0,71],["Measurement Park","Small park",39.758339,-104.893098,0,67],["35th Drive & Wabash Street Park","Small park",39.764628,-104.883877,1,54],["Charleston A Park","Small park",39.763622,-104.885835,0,55],["Charleston B Park","Small park",39.763622,-104.880531,0,51],["Charleston C Park","Small park",39.763874,-104.872698,0,33],["Arrowhead Park","Small park",39.764628,-104.874003,0,34],["Cherry Pie Park","Small park",39.757773,-104.862579,0,43],["Rumble Park","Small park",39.758025,-104.864211,0,42],["Sail Park","Small park",39.757396,-104.877675,0,48],["Heritage Park","Small park",39.755509,-104.883387,0,72],["Harvest Park","Small park",39.756452,-104.894403,1,65],["Constellation Park","Small park",39.750477,-104.889915,0,76],["Bouquet Park","Small park",39.757207,-104.892363,0,66],["Song Bird Park","Small park",39.754565,-104.89016,0,75],["24th Ave. Park","Small park",39.754943,-104.872698,0,46],["Fred Thomas Park","Small park",39.753622,-104.899299,1,77],["MLK Park","Small park",39.7601,-104.896525,0,63],["Aurora Park (Fulton St)","Small park",39.75532,-104.865027,1,44],["Aurora Park (Elmira St)","Small park",39.755069,-104.867883,1,45],["Green Links","Small park",39.789886,-104.890568,0,23],["Valencia Street Parkway","Small park",39.789383,-104.8922,0,21],["Spinning Spokes Parklet","Small park",39.790766,-104.887059,0,25],["Prairie Basin Park","Small park",39.792213,-104.895464,0,19],["Boston Street Garden","Small park",39.791584,-104.89628,0,20],["Wicker Park","Small park",39.792213,-104.879715,1,28],["Lilac Lane Passageway","Small park",39.793785,-104.880286,0,27],["Cottonwood Gallery","Small park",39.794288,-104.886651,1,14],["Quilted Garden Park","Small park",39.796427,-104.888691,1,15],["Prairie Meadows Park","Small park",39.795357,-104.890568,1,16],["Sandhills Prairie Park","Small park",39.796301,-104.885427,0,13],["Uplands Park","Small park",39.791332,-104.890568,0,22],["Willow Basin Park","Small park",39.799131,-104.894811,0,18],["Beeler Street Parkway","Small park",39.802276,-104.882,0,10],["Cottonwood Clearing Park","Small park",39.804411,-104.882206,0,4],["Pea Pod Park","Small park",39.80535,-104.878473,0,6],["59th Place Parkway","Small park",39.804603,-104.87947,0,5],["Lifted Meadow Park","Small park",39.80258,-104.879404,0,9],["Rolling Bluff Park","Small park",39.806746,-104.87939,1,3],["Front Porch Park","Small park",39.808757,-104.881858,0,2],["North Prairie Basin","Small park",39.811081,-104.881755,0,1]].map(r => ({name: r[0], type: r[1], lat: r[2], lon: r[3], play: r[4], route: r[5]}));
+const POOLS = [["Splash Landing","splash-landing","Splash"],["Aviator","aviator","Aviator"],["F-15","f-15","F-15"],["Jet Stream","jet-stream","Jet Strm"],["Puddle Jumper","puddle-jumper","Puddle J"],["Maverick","maverick","Maverick"],["Runway 35","runway-35","Runway 35"]]
+  .map(p => { const s = SITES.find(x => x.name === p[0] && x.type === 'Pool'); return {name: p[0], id: p[1], short: p[2], lat: s ? s.lat : 0, lon: s ? s.lon : 0}; });
+const ISSUES = ["Trash full", "Graffiti", "Broken bench", "Leak", "Light out", "Dog waste", "Other"];
+const CHECKS = ["Playgrounds", "Gates & fences", "Trash: Homeless", "Trash: Public", "Pool heat"];
+const OVERDUE_DAYS = 14, ARRIVE_GUESS = 90, ARRIVE_LEARNED = 45, LEAVE_M = 220, ARRIVE_HOLD = 20000, LEAVE_HOLD = 60000;
+const H = {
+  checkins: "Date,Arrived,Site,Left,Minutes on site,Voice note,Before photo,After photo,Snow depth (in)",
+  issues: "Date,Time,Site,Issue,Status,Fixed on,Photo,Notes",
+  checks: "Date,Time,Site,Result,Playgrounds,Gates & fences,Trash: Homeless,Trash: Public,Pool heat,Notes",
+  spots: "Site,Lat,Lon",
+  readings: "date,time,pool,free_chlorine,combined_chlorine,ph,temp,note,initials,flag",
+  log: "date,time,pool,type,text,initials",
+  pchecks: "date,time,pool,done,total,missed,initials",
+  visits: "date,arrived,pool,left,minutes,initials",
+  filter: "date,time,pool,influent_psi,effluent_psi,difference_psi,flow_gpm,backwashed,note,initials",
+  water: "date,time,pool,ph,temp,alkalinity,calcium,cya,tds,lsi,result,initials",
+  bathers: "date,time,pool,count,capacity,initials"
+};
+const PARK_FILES = [["checkins","Check-ins.csv"],["issues","Issues.csv"],["checks","Safety checks.csv"],["spots","Learned spots.csv"]];
+const POOL_FILES = [["readings","readings.csv"],["log","log.csv"],["pchecks","checks.csv"],["visits","visits.csv"],["filter","filter.csv"],["water","water.csv"],["bathers","bathers.csv"]];
+const STAT = ["Closed", "Open", "Maintenance", "Weather hold", "Incident"];
+const LOGTYPES = ["Note", "Incident", "Rescue", "First aid", "Maintenance", "Chemical", "Part replaced"];
+const TASKS = ["Water clear, main drain visible", "Chemistry tested and logged", "Rescue tubes and backboard in place", "Gates, deck and drains clear", "Emergency phone tested", "First aid kit stocked"];
+const INC = [{n: "Formed stool", ppm: 2, sec: 25 * 60}, {n: "Diarrheal", ppm: 20, sec: 12 * 3600 + 45 * 60}, {n: "Vomit", ppm: 2, sec: 25 * 60}];
+const DOSES = ["Raise free chlorine", "Shock (breakpoint)", "Raise alkalinity", "Lower alkalinity", "Raise calcium"];
+const PU_URL = "https://obfembzzqikqufuyniuc.supabase.co", PU_KEY = "sb_publishable_0V-jBlBehb8fOwx-W_A6pg_lejmjqxs";
+
+// ---------- Saved state (this phone's storage) ----------
+const KEY = "ppc-phone-1";
+const blank = () => ({mode: "parks", name: "", email: "", auto: false,
+  rows: {checkins: [], issues: [], checks: [], spots: [], readings: [], log: [], pchecks: [], visits: [], filter: [], water: [], bathers: []},
+  park: {cur: null, storm: null, queue: [], learned: {}},
+  pool: {cur: null, stat: {}, prev: {}, inc: {}, hold: null, learned: {}, info: {}, ticks: {}, tickDay: "", autoAsk: true,
+    set: {initials: "", fcLo: 1, fcHi: 5, phLo: 7.2, phHi: 7.8, ccMax: .4, testHrs: 2, holdMin: 30, clType: "liquid", clPct: 12.5, acidPct: 31.45}}});
+let D;
+try { D = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch (e) { D = blank(); }
+for (const k in blank().rows) D.rows[k] = D.rows[k] || [];
+D.pool.set = Object.assign(blank().pool.set, D.pool.set || {});
+function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast("Couldn't save on this phone", true); } }
+try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
+
+// ---------- Helpers ----------
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const TZ = "America/Denver";
+const fmt = new Intl.DateTimeFormat("en-US", {timeZone: TZ, year: "numeric", month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hourCycle: "h23"});
+function stamp(t = Date.now()) {
+  const p = {}; for (const x of fmt.formatToParts(new Date(t))) p[x.type] = x.value;
+  const h = +p.hour % 24, m = p.minute, iso = `${p.year}-${p.month}-${p.day}`;
+  return {iso, us: `${+p.month}/${+p.day}/${p.year}`, hm: `${String(h).padStart(2, "0")}:${m}`, clock: `${h % 12 || 12}:${m} ${h < 12 ? "AM" : "PM"}`};
+}
+const dayNum = iso => Math.round(Date.UTC(+iso.slice(0, 4), +iso.slice(5, 7) - 1, +iso.slice(8, 10)) / 864e5);
+function isoFromUs(us) { const m = /^(\d+)\/(\d+)\/(\d{4})$/.exec(us || ""); return m ? `${m[3]}-${m[1].padStart(2, "0")}-${m[2].padStart(2, "0")}` : ""; }
+function csvq(v) {
+  let s = String(v ?? ""); const inj = /^[=+\-@]/.test(s) && !/^-[\d.]/.test(s);
+  if (inj || /[",\n]/.test(s)) return '"' + (inj ? "'" : "") + s.replace(/"/g, '""') + '"';
+  return s;
+}
+const csvOf = k => [H[k], ...D.rows[k].map(r => r.map(csvq).join(","))].join("\r\n") + "\r\n";
+const fv = v => (v === "" || v == null || isNaN(v)) ? "" : String(+(+v).toFixed(2));
+const num = v => { const s = String(v ?? "").trim(); return s === "" ? NaN : +s; };
+const mmss = s => { s = Math.max(0, Math.floor(s)); const h = Math.floor(s / 3600), m = Math.floor(s / 60) % 60, x = s % 60; return (h ? h + ":" + String(m).padStart(2, "0") : String(m).padStart(2, "0")) + ":" + String(x).padStart(2, "0"); };
+function ago(ms) { const s = (Date.now() - ms) / 1000; if (s < 60) return "just now"; const m = Math.floor(s / 60); if (m < 60) return m + " min ago"; const h = Math.floor(m / 60); if (h < 24) return h + " h " + (m % 60) + " min ago"; return Math.floor(h / 24) + " days ago"; }
+const fmtDist = m => m < 0 ? "" : m < 1000 ? Math.round(m) + " m" : (m / 1609.34).toFixed(1) + " mi";
+let toastT;
+function toast(msg, bad) { clearTimeout(toastT); const l = $("toastBox") || Object.assign(document.body.appendChild(document.createElement("div")), {id: "toastBox"}); l.innerHTML = `<div class="toast${bad ? " bad" : ""}" role="status">${esc(msg)}</div>`; toastT = setTimeout(() => l.innerHTML = "", 2600); }
+function buzz(n = 40) { try { navigator.vibrate && navigator.vibrate(n); } catch (e) {} }
+const ICON = {
+  list: '<path d="M4 6h16M4 12h16M4 18h10"/>', storm: '<path d="M7 17a5 5 0 1 1 1-9.9A6 6 0 0 1 19 9a4 4 0 0 1-1 7.9M12 13l-2 4h4l-2 4"/>',
+  clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>', more: '<circle cx="5" cy="12" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="19" cy="12" r="1.6"/>',
+  board: '<rect x="3" y="3" width="8" height="8" rx="2"/><rect x="13" y="3" width="8" height="8" rx="2"/><rect x="3" y="13" width="8" height="8" rx="2"/><rect x="13" y="13" width="8" height="8" rx="2"/>',
+  pin: '<path d="M12 21s-7-6.2-7-11.5A7 7 0 0 1 19 9.5C19 14.8 12 21 12 21z"/><circle cx="12" cy="9.5" r="2.5"/>',
+  warn: '<path d="M12 3 2 20h20L12 3zM12 10v4M12 17v.5"/>', shield: '<path d="M12 3 4 6v6c0 5 3.5 8 8 9 4.5-1 8-4 8-9V6l-8-3z"/><path d="m9 12 2 2 4-4"/>',
+  note: '<path d="M5 3h10l4 4v14H5zM9 12h6M9 16h6"/>', snow: '<path d="M12 2v20M4 7l16 10M20 7 4 17"/>', door: '<path d="M14 3H6v18h8M10 12h11M18 9l3 3-3 3"/>',
+  drop: '<path d="M12 3s7 7.5 7 12a7 7 0 0 1-14 0c0-4.5 7-12 7-12z"/>', check: '<path d="m5 12 4 4 10-10"/>', flag: '<path d="M5 21V4h11l-2 4 2 4H5"/>',
+  gauge: '<path d="M4 18a8 8 0 1 1 16 0M12 18l4-6"/>', scale: '<path d="M12 3v18M5 7h14M5 7l-3 7h6zM19 7l-3 7h6z"/>', people: '<circle cx="9" cy="8" r="3"/><circle cx="17" cy="9" r="2.4"/><path d="M3 20c0-3.5 2.7-6 6-6s6 2.5 6 6M15 14.5c3 0 6 2 6 5.5"/>',
+  siren: '<path d="M6 18v-6a6 6 0 0 1 12 0v6M4 18h16v3H4zM12 2v2M3 7l1.5 1M21 7l-1.5 1"/>', flask: '<path d="M9 3h6M10 3v6l-5 9a2 2 0 0 0 2 3h10a2 2 0 0 0 2-3l-5-9V3"/>',
+  ruler: '<path d="M3 17 17 3l4 4L7 21zM7 13l2 2M10 10l2 2M13 7l2 2"/>', send: '<path d="M3 11 21 3l-8 18-2-8z"/>', file: '<path d="M6 3h8l4 4v14H6zM14 3v4h4"/>'
+};
+const ic = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[n] || ""}</svg>`;
+
+// ---------- GPS (phone) ----------
+let pos = null, gpsErr = "";
+function dist(aLat, aLon, bLat, bLon) { const R = 6371000, r = Math.PI / 180, dLa = (bLat - aLat) * r, dLo = (bLon - aLon) * r; const a = Math.sin(dLa / 2) ** 2 + Math.cos(aLat * r) * Math.cos(bLat * r) * Math.sin(dLo / 2) ** 2; return 2 * R * Math.asin(Math.sqrt(a)); }
+function spotOf(kind, i) { const L = (kind === "park" ? D.park : D.pool).learned[i]; if (L) return {lat: L[0], lon: L[1], learned: true}; const s = kind === "park" ? SITES[i] : POOLS[i]; return s.lat ? {lat: s.lat, lon: s.lon, learned: false} : null; }
+function dTo(kind, i) { if (!pos) return -1; const s = spotOf(kind, i); return s ? dist(pos.lat, pos.lon, s.lat, s.lon) : -1; }
+function startGps() {
+  if (!("geolocation" in navigator)) { gpsErr = "No GPS on this browser"; drawGps(); return; }
+  try {
+    navigator.geolocation.watchPosition(p => { pos = {lat: p.coords.latitude, lon: p.coords.longitude, acc: p.coords.accuracy, t: Date.now()}; gpsErr = ""; drawGps(); autoTick(); if (view === "list" || view === "storm" || view === "board") softRender(); },
+      e => { gpsErr = e.code === 1 ? "GPS blocked" : "No GPS fix"; drawGps(); }, {enableHighAccuracy: true, maximumAge: 5000, timeout: 30000});
+  } catch (e) { gpsErr = "GPS not allowed here"; drawGps(); }
+}
+function drawGps() {
+  const fresh = pos && Date.now() - pos.t < 60000;
+  $("gpsDot").className = "dot " + (fresh ? (pos.acc < 30 ? "ok" : "warn") : gpsErr ? "bad" : "");
+  $("gpsTxt").textContent = fresh ? "±" + Math.round(pos.acc) + " m" : gpsErr || "GPS…";
+}
+function learn(kind, i) { const st = kind === "park" ? D.park : D.pool; if (!pos || pos.acc > 40 || st.learned[i]) return; st.learned[i] = [pos.lat, pos.lon]; if (kind === "park") D.rows.spots.push([SITES[i].name, pos.lat.toFixed(6), pos.lon.toFixed(6)]); }
+
+// ---------- Auto arrive / leave (asks; or does it when Auto is on) ----------
+let near = {i: -1, since: 0}, farSince = 0, snooze = {}, prompt = null;
+function autoTick() {
+  if (!pos || Date.now() - pos.t > 60000) return;
+  const kind = D.mode === "parks" ? "park" : "pool", st = kind === "park" ? D.park : D.pool, N = kind === "park" ? SITES.length : POOLS.length;
+  if (kind === "pool" && !D.pool.autoAsk) return;
+  if (!st.cur) {
+    let best = -1, bd = 1e12; for (let i = 0; i < N; i++) { const d = dTo(kind, i); if (d >= 0 && d < bd) { bd = d; best = i; } }
+    const s = best >= 0 && spotOf(kind, best), r = s && s.learned ? ARRIVE_LEARNED : ARRIVE_GUESS;
+    if (best < 0 || bd > r + Math.min(pos.acc, 40) || (snooze[kind + best] || 0) > Date.now()) { near = {i: -1, since: 0}; if (prompt && prompt.type === "in") closePrompt(); return; }
+    if (near.i !== best) near = {i: best, since: Date.now()};
+    if (Date.now() - near.since >= (kind === "park" && D.auto ? 45000 : ARRIVE_HOLD) && !prompt) {
+      if (kind === "park" && D.auto) { checkIn(kind, best, true); return; }
+      showPrompt({type: "in", kind, i: best});
+    }
+  } else {
+    const d = dTo(kind, st.cur.i);
+    if (d < 0 || d < LEAVE_M) { farSince = 0; if (prompt && prompt.type === "out") closePrompt(); return; }
+    if (!farSince) farSince = Date.now();
+    if (Date.now() - farSince >= LEAVE_HOLD && !prompt) {
+      if (kind === "park" && D.auto && st.cur.auto) { checkOut("park", farSince, true); return; }
+      showPrompt({type: "out", kind, i: st.cur.i});
+    }
+  }
+}
+function showPrompt(p) {
+  prompt = p; buzz([60, 80, 60]);
+  const name = (p.kind === "park" ? SITES : POOLS)[p.i].name;
+  $("promptBox").innerHTML = `<div class="prompt" role="alertdialog"><div>${p.type === "in" ? "You're at" : "Did you leave"}</div><b>${esc(name)}${p.type === "out" ? "?" : ""}</b>
+    <div class="row"><button class="btn pri" data-a="pYes">${p.type === "in" ? "Check in" : "Check out"}</button><button class="btn ghost" data-a="pNo">${p.type === "in" ? "Not now" : "Still here"}</button></div></div>`;
+}
+function closePrompt() { prompt = null; $("promptBox").innerHTML = ""; }
+
+// ---------- Parks: visits, issues, checks ----------
+function lastVisits() { const m = {}; for (const r of D.rows.checkins) { const iso = isoFromUs(r[0]); if (iso && (!m[r[2]] || iso > m[r[2]])) m[r[2]] = iso; } return m; }
+function daysSince(map, name) { const iso = map[name]; return iso ? dayNum(stamp().iso) - dayNum(iso) : -1; }
+function checkIn(kind, i, auto) {
+  const t = Date.now(), s = stamp(t), st = kind === "park" ? D.park : D.pool;
+  if (st.cur) { toast("Check out first", true); return; }
+  st.cur = {i, iso: s.iso, us: s.us, arrived: kind === "park" ? s.clock : s.hm, ts: t, note: "", snow: "", auto: !!auto};
+  learn(kind, i); farSince = 0; closePrompt(); save(); buzz();
+  toast("Checked in: " + (kind === "park" ? SITES : POOLS)[i].name);
+  if (kind === "pool") { curPool = i; go("pool"); } else render();
+}
+function checkOut(kind, leftAt, auto) {
+  const st = kind === "park" ? D.park : D.pool, c = st.cur; if (!c) return;
+  const t = leftAt || Date.now(), s = stamp(t), mins = Math.max(0, Math.floor((t - c.ts) / 60000));
+  const name = (kind === "park" ? SITES : POOLS)[c.i].name;
+  if (kind === "park") {
+    if (auto && c.auto && mins < 2 && !c.note && !c.snow) { st.cur = null; snooze["park" + c.i] = Date.now() + 18e5; save(); toast("Drove past " + name + ": not logged"); render(); return; }
+    D.rows.checkins.push([c.us, c.arrived, name, s.clock, String(mins), c.note, "", "", c.snow]);
+    D.park.queue.push([String(t), name, c.arrived, s.clock, String(mins), c.snow, c.note]);
+  } else D.rows.visits.push([c.iso, c.arrived, name, s.hm, String(mins), D.pool.set.initials]);
+  st.cur = null; snooze[kind + c.i] = Date.now() + 18e5; farSince = 0; closePrompt(); save(); buzz();
+  toast("Checked out: " + name + (mins ? "  " + mins + " min" : ""));
+  go(kind === "park" ? "list" : "board");
+}
+
+// ---------- Pools: ranges and state ----------
+const S = () => D.pool.set;
+const rFC = v => isNaN(v) ? -1 : (v < S().fcLo - .001 || v > S().fcHi * 2) ? 2 : v > S().fcHi + .001 ? 1 : 0;
+const rPH = v => isNaN(v) ? -1 : (v < S().phLo - .201 || v > S().phHi + .201) ? 2 : (v < S().phLo - .001 || v > S().phHi + .001) ? 1 : 0;
+const rCC = v => isNaN(v) ? -1 : v > S().ccMax * 1.5 + .001 ? 2 : v > S().ccMax + .001 ? 1 : 0;
+const pstat = i => D.pool.stat[i] || 0;
+function latest(i) { const n = POOLS[i].name; let b = null; for (const r of D.rows.readings) if (r[2] === n && (!b || (r[0] + r[1]) >= (b[0] + b[1]))) b = r; return b ? {fc: num(b[3]), cc: num(b[4]), ph: num(b[5]), temp: num(b[6]), t: D.pool.rt && D.pool.rt[n] || epochOf(b[0], b[1])} : null; }
+function epochOf(iso, hm) { const a = Date.parse(iso + "T" + (hm || "00:00") + ":00Z"); if (isNaN(a)) return 0; const s = stamp(a), off = Date.parse(s.iso + "T" + s.hm + ":00Z") - a; return a - off; }
+function isDue(i) { if (pstat(i) !== 1) return false; const L = latest(i); return !L || Date.now() - L.t > S().testHrs * 36e5; }
+const bad = L => L && (rFC(L.fc) === 2 || rPH(L.ph) === 2 || rCC(L.cc) === 2);
+function incLeft(i) { const x = D.pool.inc[i]; return x ? Math.max(0, INC[x.type].sec - (Date.now() - x.start) / 1000) : 0; }
+function plog(i, type, text) { const s = stamp(); D.rows.log.push([s.iso, s.hm, i >= 0 ? POOLS[i].name : "", type, text, S().initials]); }
+function setStatus(i, s) { if (pstat(i) === s) return; D.pool.stat[i] = s; plog(i, "Note", POOLS[i].name + " set to " + STAT[s] + "."); save(); }
+const holdLeft = () => D.pool.hold ? Math.max(0, S().holdMin * 60 - (Date.now() - D.pool.hold.strike) / 1000) : 0;
+function startHold() {
+  if (D.pool.hold) return strike();
+  for (let i = 0; i < POOLS.length; i++) if (pstat(i) === 1) { D.pool.prev[i] = 1; D.pool.stat[i] = 3; }
+  D.pool.hold = {start: Date.now(), strike: Date.now(), n: 1, done: false}; plog(-1, "Note", "Weather hold started. All open pools cleared."); save(); buzz([200, 100, 200]);
+}
+function strike() { const h = D.pool.hold; h.strike = Date.now(); h.n++; h.done = false; plog(-1, "Note", `Weather hold clock reset after another strike (${h.n} total).`); save(); buzz([200, 100, 200]); }
+function endHold() {
+  const h = D.pool.hold; if (!h) return; let n = 0;
+  for (let i = 0; i < POOLS.length; i++) if (pstat(i) === 3) { D.pool.stat[i] = 1; D.pool.prev[i] = 0; n++; }
+  plog(-1, "Note", `Weather hold ended after ${Math.floor((Date.now() - h.start) / 6e4)} min. ${n} pool${n === 1 ? "" : "s"} reopened.`);
+  D.pool.hold = null; save();
+}
+function tickDay() { const t = stamp().iso; if (D.pool.tickDay !== t) { D.pool.tickDay = t; D.pool.ticks = {}; } }
+function tempF(f) { const T = [[32, 0], [37, .1], [46, .2], [53, .3], [60, .4], [66, .5], [76, .6], [84, .7], [94, .8], [105, .9], [128, 1]]; if (f <= 32) return 0; for (let i = 1; i < T.length; i++) if (f <= T[i][0]) return T[i - 1][1] + (f - T[i - 1][0]) / (T[i][0] - T[i - 1][0]) * (T[i][1] - T[i - 1][1]); return 1; }
+function lsi(ph, t, ta, ch, cya, tds) { let carb = ta - (cya || 0) / 3; if (carb < 1) carb = 1; if (ch < 1) ch = 1; const v = ph + tempF(t) + (Math.log10(ch) - .4) + Math.log10(carb) - (tds >= 1000 ? 12.2 : 12.1); return {v, res: v < -.3 ? "Corrosive" : v > .3 ? "Scaling" : "Balanced"}; }
+function clAmount(ppm, gal) {
+  const g = ppm * gal * 3.785 / 1000;
+  if (S().clType === "calhypo") { const lb = g / (S().clPct / 100) / 453.6; return lb.toFixed(lb < 10 ? 2 : 1) + " lb of " + fv(S().clPct) + "% cal-hypo"; }
+  const gp = g / (S().clPct * 37.85); return gp < 1 ? Math.round(gp * 128) + " fl oz of " + fv(S().clPct) + "% liquid chlorine" : gp.toFixed(gp < 10 ? 2 : 1) + " gal of " + fv(S().clPct) + "% liquid chlorine";
+}
+
+// ---------- Files: download, share, copy, backup ----------
+let dl = null;
+setTimeout(async () => { try { if (window.claude && claude.use) dl = await claude.use("downloads"); } catch (e) {} }, 0);
+async function saveFile(name, text, type = "text/csv") {
+  if (dl) { try { await dl.save({filename: name, data: text}); return; } catch (e) { toast("Not saved", true); return; } }
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], {type})); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 4000);
+}
+async function shareFile(name, text) {
+  try { const f = new File([text], name, {type: "text/csv"}); if (navigator.canShare && navigator.canShare({files: [f]})) { await navigator.share({files: [f], title: name}); return; } } catch (e) { if (e.name === "AbortError") return; }
+  saveFile(name, text);
+}
+async function copyText(t) { try { await navigator.clipboard.writeText(t); toast("Copied"); } catch (e) { toast("Couldn't copy here", true); } }
+
+// ---------- ParkUniverse (same requests as the T-Deck's Send) ----------
+const puName = n => n === "Maverick" ? "Maverick Pool" : n.replace("Founders'", "Founders’");
+const puSlug = n => n.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+async function puReq(method, path, body, token, prefer) {
+  const h = {apikey: PU_KEY, "Content-Type": "application/json"}; if (token) h.Authorization = "Bearer " + token; if (prefer) h.Prefer = prefer;
+  const r = await fetch(PU_URL + path, {method, headers: h, body: body ? JSON.stringify(body) : undefined});
+  const txt = await r.text(); let j = null; try { j = JSON.parse(txt); } catch (e) {} return {code: r.status, j};
+}
+async function puSend(email, pass) {
+  if (!D.park.queue.length) return "Nothing waiting to send";
+  let r = await puReq("POST", "/auth/v1/token?grant_type=password", {email, password: pass});
+  const token = r.j && r.j.access_token; if (r.code !== 200 || !token) throw new Error("Sign-in failed: check email and password");
+  const by = D.name || "phone"; let run = D.park.storm && D.park.storm.pu || "";
+  if (!run) {
+    r = await puReq("GET", "/rest/v1/items?select=id&type=eq.run&props-%3E%3Ekind=eq.storm&props-%3E%3Eended=is.null&deleted=eq.false&order=created_at.desc&limit=1", null, token);
+    if (r.code === 200 && r.j && r.j[0]) run = r.j[0].id;
+    if (!run && D.park.storm) {
+      r = await puReq("POST", "/rest/v1/items", [{id: D.park.storm.id, layer: "work", type: "run", props: {kind: "storm", by, started: D.park.storm.start, source: "phone"}}], token, "resolution=ignore-duplicates,return=minimal");
+      if (r.code < 200 || r.code >= 300) throw new Error("Couldn't start the storm (" + r.code + ")");
+      run = D.park.storm.id;
+    }
+    if (!run) throw new Error("No storm open: start one in Storm");
+    if (D.park.storm) D.park.storm.pu = run;
+  }
+  const rows = D.park.queue.map(q => {
+    const park = puName(q[1]), slug = puSlug(park);
+    const props = {run, item: "park:" + slug, by, t: +q[0], source: "phone", arrived: q[2], left: q[3], minutes: +q[4] || 0};
+    if (/^\d+(\.\d+)?$/.test(q[5] || "")) props.snow_in = +q[5];
+    return {id: "tk-" + run + "-park_" + slug.replace(/-/g, "_"), layer: "work", type: "tick", park, notes: q[6] || null, props};
+  });
+  r = await puReq("POST", "/rest/v1/items", rows, token, "resolution=ignore-duplicates,return=minimal");
+  if (r.code < 200 || r.code >= 300) throw new Error("Not sent (" + r.code + "): try again");
+  const n = rows.length; D.park.queue = []; save(); return n + " check-in" + (n === 1 ? "" : "s") + " sent";
+}
+
+// ---------- Views ----------
+let view = "list", curPool = 0, filt = "all", q = "", sheet = null;
+const NAVS = {parks: [["list", "Parks", "list"], ["storm", "Storm", "storm"], ["recent", "Recent", "clock"], ["more", "More", "more"]],
+  pools: [["board", "Board", "board"], ["holdv", "Hold", "storm"], ["report", "Report", "file"], ["pmore", "More", "more"]]};
+function go(v) { view = v; window.scrollTo(0, 0); render(); }
+function render() {
+  const P = D.mode === "pools"; document.body.classList.toggle("pools", P);
+  $("ttl").textContent = P ? "Pool Check" : "Park Check";
+  $("mParks").classList.toggle("on", !P); $("mPools").classList.toggle("on", P);
+  if (!NAVS[D.mode].some(n => n[0] === view) && !(P && view === "pool")) view = NAVS[D.mode][0][0];
+  $("nav").innerHTML = NAVS[D.mode].map(n => `<button data-go="${n[0]}" class="${view === n[0] || (view === "pool" && n[0] === "board") ? "on" : ""}">${ic(n[2])}${n[1]}</button>`).join("");
+  $("main").innerHTML = (V[view] || V.list)();
+  drawSheet();
+}
+let softT = 0; function softRender() { if (sheet || Date.now() - softT < 3000 || document.activeElement === $("q")) return; softT = Date.now(); render(); }
+function visitCard() {
+  const c = D.park.cur; if (!c) return "";
+  const s = SITES[c.i], d = dTo("park", c.i);
+  return `<div class="card visit"><div class="small">Checked in since ${esc(c.arrived)} · ${Math.floor((Date.now() - c.ts) / 6e4)} min${d >= 0 ? " · " + fmtDist(d) + " away" : ""}</div>
+  <div class="big">${esc(s.name)}</div><div class="small muted">${esc(s.type)}${s.play ? ", playground" : ""}${c.note ? " · note saved" : ""}${c.snow ? " · snow " + esc(c.snow) + " in" : ""}</div>
+  <div class="grid"><button class="btn" data-a="issue">${ic("warn")}Report issue</button><button class="btn" data-a="safety">${ic("shield")}Safety check</button>
+  <button class="btn" data-a="note">${ic("note")}${c.note ? "Edit note" : "Note"}</button><button class="btn" data-a="snow">${ic("snow")}Snow depth</button>
+  <button class="btn pri" data-a="out" style="grid-column:1/-1">${ic("door")}Check out</button></div></div>`;
+}
+const V = {
+  list() {
+    const lv = lastVisits(), ql = q.trim().toLowerCase();
+    let idx = SITES.map((s, i) => i).filter(i => {
+      const s = SITES[i], dd = daysSince(lv, s.name);
+      if (ql && !s.name.toLowerCase().includes(ql) && !s.type.toLowerCase().includes(ql)) return false;
+      if (filt === "parks") return s.type !== "Pool"; if (filt === "pools") return s.type === "Pool";
+      if (filt === "overdue") return dd < 0 || dd > OVERDUE_DAYS; if (filt === "play") return !!s.play; return true;
+    });
+    const dist = idx.map(i => dTo("park", i));
+    if (pos) idx = idx.map((i, k) => [i, dist[k]]).sort((a, b) => (a[1] < 0 ? 1e12 : a[1]) - (b[1] < 0 ? 1e12 : b[1])).map(x => x[0]);
+    const rows = idx.map(i => {
+      const s = SITES[i], dd = daysSince(lv, s.name), d = dTo("park", i), here = D.park.cur && D.park.cur.i === i;
+      const pill = dd < 0 ? `<span class="pill bad">never</span>` : dd === 0 ? `<span class="pill ok">today</span>` : `<span class="pill ${dd > OVERDUE_DAYS ? "bad" : dd > 7 ? "warn" : ""}">${dd} d</span>`;
+      return `<button class="item" data-site="${i}"><div class="t"><div class="n">${here ? "● " : ""}${esc(s.name)}</div><div class="s">${esc(s.type)}${s.play ? " · playground" : ""} · route ${s.route}</div></div>${pill}<div class="dist">${fmtDist(d)}</div></button>`;
+    }).join("");
+    const over = SITES.filter(s => { const d = daysSince(lv, s.name); return d < 0 || d > OVERDUE_DAYS; }).length;
+    return `${visitCard()}<input class="search" id="q" type="search" placeholder="Search ${SITES.length} parks and pools" value="${esc(q)}" autocomplete="off">
+    <div class="chips">${[["all", "All"], ["parks", "Parks"], ["pools", "Pools"], ["overdue", `Overdue (${over})`], ["play", "Playgrounds"]].map(c => `<button data-f="${c[0]}" class="${filt === c[0] ? "on" : ""}">${c[1]}</button>`).join("")}</div>
+    <div class="note">${pos ? "Nearest first." : "Turn on location to sort nearest first and get check-in prompts."} Red = not visited in ${OVERDUE_DAYS} days.</div>
+    <div class="list" id="lst">${rows || `<div class="empty">No match.</div>`}</div>`;
+  },
+  storm() {
+    const st = D.park.storm;
+    if (!st) return `<h2>Storm mode</h2><div class="card"><p>Start a storm to track a snow run: every park checked in since the start counts as done, the rest are listed nearest first.</p>
+      <button class="btn pri full" data-a="stormStart">${ic("storm")}Start a storm</button></div>${puCard()}`;
+    const done = new Set(); for (const r of D.rows.checkins) { const iso = isoFromUs(r[0]); if (!iso) continue; if (epochOf(iso, to24(r[1])) >= st.start - 6e4) done.add(r[2]); }
+    let left = SITES.map((s, i) => i).filter(i => SITES[i].type !== "Pool" && !done.has(SITES[i].name));
+    const total = SITES.filter(s => s.type !== "Pool").length;
+    left.sort((a, b) => { const x = dTo("park", a), y = dTo("park", b); return (x < 0 ? 1e12 : x) - (y < 0 ? 1e12 : y); });
+    return `<h2>Storm: ${total - left.length} of ${total} done</h2><div class="small muted">Started ${esc(stamp(st.start).us)} ${esc(stamp(st.start).clock)}</div>
+    ${visitCard()}<div class="list">${left.map(i => `<button class="item" data-site="${i}"><div class="t"><div class="n">${esc(SITES[i].name)}</div><div class="s">${esc(SITES[i].type)}</div></div><div class="dist">${fmtDist(dTo("park", i))}</div></button>`).join("") || `<div class="empty">Every park is done.</div>`}</div>
+    ${puCard()}<button class="btn ghost full" data-a="stormEnd">End storm</button>`;
+  },
+  recent() {
+    const all = []; for (const k of ["checkins", "issues", "checks"]) D.rows[k].forEach((r, j) => all.push({k, j, r}));
+    all.sort((a, b) => sortKey(b) - sortKey(a));
+    return `<h2>Recent entries</h2><div class="list">${all.slice(0, 60).map(e => { const r = e.r;
+      const what = e.k === "checkins" ? `Visit ${esc(r[1])}–${esc(r[3])} · ${esc(r[4])} min` : e.k === "issues" ? `Issue: ${esc(r[3])}` : `Safety check: ${esc(r[3])}`;
+      return `<div class="item"><div class="t"><div class="n">${esc(r[2])}</div><div class="s">${esc(r[0])} · ${what}${(e.k === "issues" ? r[7] : e.k === "checkins" ? r[5] : "") ? " · " + esc(e.k === "issues" ? r[7] : r[5]) : ""}</div></div><button class="btn ghost" style="min-height:44px" data-del="${e.k}:${e.j}">Delete</button></div>`; }).join("") || `<div class="empty">Nothing yet. Check in at a park to start.</div>`}</div>`;
+  },
+  more() {
+    return `<h2>Files</h2><div class="list">${PARK_FILES.map(f => fileRow(f[0], f[1])).join("")}</div>
+    <div class="note">CSV columns match the T-Deck's /parks files and the tracker sheet.</div>
+    <h3>Settings</h3><div class="card"><label class="f">Your name (for ParkUniverse)<input id="sName" value="${esc(D.name)}" autocomplete="name"></label>
+    <div class="pf"><div><b>Auto check-in</b><div class="small muted">Check in and out by GPS without asking (after 45 s near a park).</div></div><div class="seg"><button data-a="autoOff" class="${D.auto ? "" : "on"}">Ask</button><button data-a="autoOn" class="${D.auto ? "on" : ""}">Auto</button></div></div></div>
+    ${backupCard()}`;
+  },
+  board() {
+    const h = D.pool.hold;
+    return `${h ? holdCard() : ""}${poolVisitCard()}<h2>${POOLS.filter((p, i) => pstat(i) === 1).length} of ${POOLS.length} pools open</h2><div class="board">${POOLS.map((p, i) => {
+      const L = latest(i), s = pstat(i), due = isDue(i), il = incLeft(i);
+      return `<button class="pool s${s}" data-pool="${i}"><div class="n">${esc(p.name)}</div><div class="row" style="flex-wrap:wrap;gap:6px"><span class="pill ${s === 1 ? "ok" : s === 4 ? "bad" : s === 3 ? "warn" : s === 2 ? "org" : ""}">${STAT[s]}</span>${due ? `<span class="pill bad">Test due</span>` : ""}${s === 1 && bad(L) ? `<span class="pill bad">Out of range</span>` : ""}</div>
+      ${L ? `<div class="chem"><span class="c${rFC(L.fc)}">FC <b>${fv(L.fc) || "–"}</b></span><span class="c${rPH(L.ph)}">pH <b>${fv(L.ph) || "–"}</b></span></div><div class="small muted">${ago(L.t)}</div>` : `<div class="small muted">No reading yet</div>`}
+      ${D.pool.inc[i] ? `<div class="small c2">${INC[D.pool.inc[i].type].n}: ${il > 0 ? mmss(il) + " left" : "done"}</div>` : ""}</button>`; }).join("")}</div>
+      <div class="note">Tap a pool to log a reading, checks, status and more.</div>`;
+  },
+  pool() {
+    const i = curPool, p = POOLS[i], L = latest(i), s = pstat(i), here = D.pool.cur && D.pool.cur.i === i, x = D.pool.inc[i];
+    tickDay(); const tk = (D.pool.ticks[i] || []).length;
+    return `<button class="btn ghost" data-go="board" style="min-height:44px">‹ Board</button><h2>${esc(p.name)}</h2>
+    <div class="row" style="flex-wrap:wrap"><span class="pill ${s === 1 ? "ok" : s === 4 ? "bad" : s === 3 ? "warn" : ""}">${STAT[s]}</span>${isDue(i) ? `<span class="pill bad">Test due</span>` : ""}<span class="pill">${tk} of ${TASKS.length} checks today</span>${dTo("pool", i) >= 0 ? `<span class="pill">${fmtDist(dTo("pool", i))}</span>` : ""}</div>
+    <div class="card">${L ? `<div class="chem" style="font-size:17px"><span class="c${rFC(L.fc)}">Free Cl <b>${fv(L.fc) || "–"}</b></span><span class="c${rCC(L.cc)}">Comb <b>${fv(L.cc) || "–"}</b></span><span class="c${rPH(L.ph)}">pH <b>${fv(L.ph) || "–"}</b></span><span>Temp <b>${fv(L.temp) || "–"}</b>°F</span></div><div class="small muted">Last reading ${ago(L.t)}</div>` : `<div class="muted">No reading yet.</div>`}</div>
+    ${x ? `<div class="card hold"><div class="small">${INC[x.type].n} incident · hold ${INC[x.type].ppm} ppm</div><div class="clock" ${incLeft(i) > 0 ? `data-inc="${i}"` : ""}>${incLeft(i) > 0 ? mmss(incLeft(i)) : "Done"}</div><div class="grid"><button class="btn pri" data-a="incEnd" ${incLeft(i) > 0 ? "disabled" : ""}>Reopen pool</button><button class="btn" data-a="incCancel">Cancel clock</button></div></div>` : ""}
+    <div class="grid">
+      ${here ? `<button class="btn pri" data-a="pOut">${ic("door")}Check out</button>` : `<button class="btn pri" data-a="pIn">${ic("pin")}Check in</button>`}
+      <button class="btn" data-a="reading">${ic("drop")}Reading</button><button class="btn" data-a="status">${ic("flag")}Status</button>
+      <button class="btn" data-a="ptasks">${ic("check")}Opening checks</button><button class="btn" data-a="plog">${ic("note")}Log</button>
+      <button class="btn" data-a="filter">${ic("gauge")}Filter & flow</button><button class="btn" data-a="water">${ic("scale")}Water balance</button>
+      <button class="btn" data-a="count">${ic("people")}Bather count</button><button class="btn" data-a="incident">${ic("siren")}Incident</button>
+      <button class="btn" data-a="dose">${ic("flask")}Dose</button><button class="btn" data-a="size">${ic("ruler")}Pool size</button>
+    </div>`;
+  },
+  holdv() {
+    const h = D.pool.hold;
+    return `<h2>Weather hold</h2>${h ? holdCard() : `<div class="card"><p>Lightning or thunder? Start a hold: every open pool is cleared and a ${S().holdMin}-minute clock starts. Another strike resets the clock.</p><button class="btn red full" data-a="holdStart">${ic("storm")}Start weather hold</button></div>`}`;
+  },
+  report() {
+    const t = stamp().iso, rows = k => D.rows[k].filter(r => r[0] === t);
+    let txt = `Pool report ${t}\n`;
+    POOLS.forEach((p, i) => { const L = latest(i); txt += `\n${p.name}: ${STAT[pstat(i)]}` + (L ? ` · FC ${fv(L.fc) || "-"} CC ${fv(L.cc) || "-"} pH ${fv(L.ph) || "-"} (${ago(L.t)})` : " · no reading") + `\n`;
+      rows("readings").filter(r => r[2] === p.name).forEach(r => txt += `  ${r[1]} FC ${r[3]} CC ${r[4]} pH ${r[5]} ${r[6] ? r[6] + "F" : ""}${r[9] ? " [" + r[9] + "]" : ""}${r[7] ? " " + r[7] : ""}\n`);
+      rows("pchecks").filter(r => r[2] === p.name).slice(-1).forEach(r => txt += `  Opening checks ${r[3]}/${r[4]}${r[5] ? " missed: " + r[5] : ""}\n`); });
+    const lg = rows("log"); if (lg.length) { txt += "\nLog\n"; lg.forEach(r => txt += `  ${r[1]} ${r[2] ? r[2] + ": " : ""}${r[3]}: ${r[4]}\n`); }
+    return `<h2>Today's report</h2><button class="btn pri full" data-a="copyRep">Copy report</button><pre class="rep" id="rep">${esc(txt)}</pre>`;
+  },
+  pmore() {
+    return `<h2>Files</h2><div class="list">${POOL_FILES.map(f => fileRow(f[0], f[1])).join("")}</div><div class="note">Same columns as the T-Deck's /pools files (PoolCommand's columns for readings).</div>
+    <h3>Settings</h3><div class="card">
+    <label class="f">Initials<input id="st_initials" value="${esc(S().initials)}" maxlength="6"></label>
+    <div class="two"><label class="f">Free Cl low<input id="st_fcLo" inputmode="decimal" value="${fv(S().fcLo)}"></label><label class="f">Free Cl high<input id="st_fcHi" inputmode="decimal" value="${fv(S().fcHi)}"></label>
+    <label class="f">pH low<input id="st_phLo" inputmode="decimal" value="${fv(S().phLo)}"></label><label class="f">pH high<input id="st_phHi" inputmode="decimal" value="${fv(S().phHi)}"></label>
+    <label class="f">Combined Cl max<input id="st_ccMax" inputmode="decimal" value="${fv(S().ccMax)}"></label><label class="f">Test every (hours)<input id="st_testHrs" inputmode="decimal" value="${fv(S().testHrs)}"></label>
+    <label class="f">Weather hold (min)<input id="st_holdMin" inputmode="numeric" value="${S().holdMin}"></label><label class="f">Chlorine type<select id="st_clType"><option value="liquid">Liquid</option><option value="calhypo" ${S().clType === "calhypo" ? "selected" : ""}>Cal-hypo</option></select></label>
+    <label class="f">Chlorine %<input id="st_clPct" inputmode="decimal" value="${fv(S().clPct)}"></label><label class="f">Acid %<input id="st_acidPct" inputmode="decimal" value="${fv(S().acidPct)}"></label></div>
+    <div class="pf"><div><b>GPS check-in</b><div class="small muted">Ask "Check in?" when you reach a pool.</div></div><div class="seg"><button data-a="paOn" class="${D.pool.autoAsk ? "on" : ""}">On</button><button data-a="paOff" class="${D.pool.autoAsk ? "" : "on"}">Off</button></div></div>
+    <button class="btn pri full" data-a="saveSet" style="margin-top:12px">Save settings</button></div>${backupCard()}`;
+  }
+};
+const to24 = c => { const m = /^(\d+):(\d+)\s*(AM|PM)$/i.exec(c || ""); if (!m) return c || "00:00"; let h = +m[1] % 12; if (/pm/i.test(m[3])) h += 12; return String(h).padStart(2, "0") + ":" + m[2]; };
+function sortKey(e) { const r = e.r; return epochOf(isoFromUs(r[0]), to24(e.k === "checkins" ? r[3] || r[1] : r[1])); }
+function fileRow(k, name) { return `<div class="item"><div class="t"><div class="n">${name}</div><div class="s">${D.rows[k].length} row${D.rows[k].length === 1 ? "" : "s"}</div></div><button class="btn ghost" style="min-height:44px" data-dl="${k}|${name}">Save</button><button class="btn ghost" style="min-height:44px" data-sh="${k}|${name}">Share</button></div>`; }
+function backupCard() { return `<h3>Backup</h3><div class="card"><p class="small muted" style="margin-top:0">Everything lives on this phone only. Save a backup now and then, or after a busy day. Restore it on a new phone.</p><div class="grid"><button class="btn" data-a="backup">${ic("file")}Save backup</button><label class="btn" style="cursor:pointer">${ic("file")}Restore<input type="file" id="restore" accept=".json,application/json" hidden></label></div></div>`; }
+function puCard() { const n = D.park.queue.length; return `<div class="card"><b>ParkUniverse</b><div class="small muted">${n} check-in${n === 1 ? "" : "s"} waiting to send.</div><button class="btn full" style="margin-top:10px" data-a="pu" ${n ? "" : "disabled"}>${ic("send")}Send to ParkUniverse</button></div>`; }
+function holdCard() { const h = D.pool.hold, l = holdLeft(); return `<div class="card hold"><div class="small">Weather hold · ${h.n} strike${h.n === 1 ? "" : "s"} · started ${stamp(h.start).clock}</div><div class="clock" id="holdClock">${l > 0 ? mmss(l) : "Clear"}</div><div class="small muted">${l > 0 ? "Pools stay closed until the clock runs out." : "No strikes for " + S().holdMin + " minutes. You can reopen."}</div><div class="grid"><button class="btn" data-a="strike">${ic("storm")}Strike again</button><button class="btn pri" data-a="holdEnd">End hold, reopen</button></div></div>`; }
+function poolVisitCard() { const c = D.pool.cur; if (!c) return ""; return `<div class="card visit"><div class="small">Checked in since ${esc(c.arrived)}</div><div class="big">${esc(POOLS[c.i].name)}</div><div class="grid"><button class="btn" data-pool="${c.i}">Open pool</button><button class="btn pri" data-a="pOut">${ic("door")}Check out</button></div></div>`; }
+
+// ---------- Sheets (forms) ----------
+function open(s) { sheet = s; drawSheet(); }
+function close() { sheet = null; drawSheet(); }
+function drawSheet() {
+  if (!sheet) { $("layer").innerHTML = ""; return; }
+  $("layer").innerHTML = `<div class="sheet" data-a="bg"><div role="dialog" aria-modal="true"><div class="top"><h2>${esc(sheet.title)}</h2><button class="x" data-a="close" aria-label="Close">×</button></div>${sheet.html()}</div></div>`;
+  const f = $("layer").querySelector("input:not([type=hidden]),textarea"); if (f && sheet.focus) f.focus();
+}
+const fld = (id, label, val = "", mode = "decimal") => `<label class="f">${label}<input id="${id}" inputmode="${mode}" value="${esc(val)}" autocomplete="off"></label>`;
+const val = id => ($(id) || {}).value || "";
+const SH = {
+  site(i) {
+    const s = SITES[i], lv = lastVisits(), dd = daysSince(lv, s.name), d = dTo("park", i), here = D.park.cur && D.park.cur.i === i;
+    const sp = spotOf("park", i);
+    return {title: s.name, html: () => `<div class="muted">${esc(s.type)}${s.play ? ", playground" : ""} · route ${s.route}</div>
+      <div class="card"><div>Last visit: <b>${dd < 0 ? "never" : dd === 0 ? "today" : dd + " days ago"}</b></div>${d >= 0 ? `<div>Distance: <b>${fmtDist(d)}</b></div>` : ""}<div class="small muted">${sp ? (sp.learned ? "Spot learned from a check-in." : "Spot from the parks map.") : "No position yet: it's learned at your first check-in."}</div></div>
+      ${here ? `<button class="btn full" data-a="close">You're checked in here</button>` : D.park.cur ? `<button class="btn full" disabled>Check out of ${esc(SITES[D.park.cur.i].name)} first</button>` : `<button class="btn pri full" data-a="in" data-i="${i}">${ic("pin")}Check in here</button>`}
+      ${sp ? `<a class="btn ghost full" style="margin-top:8px;text-decoration:none" href="https://maps.google.com/?q=${sp.lat},${sp.lon}" target="_blank" rel="noopener">Directions</a>` : ""}`};
+  },
+  issue() { return {title: "Report issue", html: () => `<div class="list">${ISSUES.map((x, k) => `<label class="item"><input type="radio" name="iss" value="${k}" ${k === 0 ? "checked" : ""} style="width:22px;height:22px">${esc(x)}</label>`).join("")}</div><label class="f">Note (optional)<textarea id="iNote"></textarea></label><button class="btn pri full" style="margin-top:12px" data-a="issueSave">Save issue</button>`}; },
+  safety() {
+    const pool = SITES[D.park.cur.i].type === "Pool", n = pool ? 5 : 4;
+    return {title: "Safety check", ans: Array(n).fill(1), html() { return `${CHECKS.slice(0, n).map((c, k) => `<div class="pf"><b>${esc(c)}</b><div class="seg"><button data-pf="${k}:1" class="${this.ans[k] === 1 ? "on" : ""}">Pass</button><button data-pf="${k}:2" class="${this.ans[k] === 2 ? "on fail" : ""}">Fail</button></div></div>`).join("")}<label class="f">Note (optional)<textarea id="cNote"></textarea></label><button class="btn pri full" style="margin-top:12px" data-a="checkSave">Save safety check</button>`; }};
+  },
+  note() { return {title: "Visit note", focus: 1, html: () => `<label class="f">Saved with this visit's check-in row<textarea id="vNote">${esc(D.park.cur.note)}</textarea></label><button class="btn pri full" style="margin-top:12px" data-a="noteSave">Save note</button>`}; },
+  snow() { return {title: "Snow depth", focus: 1, html: () => `${fld("vSnow", "Inches", D.park.cur.snow)}<button class="btn pri full" style="margin-top:12px" data-a="snowSave">Save</button>`}; },
+  pu() { return {title: "Send to ParkUniverse", html: () => `<p class="muted">Signs in and sends ${D.park.queue.length} waiting check-in(s) to the open storm run, like the T-Deck's Send. Your password isn't saved.</p>${fld("puE", "Email", D.email, "email")}<label class="f">Password<input id="puP" type="password" autocomplete="current-password"></label><button class="btn pri full" style="margin-top:12px" data-a="puGo">${ic("send")}Send</button><div id="puMsg" class="note"></div>`}; },
+  reading() { const L = latest(curPool) || {}; return {title: "Reading · " + POOLS[curPool].name, html: () => `<div class="two">${fld("rFc", "Free Cl (ppm)", "")}${fld("rCc", "Comb Cl (ppm)", "")}${fld("rPh", "pH", "")}${fld("rT", "Temp °F", "", "numeric")}</div><label class="f">Note<input id="rN"></label><div class="note">Last: FC ${fv(L.fc) || "–"}, CC ${fv(L.cc) || "–"}, pH ${fv(L.ph) || "–"}. Range FC ${fv(S().fcLo)}–${fv(S().fcHi)}, pH ${fv(S().phLo)}–${fv(S().phHi)}, CC under ${fv(S().ccMax)}.</div><div id="fErr" class="note c2"></div><button class="btn pri full" style="margin-top:12px" data-a="readSave">Save reading</button>`}; },
+  status() { return {title: "Status · " + POOLS[curPool].name, html: () => `<div class="list">${[1, 0, 2].map(s => `<button class="item" data-st="${s}"><div class="t"><div class="n">${STAT[s]}</div></div>${pstat(curPool) === s ? `<span class="pill ok">now</span>` : ""}</button>`).join("")}</div><div class="note">Weather hold and incidents have their own buttons.</div>`}; },
+  ptasks() { tickDay(); return {title: "Opening checks", html: () => { const t = D.pool.ticks[curPool] || []; return `${TASKS.map((x, k) => `<button class="tick ${t.includes(k) ? "on" : ""}" data-tk="${k}"><span class="box">${t.includes(k) ? "✓" : ""}</span>${esc(x)}</button>`).join("")}<button class="btn pri full" style="margin-top:12px" data-a="tasksSave">Save checks (${t.length} of ${TASKS.length})</button>`; }}; },
+  plog() { return {title: "Log · " + POOLS[curPool].name, html: () => `<label class="f">Type<select id="lT">${LOGTYPES.map(t => `<option>${t}</option>`).join("")}</select></label><label class="f">What happened<textarea id="lX"></textarea></label><button class="btn pri full" style="margin-top:12px" data-a="logSave">Save to log</button>`}; },
+  filter() { const info = D.pool.info[curPool] || {}; return {title: "Filter and flow", html: () => `<div class="two">${fld("fIn", "In psi", "")}${fld("fOut", "Out psi", "")}</div>${fld("fFlow", "Flow gpm", "", "numeric")}<label class="f">Backwashed?<select id="fBw"><option>No</option><option>Yes</option></select></label><label class="f">Note<input id="fN"></label><div class="note">${info.cleanPsi != null ? "Clean difference " + fv(info.cleanPsi) + " psi." : "Mark a reading after a backwash to set the clean difference."}</div><div id="fErr" class="note c2"></div><button class="btn pri full" style="margin-top:12px" data-a="filterSave">Save</button>`}; },
+  water() { const L = latest(curPool) || {}; return {title: "Water balance (LSI)", html: () => `<div class="two">${fld("wPh", "pH", fv(L.ph))}${fld("wT", "Temp °F", fv(L.temp))}${fld("wTa", "Alkalinity", "")}${fld("wCh", "Calcium", "")}${fld("wCya", "CYA", "0")}${fld("wTds", "TDS", "1000")}</div><div id="fErr" class="note c2"></div><button class="btn pri full" style="margin-top:12px" data-a="waterSave">Work out LSI</button><div id="wRes"></div>`}; },
+  count() { const info = D.pool.info[curPool] || {}; return {title: "Bather count", focus: 1, html: () => `${fld("bN", "Swimmers in the water", "", "numeric")}<div class="note">${info.capacity ? "Capacity " + info.capacity : "Set capacity under Pool size."}</div><button class="btn pri full" style="margin-top:12px" data-a="countSave">Save count</button>`}; },
+  incident() { return {title: "Incident", html: () => `${INC.map((x, k) => `<button class="item" data-inc-start="${k}"><div class="t"><div class="n">${x.n}</div><div class="s">Hold ${x.ppm} ppm free chlorine for ${x.sec >= 3600 ? "12 h 45 min" : "25 min"}</div></div></button>`).join("")}<div class="note">Close the pool, remove what you can with a net or bucket (don't vacuum), raise chlorine and keep pH at 7.5 or lower. Start the clock once the pool reads the target ppm. If the water has CYA, diarrheal times are not enough: follow CDC's steps for stabilized water.</div>`}; },
+  dose() { const info = D.pool.info[curPool] || {}, L = latest(curPool) || {}; return {title: "Dose calculator", html: () => `<label class="f">What<select id="dK">${DOSES.map((d, k) => `<option value="${k}">${d}</option>`).join("")}</select></label>${fld("dG", "Gallons", info.gallons || "", "numeric")}<div class="two">${fld("dA", "FC now / ppm change", fv(L.fc))}${fld("dB", "FC target / CC now", fv((S().fcLo + S().fcHi) / 2))}</div><div class="note">Raise FC: FC now and target. Shock: FC now and CC now. Alkalinity and calcium: put the ppm change in the first box.</div><button class="btn pri full" style="margin-top:12px" data-a="doseGo">Work it out</button><div id="dRes"></div>`}; },
+  size() { const info = D.pool.info[curPool] || {}; return {title: "Pool size · " + POOLS[curPool].name, html: () => `${fld("zG", "Gallons", info.gallons || "", "numeric")}${fld("zC", "Bather capacity", info.capacity || "", "numeric")}<button class="btn pri full" style="margin-top:12px" data-a="sizeSave">Save</button>`}; }
+};
+function err(t) { const e = $("fErr"); if (e) e.textContent = t; buzz(120); }
+function rng(id, lo, hi, label) { const v = num(val(id)); if (isNaN(v) && String(val(id)).trim()) { err(label + ": not a number"); return null; } if (!isNaN(v) && (v < lo || v > hi)) { err(`${label}: ${lo} to ${hi}`); return null; } return v; }
+
+// ---------- Actions ----------
+const A = {
+  pYes() { const p = prompt; closePrompt(); p.type === "in" ? checkIn(p.kind, p.i) : checkOut(p.kind, farSince || Date.now()); },
+  pNo() { const p = prompt; closePrompt(); if (p.type === "in") snooze[p.kind + p.i] = Date.now() + 18e5; else farSince = 0; },
+  bg(e) { if (e.target.classList.contains("sheet")) close(); }, close,
+  in(e) { close(); checkIn("park", +e.target.closest("[data-i]").dataset.i); },
+  out() { checkOut("park"); },
+  issue() { open(SH.issue()); }, safety() { open(SH.safety()); }, note() { open(SH.note()); }, snow() { open(SH.snow()); },
+  issueSave() { const k = +(document.querySelector("input[name=iss]:checked") || {value: 6}).value, s = stamp(); D.rows.issues.push([s.us, s.clock, SITES[D.park.cur.i].name, ISSUES[k], "Open", "", "", val("iNote").trim()]); save(); close(); toast("Issue saved: " + ISSUES[k]); render(); },
+  checkSave() { const a = sheet.ans, fail = a.includes(2), s = stamp(); const r = [s.us, s.clock, SITES[D.park.cur.i].name, fail ? "Fail" : "Pass"]; for (let k = 0; k < 5; k++) r.push(k < a.length ? (a[k] === 2 ? "Fail" : "Pass") : ""); r.push(val("cNote").trim()); D.rows.checks.push(r); save(); close(); toast("Safety check saved: " + (fail ? "Fail" : "Pass")); render(); },
+  noteSave() { D.park.cur.note = val("vNote").trim().replace(/\n/g, " "); save(); close(); toast("Note saved"); render(); },
+  snowSave() { const v = val("vSnow").trim(); if (v && !/^\d{1,3}(\.\d+)?$/.test(v)) { toast("Snow depth: a number like 6 or 6.5", true); return; } D.park.cur.snow = v; save(); close(); toast(v ? "Snow depth " + v + " in" : "Snow depth cleared"); render(); },
+  stormStart() { const t = Date.now(); D.park.storm = {id: "run-" + t.toString(36) + Math.random().toString(36).slice(2, 7), start: t, pu: ""}; save(); toast("Storm started"); render(); },
+  stormEnd(e) { if (!e.target.dataset.armed) { e.target.dataset.armed = 1; e.target.textContent = "Press again to end the storm"; return; } D.park.storm = null; save(); toast("Storm ended"); render(); },
+  pu() { open(SH.pu()); },
+  async puGo(e) { const em = val("puE").trim(), pw = val("puP"); if (!em || !pw) { $("puMsg").textContent = "Enter email and password."; return; } D.email = em; save(); e.target.disabled = true; $("puMsg").textContent = "Sending…";
+    try { const m = await puSend(em, pw); close(); toast(m); render(); } catch (x) { $("puMsg").textContent = x.message && !/fetch/i.test(x.message) ? x.message : "No internet, or this page can't reach ParkUniverse."; e.target.disabled = false; } },
+  autoOn() { D.auto = true; save(); render(); }, autoOff() { D.auto = false; save(); render(); },
+  paOn() { D.pool.autoAsk = true; save(); render(); }, paOff() { D.pool.autoAsk = false; save(); render(); },
+  backup() { saveFile("ParkPoolCheck-backup-" + stamp().iso + ".json", JSON.stringify(D), "application/json"); },
+  pIn() { checkIn("pool", curPool); }, pOut() { checkOut("pool"); },
+  reading() { open(SH.reading()); }, status() { open(SH.status()); }, ptasks() { open(SH.ptasks()); }, plog() { open(SH.plog()); },
+  filter() { open(SH.filter()); }, water() { open(SH.water()); }, count() { open(SH.count()); }, incident() { open(SH.incident()); }, dose() { open(SH.dose()); }, size() { open(SH.size()); },
+  readSave() {
+    const fc = rng("rFc", 0, 20, "Free Cl"), cc = rng("rCc", 0, 10, "Comb Cl"), ph = rng("rPh", 6, 9, "pH"), t = rng("rT", 32, 110, "Temp"); if ([fc, cc, ph, t].includes(null)) return;
+    if ([fc, cc, ph, t].every(isNaN)) { err("Enter at least one value"); return; }
+    const w = Math.max(rFC(fc), rPH(ph), rCC(cc)), s = stamp(), n = POOLS[curPool].name;
+    D.rows.readings.push([s.iso, s.hm, n, fv(fc), fv(cc), fv(ph), fv(t), val("rN").trim(), S().initials, w === 2 ? "out of range" : w === 1 ? "check" : ""]);
+    D.pool.rt = D.pool.rt || {}; D.pool.rt[n] = Date.now(); save(); close();
+    const b = [rFC(fc) === 2 && "chlorine", rPH(ph) === 2 && "pH", rCC(cc) === 2 && "combined Cl"].filter(Boolean);
+    if (b.length) { buzz([200, 100, 200]); toast("Saved: out of range (" + b.join(", ") + ")", true); } else toast("Reading saved"); render();
+  },
+  tasksSave() { const t = D.pool.ticks[curPool] || [], s = stamp(); D.rows.pchecks.push([s.iso, s.hm, POOLS[curPool].name, String(t.length), String(TASKS.length), TASKS.filter((x, k) => !t.includes(k)).join("; "), S().initials]); save(); close(); toast(`Checks saved: ${t.length} of ${TASKS.length}`); render(); },
+  logSave() { const x = val("lX").trim(); if (!x) return; plog(curPool, val("lT"), x); save(); close(); toast("Saved to log"); },
+  filterSave() {
+    const a = rng("fIn", 0, 100, "In psi"), b = rng("fOut", 0, 100, "Out psi"), f = rng("fFlow", 0, 5000, "Flow"); if ([a, b, f].includes(null)) return; if (isNaN(a) || isNaN(b)) { err("Fill in both pressures"); return; }
+    const d = a - b, bw = val("fBw") === "Yes", s = stamp(), info = D.pool.info[curPool] = D.pool.info[curPool] || {};
+    D.rows.filter.push([s.iso, s.hm, POOLS[curPool].name, fv(a), fv(b), fv(d), fv(f), bw ? "yes" : "", val("fN").trim(), S().initials]);
+    if (bw) { info.cleanPsi = d; plog(curPool, "Maintenance", `Filter backwashed. Clean difference ${fv(d)} psi.`); }
+    save(); close(); if (!bw && info.cleanPsi != null && d - info.cleanPsi >= 10) toast(`Backwash due: difference ${fv(d)} psi`, true); else toast(`Filter saved: difference ${fv(d)} psi`);
+  },
+  waterSave() {
+    const ids = [["wPh", 6, 9, "pH"], ["wT", 32, 110, "Temp"], ["wTa", 0, 500, "Alkalinity"], ["wCh", 0, 1500, "Calcium"], ["wCya", 0, 300, "CYA"], ["wTds", 0, 10000, "TDS"]];
+    const v = []; for (const x of ids) { const n = rng(...x); if (n === null) return; if (isNaN(n)) { err("Fill in " + x[3]); return; } v.push(n); }
+    const r = lsi(...v), s = stamp(); D.rows.water.push([s.iso, s.hm, POOLS[curPool].name, ...v.map(fv), r.v.toFixed(2), r.res, S().initials]); save();
+    $("wRes").innerHTML = `<div class="card"><div class="clock ${r.res === "Balanced" ? "c0" : "c1"}">${r.v >= 0 ? "+" : ""}${r.v.toFixed(2)}</div><b>${r.res}</b><p class="small">${r.res === "Corrosive" ? "Water is aggressive: it can etch plaster and corrode metal. Raise pH, alkalinity or calcium." : r.res === "Scaling" ? "Water can form scale and cloud. Lower pH or alkalinity." : "Water is balanced (between -0.3 and +0.3)."}</p><div class="small muted">Saved to water.csv.</div></div>`;
+  },
+  countSave() { const n = rng("bN", 0, 2000, "Swimmers"); if (n === null || isNaN(n)) return; const info = D.pool.info[curPool] || {}, s = stamp(); D.rows.bathers.push([s.iso, s.hm, POOLS[curPool].name, String(n), String(info.capacity || 0), S().initials]); save(); close(); const over = info.capacity && n > info.capacity; if (over) buzz([200, 100, 200]); toast((over ? "Over capacity: " : "Count saved: ") + n + (info.capacity ? " of " + info.capacity : ""), over); },
+  incEnd() { const x = D.pool.inc[curPool]; plog(curPool, "Incident", INC[x.type].n + " clock finished. Pool reopened."); delete D.pool.inc[curPool]; D.pool.stat[curPool] = 1; save(); render(); },
+  incCancel(e) { if (!e.target.dataset.armed) { e.target.dataset.armed = 1; e.target.textContent = "Press again to cancel"; return; } const x = D.pool.inc[curPool]; plog(curPool, "Incident", INC[x.type].n + " clock cancelled."); delete D.pool.inc[curPool]; D.pool.stat[curPool] = 0; save(); render(); },
+  doseGo() {
+    const k = +val("dK"), g = num(val("dG")), a = num(val("dA")), b = num(val("dB")); let r = "";
+    if (!(g > 0)) { $("dRes").innerHTML = `<div class="note c2">Fill in gallons.</div>`; return; }
+    const info = D.pool.info[curPool] = D.pool.info[curPool] || {}; info.gallons = Math.round(g); save();
+    const k10 = g / 1e4;
+    if (k < 2) { const want = k === 0 ? b - a : b * 10 - a; if (k === 1) r += `Breakpoint = combined chlorine × 10 = ${fv(b * 10)} ppm free chlorine.<br>`; r += isNaN(want) ? "Fill in both values." : want <= 0 ? "No chlorine needed: it's already at or above the target." : `Raise by ${fv(want)} ppm:<br><b>${clAmount(want, g)}</b>`; }
+    else if (isNaN(a) || a <= 0) r = "Put the ppm change in the first box.";
+    else if (k === 2) r = `Add <b>${(1.4 * a / 10 * k10).toFixed(1)} lb</b> of sodium bicarbonate (baking soda).<br><span class="small muted">About 1.4 lb per 10,000 gal raises alkalinity about 10 ppm.</span>`;
+    else if (k === 3) { const oz = 25.6 * a / 10 * k10 * (31.45 / S().acidPct); r = `Add <b>${oz >= 128 ? (oz / 128).toFixed(2) + " gal" : Math.round(oz) + " fl oz"}</b> of ${fv(S().acidPct)}% muriatic acid.<br><span class="small muted">Add in steps; it lowers pH too.</span>`; }
+    else r = `Add <b>${(1.2 * a / 10 * k10).toFixed(1)} lb</b> of calcium chloride (77%).<br><span class="small muted">About 1.2 lb per 10,000 gal raises calcium hardness about 10 ppm.</span>`;
+    $("dRes").innerHTML = `<div class="card">${r}<div class="small muted" style="margin-top:8px">Estimates. Check the product label and your health code, add in steps, and retest.</div></div>`;
+  },
+  sizeSave() { const info = D.pool.info[curPool] = D.pool.info[curPool] || {}; info.gallons = Math.round(num(val("zG")) || 0); info.capacity = Math.round(num(val("zC")) || 0); save(); close(); toast("Saved"); },
+  holdStart() { startHold(); render(); }, strike() { strike(); render(); },
+  holdEnd(e) { if (holdLeft() > 0 && !e.target.dataset.armed) { e.target.dataset.armed = 1; e.target.textContent = "Clock still running: press again"; return; } endHold(); toast("Hold ended"); render(); },
+  copyRep() { copyText($("rep").textContent); },
+  saveSet() { const s = S(); s.initials = val("st_initials").trim(); for (const k of ["fcLo", "fcHi", "phLo", "phHi", "ccMax", "testHrs", "holdMin", "clPct", "acidPct"]) { const v = num(val("st_" + k)); if (!isNaN(v) && v > 0) s[k] = v; } s.clType = val("st_clType"); save(); toast("Settings saved"); render(); }
+};
+document.addEventListener("click", e => {
+  const t = e.target.closest("[data-a],[data-go],[data-site],[data-f],[data-pool],[data-del],[data-dl],[data-sh],[data-pf],[data-st],[data-tk],[data-inc-start]"); if (!t) return;
+  const d = t.dataset;
+  if (d.a) { if (d.a === "bg" && e.target !== t) return; A[d.a] && A[d.a](e); return; }
+  if (d.go) return go(d.go);
+  if (d.site) return open(SH.site(+d.site));
+  if (d.f) { filt = d.f; return render(); }
+  if (d.pool) { curPool = +d.pool; return go("pool"); }
+  if (d.del) { if (!t.dataset.armed) { t.dataset.armed = 1; t.textContent = "Sure?"; return; } const [k, j] = d.del.split(":"); D.rows[k].splice(+j, 1); save(); toast("Deleted"); return render(); }
+  if (d.dl) { const [k, n] = d.dl.split("|"); return saveFile(n, csvOf(k)); }
+  if (d.sh) { const [k, n] = d.sh.split("|"); return shareFile(n, csvOf(k)); }
+  if (d.pf) { const [k, v] = d.pf.split(":"); sheet.ans[+k] = +v; return drawSheet(); }
+  if (d.st) { setStatus(curPool, +d.st); close(); return render(); }
+  if (d.tk) { tickDay(); const a = D.pool.ticks[curPool] = D.pool.ticks[curPool] || [], k = +d.tk, x = a.indexOf(k); x < 0 ? a.push(k) : a.splice(x, 1); save(); return drawSheet(); }
+  if (d.incStart) { const k = +d.incStart; D.pool.inc[curPool] = {type: k, start: Date.now()}; D.pool.prev[curPool] = pstat(curPool); D.pool.stat[curPool] = 4; plog(curPool, "Incident", `${INC[k].n} incident: pool closed, clock started at ${INC[k].ppm} ppm.`); save(); close(); return render(); }
+});
+document.addEventListener("input", e => { if (e.target.id === "q") { q = e.target.value; const tmp = document.createElement("div"); tmp.innerHTML = V.list(); const n = tmp.querySelector("#lst"); if (n && $("lst")) $("lst").replaceWith(n); } });
+document.addEventListener("change", e => {
+  if (e.target.id === "sName") { D.name = e.target.value.trim(); save(); toast("Name saved"); }
+  if (e.target.id === "restore" && e.target.files[0]) { e.target.files[0].text().then(t => { const x = JSON.parse(t); if (!x || !x.rows) throw 0; D = Object.assign(blank(), x); save(); toast("Backup restored"); render(); }).catch(() => toast("That isn't a Park Pool Check backup", true)); }
+});
+$("mParks").onclick = () => { D.mode = "parks"; save(); closePrompt(); go("list"); };
+$("mPools").onclick = () => { D.mode = "pools"; save(); closePrompt(); go("board"); };
+$("gpsBtn").onclick = () => toast(pos ? `GPS ±${Math.round(pos.acc)} m, ${ago(pos.t)}` : gpsErr ? gpsErr + ": allow location for this page in your phone's settings" : "Waiting for GPS…");
+document.body.insertAdjacentHTML("beforeend", '<div id="promptBox"></div>');
+
+// clocks: weather hold and incidents tick every second
+setInterval(() => {
+  drawGps(); autoTick();
+  const hc = $("holdClock"); if (hc) { const l = holdLeft(); hc.textContent = l > 0 ? mmss(l) : "Clear"; if (l <= 0 && D.pool.hold && !D.pool.hold.done) { D.pool.hold.done = true; save(); buzz([300, 150, 300]); toast("Weather hold clock is clear"); render(); } }
+  document.querySelectorAll("[data-inc]").forEach(el => { const l = incLeft(+el.dataset.inc); el.textContent = mmss(l); if (l <= 0) render(); });
+}, 1000);
+if ("serviceWorker" in navigator && location.protocol === "https:") navigator.serviceWorker.register("sw.js").catch(() => {});
+render(); startGps();
+}
+</script>
+</body>
+</html>
