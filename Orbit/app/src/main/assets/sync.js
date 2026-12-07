@@ -364,7 +364,7 @@
     document.addEventListener("visibilitychange", function () { if (!document.hidden && session) schedule(400); });
     setInterval(function () { if (session && !document.hidden) syncNow(); else emit(); }, 60000);
   }
-  window.PUSync = { open: open, syncNow: syncNow, status: statusText, onStatus: function (f) { statusCbs.push(f); }, download: download, role: role, backup: backup, restoreFile: restoreFile,
+  window.PUSync = { auth: function () { return session ? { url: URL_, key: KEY, token: session.access_token } : null; }, open: open, syncNow: syncNow, status: statusText, onStatus: function (f) { statusCbs.push(f); }, download: download, role: role, backup: backup, restoreFile: restoreFile,
     signIn: function (e, p) { return signIn(e, p).then(afterGate); }, signOut: signOut, signedIn: function () { return !!session; }, gated: gated,
     who: function () { return profile && profile.name ? profile.name : session && session.user && session.user.email ? session.user.email.split("@")[0] : ""; }, _state: function () { return { session: !!session, profile: profile, busy: busy, lastErr: lastErr }; }, _client: function () { return sb; } };
   if (window.PUAssets && PUAssets.ready) PUAssets.ready.then(start); else start();

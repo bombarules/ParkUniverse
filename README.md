@@ -242,6 +242,15 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.11.0
+- **Visits are logged with the screen off (Android app).** A location foreground service (`VisitService`, with a
+  "Park Universe is logging visits" notification showing where you are) runs the same arrive/leave rules as before.
+  Each visit is sent to the team right away with your last sign-in token; if that has expired or there's no signal it
+  waits on the phone and is saved the next time the app opens. Turning off **Log my visits automatically** (Reports ›
+  Check-in history) or signing out stops it. On the website it still only works while the map is open.
+- Permissions: location (and notifications on Android 13+) are asked for once. No "all the time" location permission
+  is needed: the service is started while the app is open.
+
 ## v2.10.20
 - **Automatic check-ins** fill Reports › Check-in history. While Park Universe is open on a signed-in phone it records a
   visit when you arrive at a park or pool (2+ readings within 150 m over 2 minutes) and ends it when you leave (no

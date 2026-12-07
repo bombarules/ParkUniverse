@@ -8,6 +8,10 @@
  * Leave:  no reading within 250 m for 3 minutes (the visit ends at the last time you were seen there),
  *         or arriving at another property. A visit left open when the app closed ends at the last time seen.
  *
+ * In the Android app the same rules run natively in VisitService (a location foreground service with a notification),
+ * so visits keep being logged with the screen off; this file then only starts/stops it, hands it a fresh sign-in token,
+ * and saves the visits it recorded into the phone's store when the app opens. On the web it runs here, page open only.
+ *
  * Needs: window.PU (PU.PL, PU.toast), window.PUAssets, window.PUOps, window.PUSync.
  */
 (function () {
@@ -63,20 +67,50 @@
     }
   }
 
+  /* ---------- Android: the native background log ---------- */
+  var NATIVE = !!(window.BombaNative && BombaNative.visitStart && BombaNative.visitTake);
+  var lastTok = "";
+  function parksList() { return (PU.PL || []).filter(function (p) { return p.ll; }).map(function (p) { return [p.n, p.ll[0], p.ll[1]]; }); }
+  function takeNative() {
+    var rows = []; try { rows = JSON.parse(BombaNative.visitTake() || "[]"); } catch (e) {}
+    var q = Promise.resolve();
+    rows.forEach(function (r) {
+      q = q.then(function () {
+        var have = A.byId(r.id), props = r.props || {};
+        if (have && have.props && have.props.outAt && !props.outAt) return null;   /* ours already knows it ended */
+        var rec = have || { id: r.id, type: "checkin", created: Date.parse(r.created_at) || props.inAt || Date.now(), photoCount: 0, notes: "", cond: "" };
+        rec.park = r.park; rec.lng = r.lng; rec.lat = r.lat; rec.label = r.label; rec.props = props;
+        return A.save(rec).catch(function () {});
+      });
+    });
+    return q;
+  }
+  function nativeStart() {
+    var a = window.PUSync && PUSync.auth && PUSync.auth(), w = who();
+    if (!a || !w || U.ro()) return;
+    lastTok = a.token;
+    try { BombaNative.visitStart(JSON.stringify({ who: w, url: a.url, key: a.key, token: a.token, parks: parksList() })); } catch (e) {}
+    var v = cur(); if (v) close(v, v.last);   /* a visit the page log had open ends now: the service takes over */
+    takeNative();
+  }
+  function nativeToken() { var a = window.PUSync && PUSync.auth && PUSync.auth(); if (a && a.token && a.token !== lastTok) { lastTok = a.token; try { BombaNative.visitToken(a.token); } catch (e) {} } }
+
   function start() {
+    if (NATIVE) { if (on() && who()) nativeStart(); else { try { BombaNative.visitStop(); } catch (e) {} takeNative(); } return; }
     if (!on()) { var o = cur(); if (o) close(o, o.last); stop(); return; }
     if (watch != null || !who()) return;
     /* a visit left open when the app was closed ends at the last time you were seen there */
     var v = cur(); if (v && Date.now() - v.last > STALE) close(v, v.last);
     watch = navigator.geolocation.watchPosition(onFix, function () {}, { enableHighAccuracy: true, maximumAge: 30000, timeout: 60000 });
   }
-  function stop() { if (watch != null) { navigator.geolocation.clearWatch(watch); watch = null; } cand = null; }
+  function stop() { if (NATIVE) { try { BombaNative.visitStop(); } catch (e) {} return; } if (watch != null) { navigator.geolocation.clearWatch(watch); watch = null; } cand = null; }
 
   /* while the app is in the background nothing runs; on return, end a visit that went stale */
-  document.addEventListener("visibilitychange", function () { if (document.hidden) return; var v = cur(); if (v && Date.now() - v.last > STALE) close(v, v.last); if (on()) start(); });
+  document.addEventListener("visibilitychange", function () { if (document.hidden) return; if (NATIVE) { if (on() && who()) { nativeToken(); takeNative(); } return; } var v = cur(); if (v && Date.now() - v.last > STALE) close(v, v.last); if (on()) start(); });
   window.addEventListener("storage", function (e) { if (e.key === "pu-autovisit") { if (on()) start(); else { stop(); var v = cur(); if (v) close(v, Date.now()); } } });
-  if (window.PUSync && PUSync.onStatus) PUSync.onStatus(function () { if (who()) start(); else stop(); });
+  var started = false;
+  if (window.PUSync && PUSync.onStatus) PUSync.onStatus(function () { if (who()) { if (NATIVE && started) nativeToken(); else { started = true; start(); } } else { started = false; stop(); } });
   try { LS.set("pu-parks-ll", (PU.PL || []).filter(function (p) { return p.ll; }).map(function (p) { return [p.n, p.ll]; })); } catch (e) {}
-  (A.ready || Promise.resolve()).then(function () { setTimeout(start, 3000); });
-  window.PUVisits = { start: start, stop: stop, current: cur, _fix: onFix };
+  (A.ready || Promise.resolve()).then(function () { setTimeout(function () { if (!started) { started = true; start(); } }, 3000); });
+  window.PUVisits = { start: start, stop: stop, current: cur, native: NATIVE, take: takeNative, _fix: onFix };
 })();

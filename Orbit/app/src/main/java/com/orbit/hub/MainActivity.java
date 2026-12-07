@@ -75,6 +75,7 @@ public class MainActivity extends Activity {
     private static final int REQ_NOTIFY = 54;
     private static final int REQ_MEDIA_LOC = 55;
     private static final int REQ_GEO = 56;
+    private static final int REQ_VISIT = 57;
     private String pendingOpen = "due";
     private OfflineTiles tiles;
     private static final String DUE_CHANNEL = "due";
@@ -202,6 +203,13 @@ public class MainActivity extends Activity {
             geoCallback.invoke(geoOrigin, ok, false);
             geoCallback = null;
             geoOrigin = null;
+        }
+        if (requestCode == REQ_VISIT) {
+            if (VisitService.prefs(this).getBoolean("on", false)
+                    && checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED) {
+                try { VisitService.start(this); } catch (Exception ignored) {}
+            }
+            return;
         }
         if (requestCode == REQ_MEDIA_LOC) { launchGeoPicker(); return; }
         if (requestCode == REQ_NOTIFY) {
@@ -592,6 +600,69 @@ public class MainActivity extends Activity {
 
     /** Bridge the page's existing UI expects, under its original name. */
     public class Bridge {
+
+        /* ---- automatic check-ins with the screen off (VisitService) ---- */
+
+        /** {"who","url","key","token","parks":[[name,lng,lat],...]}: saves the settings and starts the visit log. */
+        @JavascriptInterface
+        public void visitStart(String json) {
+            try {
+                JSONObject o = new JSONObject(json);
+                VisitService.prefs(MainActivity.this).edit()
+                        .putBoolean("on", true)
+                        .putString("who", o.optString("who", ""))
+                        .putString("url", o.optString("url", ""))
+                        .putString("key", o.optString("key", ""))
+                        .putString("token", o.optString("token", ""))
+                        .putString("parks", o.optJSONArray("parks") == null ? "[]" : o.getJSONArray("parks").toString())
+                        .apply();
+            } catch (Exception e) { return; }
+            runOnUiThread(() -> {
+                if (checkSelfPermission(android.Manifest.permission.ACCESS_FINE_LOCATION) != PackageManager.PERMISSION_GRANTED) {
+                    java.util.List<String> ask = new java.util.ArrayList<>();
+                    ask.add(android.Manifest.permission.ACCESS_FINE_LOCATION);
+                    ask.add(android.Manifest.permission.ACCESS_COARSE_LOCATION);
+                    if (Build.VERSION.SDK_INT >= 33) ask.add(android.Manifest.permission.POST_NOTIFICATIONS);
+                    requestPermissions(ask.toArray(new String[0]), REQ_VISIT);
+                    return;
+                }
+                if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(android.Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED
+                        && !VisitService.prefs(MainActivity.this).getBoolean("askedNote", false)) {
+                    VisitService.prefs(MainActivity.this).edit().putBoolean("askedNote", true).apply();
+                    requestPermissions(new String[]{android.Manifest.permission.POST_NOTIFICATIONS}, REQ_VISIT);
+                    return;
+                }
+                try { VisitService.start(MainActivity.this); } catch (Exception ignored) {}
+            });
+        }
+
+        /** A fresh access token after the app refreshed its sign-in. */
+        @JavascriptInterface
+        public void visitToken(String token) {
+            VisitService.prefs(MainActivity.this).edit().putString("token", token == null ? "" : token).apply();
+        }
+
+        /** Turns the visit log off (ends a visit in progress at the last time seen there). */
+        @JavascriptInterface
+        public void visitStop() {
+            VisitService.prefs(MainActivity.this).edit().putBoolean("on", false).apply();
+            runOnUiThread(() -> VisitService.stop(MainActivity.this));
+            VisitService.closeCurrent(MainActivity.this, 0);
+        }
+
+        /** Every visit recorded while the app was away, as item rows; the one in progress stays queued. */
+        @JavascriptInterface
+        public String visitTake() { return VisitService.take(MainActivity.this); }
+
+        /** {"on":bool,"cur":{...}|null} */
+        @JavascriptInterface
+        public String visitState() {
+            try {
+                JSONObject c = VisitService.current(MainActivity.this);
+                return new JSONObject().put("on", VisitService.prefs(MainActivity.this).getBoolean("on", false))
+                        .put("cur", c == null ? JSONObject.NULL : new JSONObject().put("id", c.optString("id")).put("park", c.optString("park")).put("last", c.optLong("last"))).toString();
+            } catch (Exception e) { return "{}"; }
+        }
 
         /** Offline map: {"tiles":["z/x/y", ...]}. Progress arrives at window.bombaOffline({...}). */
         @JavascriptInterface
