@@ -78,7 +78,7 @@
     ["task", "Task", "work", "record", "\ud83d\udd27", "#f97316"], ["run", "Storm or checklist", "work", "record", "\u2611\ufe0f", "#0ea5e9"],
     ["tick", "Check-off", "work", "record", "\u2714\ufe0f", "#22c55e"], ["roster", "Team names", "work", "record", "\ud83d\udc65", "#7c3aed"],
     ["recur", "Repeating task", "work", "record", "\ud83d\udd01", "#f97316"], ["settings", "Team settings", "work", "record", "\u2699\ufe0f", "#64748b"],
-    ["checkin", "Crew check-in", "work", "record", "\ud83d\ude4b", "#22c55e"], ["frrep", "Field report", "work", "record", "\ud83d\udcdd", "#52759b"], ["frupd", "Field report update", "work", "record", "\ud83d\udcdd", "#52759b"],
+    ["frrep", "Field report", "work", "record", "\ud83d\udcdd", "#52759b"], ["frupd", "Field report update", "work", "record", "\ud83d\udcdd", "#52759b"],
     ["parking", "Parking lot", "snow", "polygon", "@poly", "#64748b"], ["storage", "Snow storage area", "snow", "polygon", "@poly", "#93c5fd"], ["noplow", "Do-not-plow area", "snow", "polygon", "@poly", "#ef4444"]];
   var T = {}; TYPES.forEach(function (t) { T[t[0]] = { id: t[0], name: t[1], layer: t[2], geom: t[3], e: t[4], c: t[5] }; });
   var FIELD_NAMES = ["West field", "Burnett field", "East field", "Practice field", "Batting cages"];
