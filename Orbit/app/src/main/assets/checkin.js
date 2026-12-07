@@ -43,7 +43,7 @@
   /* ---------- screens ---------- */
   function screenHome() {
     UI.title("Crew check-in");
-    UI.action("\ud83d\udcdd Reports", function () { location.href = "apps/field-reports.html"; });
+    UI.action("\ud83d\udcdd Reports", function () { location.href = "apps/field-reports.html#crew"; });
     var b = UI.body(), me = mine(), now = Date.now(), here = open(), w = U.who();
     var dayStart = new Date(); dayStart.setHours(0, 0, 0, 0); dayStart = dayStart.getTime();
     var today = all().filter(function (r) { return r.props.inAt >= dayStart || (r.props.outAt || now) >= dayStart; }).sort(function (a, b) { return b.props.inAt - a.props.inAt; });
@@ -162,5 +162,6 @@
     ".ci-row small{display:block;color:var(--mut);font-size:13px}.ci-row.late small{color:#f59e0b}.ci-row button{border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;border-radius:10px;padding:8px 10px;font-weight:700;min-height:40px}" +
     ".ci-row em{font-style:normal;font-weight:800;font-variant-numeric:tabular-nums}";
   document.head.appendChild(css);
+  try { LS.set("pu-parks-ll", (PU.PL || []).filter(function (p) { return p.ll; }).map(function (p) { return [p.n, p.ll]; })); } catch (e) {}   /* for Reports › Check-in "Nearest" */
   window.PUCheckin = { open: open, all: all };
 })();
