@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.18
+- **Crew check-in removed:** no Work hub tile and no Check-in history in Reports. (No check-ins had been made.)
+
 ## v2.10.17
 - The Check-in history tile in Reports has no icon, just its name.
 
