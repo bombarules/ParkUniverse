@@ -72,14 +72,14 @@
 </script>
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="VoluntTold">
+<meta name="apple-mobile-web-app-title" content="Reports">
 </head><body>
-<title>VoluntTold</title>
+<title>Reports</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <meta name="theme-color" content="#b4a5f0">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
-<meta name="apple-mobile-web-app-title" content="VoluntTold">
+<meta name="apple-mobile-web-app-title" content="Reports">
 <style>
 /* Layout: phone app shell. Sticky app bar on top, one scrolling screen, fixed tab bar (or action bar) on the bottom. */
 :root{
@@ -271,7 +271,7 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
 </style>
 
 <header id="hdr"><div class="appbar gut">
- <div><button class="barbtn" id="back" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span id="backTxt">Back</span></button></div>
+ <div><button class="barbtn" id="back"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 5l-7 7 7 7"/></svg><span id="backTxt">Back</span></button></div>
  <h2 id="barTitle"></h2>
  <div style="text-align:right"><button class="barbtn r" id="csv" hidden>Export</button></div>
 </div></header>
@@ -280,7 +280,7 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
 <div class="banner" id="banner" hidden>Saving is not available in this view. Open the app link while signed in to your Claude account.</div>
 
 <section class="view" id="v-home">
- <h1 class="large">VoluntTold</h1>
+ <h1 class="large">Reports</h1>
  <p class="sub" id="today"></p>
  <button class="cta" id="goAdd"><span>New report</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
  <div class="tiles">
@@ -472,19 +472,19 @@ function go(v,id){
  view=v;
  ['home','list','add','detail','equity'].forEach(function(n){$('v-'+n).hidden=n!==v});
  $('tabbar').hidden=v==='add';$('actionbar').hidden=v!=='add';
- $('back').hidden=!(v==='add'||v==='detail'||v==='list'||v==='equity');
- $('backTxt').textContent=v==='add'?'Cancel':((v==='list'||v==='equity')?'Home':(from==='list'?'Reports':'Home'));
+ $('back').hidden=false;   /* always shown: on Home it goes back to the map */
+ $('backTxt').textContent=v==='home'?'Map':v==='add'?'Cancel':((v==='list'||v==='equity')?'Home':(from==='list'?'Reports':'Home'));
  $('csv').hidden=v!=='list';
  $('tabHome').setAttribute('aria-current',v==='home'?'page':'false');
  $('tabList').setAttribute('aria-current',v==='list'?'page':'false');
  document.querySelector('main').scrollTop=0;onScroll();draw()}
-function back(){if(view==='list'||view==='equity'){go('home');return}if(view==='add'){clearForm();go(from==='add'?'home':from)}else go(from||'home')}
+function back(){if(view==='home'){location.href='../index.html';return}if(view==='list'||view==='equity'){go('home');return}if(view==='add'){clearForm();go(from==='add'?'home':from)}else go(from||'home')}
 function openTheme(t){statusF='';themeF=t;$('q').value='';$('filter').value='';syncChips();go('list')}
 function openList(s){statusF=s||'';themeF='';$('q').value='';$('filter').value='';syncChips();go('list')}
 function syncChips(){[].forEach.call($('chips').children,function(c){c.setAttribute('aria-pressed',c.getAttribute('data-s')===statusF?'true':'false')})}
 
 function onScroll(){var s=document.querySelector('main').scrollTop>40;$('hdr').classList.toggle('scrolled',s||view==='add'||view==='detail');
- $('barTitle').textContent=view==='home'?(s?'VoluntTold':''):view==='list'?(s?'Reports':''):view==='add'?(editId?'Edit report':'New report'):(view==='detail'&&s?curTitle():'')}
+ $('barTitle').textContent=view==='home'?(s?'Reports':''):view==='list'?(s?'Reports':''):view==='add'?(editId?'Edit report':'New report'):(view==='detail'&&s?curTitle():'')}
 function curTitle(){var r=reports.find(function(x){return x.id===cur});return r?r.title:''}
 document.querySelector('main').addEventListener('scroll',onScroll,{passive:true});
 
@@ -702,7 +702,7 @@ $('csv').onclick=function(){
  var q=function(v){return '"'+String(v==null?'':v).replace(/"/g,'""')+'"'};
  var rows=[['Date','Category','Property','Title','Priority','Status','Logged by','Contractor contact','Planned response','Plan theme','Notes','Photo']].concat(
   sorted().map(function(r){return [r.created,r.cat,placeOf(r),r.title,r.pri,statusOf(r),who(r.by),r.contractor,r.resp||'',themeOf(r.cat),r.notes,r.photo&&r.photo.indexOf('data:')===0?'(inline photo)':r.photo]}));
- dl.save({filename:'VoluntTold-reports.csv',data:rows.map(function(r){return r.map(q).join(',')}).join('\n')}).then(function(){say('CSV ready')}).catch(function(){})};
+ dl.save({filename:'reports.csv',data:rows.map(function(r){return r.map(q).join(',')}).join('\n')}).then(function(){say('CSV ready')}).catch(function(){})};
 
 function snap(arr){return function(s){arr.length=0;s.docs.forEach(function(d){var x=Object.assign({},d.data());x.id=d.id;arr.push(x)});loaded=true;redraw()}}
 function privateMode(){$('banner').textContent='This app is private.';$('banner').hidden=false;$('tabbar').hidden=true;['home','list','add','detail','equity'].forEach(function(n){$('v-'+n).hidden=true})}

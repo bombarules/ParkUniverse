@@ -51,7 +51,7 @@ All of them join the same wall: same wall code = same screens. See CONNECTING.md
 
 ## App tray (Apps button)
 All41 apps with 3D icons, then your phone apps: Live screens (bomba-live), Metro Governor,
-PoolCommand (ParkCommand), Pool Plant 3D (AquaticsTech), Aquatics Tech, VoluntTold (field reports).
+PoolCommand (ParkCommand), Pool Plant 3D (AquaticsTech), Aquatics Tech, Reports (field reports).
 They live in `Orbit/app/src/main/assets/apps/` and all work offline.
 
 ## Park layers (v1.8)
@@ -241,6 +241,11 @@ Work → **Add to the map**:
 ## Tag scanners (v2.9)
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
+
+## v2.10.11
+- VoluntTold is renamed **Reports** (Work hub tile, Apps tray, page title, CSV file name).
+- Reports has a **‹ Map** button at the top of its home screen that goes back to the map; other screens keep their
+  Home / Reports / Cancel back button.
 
 ## v2.10.10
 - **Field Reports is now VoluntTold.** The Work hub tile, the Apps tray and the page itself use the VoluntTold look and
