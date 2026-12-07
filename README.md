@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.4
+- Ended storms can be edited: open a park in the storm and tap **✏️ Edit boxes** (admins and editors) to tick or untick
+  its boxes and change crew hours and ice melt. Boxes ticked after the storm ended say "added after the storm",
+  on screen and in the storm log CSV.
+
 ## v2.10.3
 - Snow storms: **Mailboxes cleared** is its own check, next to Whole park cleared (or after the mapped items), at the parks
   whose mailboxes the crew clears: Harvest, Pizza, Wicker, Butterfly, Spectator, Quilted Garden and Maverick Pool.
