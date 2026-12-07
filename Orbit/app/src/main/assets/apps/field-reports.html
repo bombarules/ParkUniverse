@@ -283,6 +283,21 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
  <h1 class="large">Reports</h1>
  <p class="sub" id="today"></p>
  <button class="cta" id="goAdd"><span>New report</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+ <button class="tile" id="goCrew" type="button" style="width:100%;margin-top:10px;min-height:76px;text-align:left"><span class="l" style="color:var(--ink);font-size:18px;font-weight:700">Check-in history</span><span class="l" id="crewLine" style="font-weight:500">Check in at a park</span></button>
+<script>
+/* Crew check-in lives with Reports. The check-in screens themselves run on the map (they use its location and sync),
+   so this tile opens them there; the line under it shows who is checked in now, read from the same phone store. */
+(function(){
+ document.getElementById('goCrew').onclick=function(){go('crew')};
+ function me(){try{var p=JSON.parse(localStorage.getItem('pu-profile')||'null');if(p&&p.name)return p.name;return JSON.parse(localStorage.getItem('pu-me')||'""')}catch(e){return ''}}
+ try{var r=indexedDB.open('pu-assets');r.onupgradeneeded=function(){r.transaction.abort()};
+  r.onsuccess=function(){var db=r.result;if(!db.objectStoreNames.contains('assets')){db.close();return}
+   var q=db.transaction('assets').objectStore('assets').getAll();
+   q.onsuccess=function(){var open=(q.result||[]).filter(function(a){return a.type==='checkin'&&a.props&&a.props.inAt&&!a.props.outAt&&!a.deleted}),w=me(),mine=open.filter(function(a){return a.props.who===w})[0];
+    var t=mine?'You\u2019re at '+(mine.park||'work')+' \u00b7 '+open.length+' checked in':open.length?open.length+(open.length===1?' person':' people')+' checked in':'Check in at a park';
+    document.getElementById('crewLine').textContent=t;db.close()}}}catch(e){}
+})();
+</script>
  <div class="tiles">
   <button class="tile hot" id="tHot"><span class="n" id="hotN">0</span><span class="l">Safety and high, not done</span></button>
   <button class="tile" id="tOpen"><span class="n" id="openN">0</span><span class="l">Open</span></button>
@@ -369,6 +384,15 @@ document.getElementById('odFile').onchange=function(e){var f=e.target.files[0];i
 </section>
 
 <section class="view" id="v-detail" hidden><div id="detail"></div></section>
+<section class="view" id="v-crew" hidden>
+ <h1 class="large">Check-in history</h1>
+ <p class="sub" id="ciSub">Who checked in where and when.</p>
+ <h2 class="sect">Crew checked in now</h2><div id="ciNow"></div>
+ <h2 class="sect">History</h2>
+ <div style="display:flex;gap:8px;margin:8px 0"><select id="ciWho" aria-label="Person" style="flex:1"></select><select id="ciWhen" aria-label="Dates" style="flex:1"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="0">All time</option></select></div>
+ <input id="ciHq" type="search" placeholder="Filter by property" aria-label="Filter history by property" autocomplete="off" style="width:100%;margin:0 0 6px">
+ <div id="ciHist"></div>
+</section>
 <section class="view" id="v-equity" hidden>
  <h1 class="large">Equity by property</h1>
  <p class="sub">The plan calls for recreation facilities provided on an equitable basis. This shows how long reports wait at each property, longest first.</p>
@@ -470,21 +494,21 @@ function go(v,id){
  if(v==='detail'){if(view!=='detail')from=view;cur=id;pendingDel='';editing=false;curR=reports.find(function(x){return x.id===id})||null}
  if(v==='add'&&view!=='add')from=view==='detail'?'home':view;
  view=v;
- ['home','list','add','detail','equity'].forEach(function(n){$('v-'+n).hidden=n!==v});
+ ['home','list','add','detail','equity','crew'].forEach(function(n){$('v-'+n).hidden=n!==v});
  $('tabbar').hidden=v==='add';$('actionbar').hidden=v!=='add';
  $('back').hidden=false;   /* always shown: on Home it goes back to the map */
- $('backTxt').textContent=v==='home'?'Map':v==='add'?'Cancel':((v==='list'||v==='equity')?'Home':(from==='list'?'Reports':'Home'));
+ $('backTxt').textContent=v==='home'?'Map':v==='add'?'Cancel':((v==='list'||v==='equity'||v==='crew')?'Home':(from==='list'?'Reports':'Home'));
  $('csv').hidden=v!=='list';
  $('tabHome').setAttribute('aria-current',v==='home'?'page':'false');
  $('tabList').setAttribute('aria-current',v==='list'?'page':'false');
  document.querySelector('main').scrollTop=0;onScroll();draw()}
-function back(){if(view==='home'){location.href='../index.html';return}if(view==='list'||view==='equity'){go('home');return}if(view==='add'){clearForm();go(from==='add'?'home':from)}else go(from||'home')}
+function back(){if(view==='home'){location.href='../index.html';return}if(view==='list'||view==='equity'||view==='crew'){go('home');return}if(view==='add'){clearForm();go(from==='add'?'home':from)}else go(from||'home')}
 function openTheme(t){statusF='';themeF=t;$('q').value='';$('filter').value='';syncChips();go('list')}
 function openList(s){statusF=s||'';themeF='';$('q').value='';$('filter').value='';syncChips();go('list')}
 function syncChips(){[].forEach.call($('chips').children,function(c){c.setAttribute('aria-pressed',c.getAttribute('data-s')===statusF?'true':'false')})}
 
 function onScroll(){var s=document.querySelector('main').scrollTop>40;$('hdr').classList.toggle('scrolled',s||view==='add'||view==='detail');
- $('barTitle').textContent=view==='home'?(s?'Reports':''):view==='list'?(s?'Reports':''):view==='add'?(editId?'Edit report':'New report'):(view==='detail'&&s?curTitle():'')}
+ $('barTitle').textContent=view==='crew'?(s?'Check-in history':''):view==='home'?(s?'Reports':''):view==='list'?(s?'Reports':''):view==='add'?(editId?'Edit report':'New report'):(view==='detail'&&s?curTitle():'')}
 function curTitle(){var r=reports.find(function(x){return x.id===cur});return r?r.title:''}
 document.querySelector('main').addEventListener('scroll',onScroll,{passive:true});
 
@@ -588,7 +612,7 @@ function drawEquity(){
 function openProp(name){statusF='';themeF='';$('filter').value='';syncChips();$('q').value=name;go('list')}
 function openView(id){go('detail',id)}
 function applyAccess(){$('tabNew').hidden=!canWrite;$('goAdd').hidden=!canWrite;document.querySelector('.tabs').style.gridTemplateColumns=canWrite?'1fr 1fr 1fr':'1fr 1fr'}
-function draw(){drawHome();if(view==='list')drawList();if(view==='detail')drawDetail();if(view==='equity')drawEquity()}
+function draw(){drawHome();if(view==='crew'&&window.drawCrew)drawCrew();if(view==='list')drawList();if(view==='detail')drawDetail();if(view==='equity')drawEquity()}
 function redraw(){index();draw()}
 
 /* events */
@@ -723,6 +747,95 @@ go('home');
 </script>
 
 </body><script>
+/* Check-in, inside Reports. Check-ins are the same synced records the map uses (type "checkin" in the phone store, sent
+   to the team the next time the map syncs): props = { who, inAt, outAt, note, outBy }. Every property from the report
+   list can be checked in at; "Where I've been" is your own history. */
+(function(){
+ var HOUR=3600000,DAY=86400000,ALL=POOLS.concat(PARKS),CK=[],pos=null,filt='',dbp=null;
+ function db(){return dbp||(dbp=new Promise(function(res,rej){var r=indexedDB.open('pu-assets');r.onsuccess=function(){res(r.result)};r.onerror=function(){rej(r.error)}}))}
+ function load(){return db().then(function(d){return new Promise(function(res){if(!d.objectStoreNames.contains('assets')){res([]);return}var q=d.transaction('assets').objectStore('assets').getAll();
+  q.onsuccess=function(){CK=(q.result||[]).filter(function(a){return a.type==='checkin'&&a.props&&a.props.inAt&&!a.deleted});res(CK)}})})}
+ function save(rec){rec.updated=Date.now();rec.dirty=true;return db().then(function(d){return new Promise(function(res,rej){var t=d.transaction('assets','readwrite');t.objectStore('assets').put(rec);t.oncomplete=res;t.onerror=function(){rej(t.error)}})})}
+ function who(){try{var p=JSON.parse(localStorage.getItem('pu-profile')||'null');if(p&&p.name)return p.name;return JSON.parse(localStorage.getItem('pu-me')||'""')||''}catch(e){return ''}}
+ function setWho(n){try{localStorage.setItem('pu-me',JSON.stringify(n))}catch(e){}}
+ function key(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/\b(park|pool|the)\b/g,'').trim()}
+ var LL={};try{(JSON.parse(localStorage.getItem('pu-parks-ll')||'[]')||[]).forEach(function(x){LL[key(x[0])]=x[1]})}catch(e){}
+ function llOf(n){return LL[key(n)]||null}
+ function km(a,b){var R=6371,t=Math.PI/180,dLat=(b[1]-a[1])*t,dLng=(b[0]-a[0])*t,x=Math.sin(dLat/2)*Math.sin(dLat/2)+Math.cos(a[1]*t)*Math.cos(b[1]*t)*Math.sin(dLng/2)*Math.sin(dLng/2);return 2*R*Math.asin(Math.sqrt(x))}
+ function dur(ms){ms=Math.max(0,ms);var h=Math.floor(ms/HOUR),m=Math.round(ms%HOUR/60000);if(m===60){h++;m=0}return h?h+'h '+(m<10?'0':'')+m+'m':m+'m'}
+ function tm(t){return new Date(t).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}
+ function dayLbl(t){var d=new Date(t),t0=new Date();t0.setHours(0,0,0,0);var diff=Math.round((t0-new Date(d.getFullYear(),d.getMonth(),d.getDate()))/DAY);return diff===0?'Today':diff===1?'Yesterday':d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}
+ function stamp(t){return dayLbl(t)==='Today'?tm(t):dayLbl(t)+' '+tm(t)}
+ function weekStart(){var d=new Date();d.setHours(0,0,0,0);d.setDate(d.getDate()-((d.getDay()+6)%7));return d.getTime()}
+ function openOf(w){return CK.filter(function(r){return !r.props.outAt&&(!w||r.props.who===w)}).sort(function(a,b){return b.props.inAt-a.props.inAt})}
+ function closeRec(r,at,by){r.props=Object.assign({},r.props,{outAt:at||Date.now(),outBy:by||who()});return save(r)}
+ function checkIn(park){var w=who();if(!w){var n=(window.prompt('Your name, for check-ins')||'').trim().slice(0,40);if(!n)return Promise.resolve();setWho(n);w=n}
+  var now=Date.now(),mine=openOf(w)[0],q=Promise.resolve();if(mine)q=q.then(function(){return closeRec(mine,now,w)});
+  var ll=pos?[+pos[0].toFixed(6),+pos[1].toFixed(6)]:null;
+  var rec={id:'ci-'+now.toString(36)+Math.random().toString(36).slice(2,6),type:'checkin',created:now,photoCount:0,park:park,label:(w+' at '+park).slice(0,80),notes:'',cond:'',lng:ll?ll[0]:null,lat:ll?ll[1]:null,props:{who:w,inAt:now,outAt:null,note:''}};
+  return q.then(function(){return save(rec)}).then(load).then(function(){say('Checked in at '+park);drawCrew();crewLine()})}
+ function el(tag,cls,txt){var e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e}
+ function row(title,meta,btnTxt,fn,pill){var r=el('div','row');r.style.cursor='default';var b=el('span','rbody');b.appendChild(el('span','rt',title)).style.display='block';b.appendChild(el('span','rm',meta)).style.display='block';r.appendChild(b);
+  if(pill){var p=el('span','pill p-Done',pill);r.appendChild(p)}
+  if(btnTxt){var x=el('button','chip',btnTxt);x.type='button';x.style.minHeight='44px';x.onclick=function(e){e.stopPropagation();x.disabled=true;Promise.resolve(fn()).then(function(){x.disabled=false},function(){x.disabled=false})};r.appendChild(x)}
+  return r}
+ window.drawCrew=function(){var w=who(),now=Date.now(),mine=openOf(w)[0],ws=weekStart();
+  /* me */
+  var me=$('ciMe');if(me){me.innerHTML='';
+  var card=el('div');card.style.cssText='border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--surface);margin:10px 0';
+  card.appendChild(el('div','rt',mine?'You’re checked in at '+mine.park:(w?w+', you’re not checked in':'You’re not checked in'))).style.whiteSpace='normal';
+  card.appendChild(el('div','meta',mine?'Since '+tm(mine.props.inAt)+' · '+dur(now-mine.props.inAt):'Tap Check in next to a property below.'));
+  if(mine){var o=el('button','btn','Check out');o.type='button';o.style.marginTop='10px';o.onclick=function(){closeRec(mine,Date.now(),w).then(load).then(function(){say('Checked out · '+dur(Date.now()-mine.props.inAt)+' at '+mine.park);drawCrew();crewLine()})};card.appendChild(o)}
+  if(!w){var nm=el('button','chip','Set your name');nm.type='button';nm.style.marginTop='10px';nm.onclick=function(){var n=(window.prompt('Your name, for check-ins')||'').trim().slice(0,40);if(n){setWho(n);drawCrew()}};card.appendChild(nm)}
+  me.appendChild(card);}
+  /* crew now */
+  var nb=$('ciNow');nb.innerHTML='';var op=openOf();
+  if(!op.length)nb.appendChild(el('div','meta','Nobody is checked in.')).style.padding='8px 2px';
+  op.forEach(function(r){var late=now-r.props.inAt>14*HOUR;nb.appendChild(row(r.props.who+(r.props.who===w?' (you)':''),r.park+' · since '+stamp(r.props.inAt)+' · '+dur(now-r.props.inAt)+(late?' · forgot to check out?':''),
+   null,function(){return closeRec(r,Math.min(Date.now(),r.props.inAt+8*HOUR),w).then(load).then(drawCrew)}))});
+  /* every property */
+  var last={},lastMe={},wk={};CK.forEach(function(r){var k=r.park;if(!last[k]||r.props.inAt>last[k].props.inAt)last[k]=r;if(r.props.who===w&&(!lastMe[k]||r.props.inAt>lastMe[k].props.inAt))lastMe[k]=r;if(r.props.inAt>=ws)wk[k]=(wk[k]||0)+1});
+  var q=(($('ciQ')||{}).value||'').toLowerCase(),list=ALL.filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0});
+  if(filt==='none')list=list.filter(function(n){return !wk[n]});
+  if(filt==='mine')list=list.filter(function(n){return lastMe[n]}).sort(function(a,b){return lastMe[b].props.inAt-lastMe[a].props.inAt});
+  if(filt==='near'){if(pos)list=list.filter(function(n){return llOf(n)}).sort(function(a,b){return km(pos,llOf(a))-km(pos,llOf(b))});}
+  var pb=$('ciProps');if(pb){pb.innerHTML='';
+  if(filt==='near'&&!pos)pb.appendChild(el('div','meta','Finding where you are…')).style.padding='8px 2px';
+  if(!list.length)pb.appendChild(el('div','empty',filt==='mine'?'You haven’t checked in anywhere yet.':filt==='none'?'Every property has a check-in this week.':'No property matches.'));
+  list.forEach(function(n){var m=[],L=last[n],M=lastMe[n],ll=llOf(n);
+   if(pos&&ll)m.push(km(pos,ll)<1?Math.round(km(pos,ll)*1000)+' m away':km(pos,ll).toFixed(1)+' km away');
+   m.push(M?'You: '+stamp(M.props.inAt):'You: never');
+   if(L&&L.props.who!==w)m.push(L.props.who+': '+stamp(L.props.inAt));
+   if(wk[n])m.push(wk[n]+' this week');
+   var here=mine&&mine.park===n;
+   pb.appendChild(row(n,m.join(' · '),here?null:(mine?'Move here':'Check in'),function(){return checkIn(n)},here?'You’re here':null))});}
+  /* check-in history: everyone (or one person), by day */
+  var names={};CK.forEach(function(r){names[r.props.who]=1});var sel=$('ciWho'),cur=sel.value||(w?'@me':'');
+  sel.innerHTML='<option value="">Everyone</option>'+(w?'<option value="@me">Me ('+esc(w)+')</option>':'')+Object.keys(names).sort().filter(function(n){return n!==w}).map(function(n){return '<option>'+esc(n)+'</option>'}).join('');
+  sel.value=cur;if(sel.value!==cur)sel.value='';
+  var pw=sel.value==='@me'?w:sel.value,days=+$('ciWhen').value,from=days?now-days*DAY:0,hq=($('ciHq').value||'').toLowerCase();
+  var hist=CK.filter(function(r){return(!pw||r.props.who===pw)&&r.props.inAt>=from&&(!hq||String(r.park).toLowerCase().indexOf(hq)>=0)}).sort(function(a,b){return b.props.inAt-a.props.inAt});
+  var hb=$('ciHist');hb.innerHTML='';
+  if(!hist.length){hb.appendChild(el('div','empty',CK.length?'No check-ins match.':'No check-ins yet.'));return}
+  var tot=0,props={},people={};hist.forEach(function(r){tot+=(r.props.outAt||now)-r.props.inAt;props[r.park]=1;people[r.props.who]=1});
+  hb.appendChild(el('div','meta',hist.length+(hist.length===1?' check-in':' check-ins')+' · '+dur(tot)+' · '+Object.keys(props).length+(Object.keys(props).length===1?' property':' properties')+(pw?'':' · '+Object.keys(people).length+(Object.keys(people).length===1?' person':' people')))).style.padding='6px 2px';
+  var show=hb._n||60,lastDay='',dayTot={};hist.forEach(function(r){var d=dayLbl(r.props.inAt);dayTot[d]=(dayTot[d]||0)+((r.props.outAt||now)-r.props.inAt)});
+  hist.slice(0,show).forEach(function(r){var d=dayLbl(r.props.inAt);if(d!==lastDay){lastDay=d;var h=el('h3','sect',d+' · '+dur(dayTot[d]));h.style.marginTop='14px';hb.appendChild(h)}
+   var t=(pw?'':r.props.who+' · ')+r.park,m=tm(r.props.inAt)+' – '+(r.props.outAt?tm(r.props.outAt)+' · '+dur(r.props.outAt-r.props.inAt):'still checked in · '+dur(now-r.props.inAt))+(r.props.note?' · '+r.props.note:'')+(r.props.outBy&&r.props.outAt&&r.props.outBy!==r.props.who?' · checked out by '+r.props.outBy:'');
+   hb.appendChild(row(t,m,null,null,r.props.outAt?null:'Now'))});
+  if(hist.length>show){var mo=el('button','chip','Show '+Math.min(60,hist.length-show)+' more');mo.type='button';mo.style.margin='10px auto';mo.style.display='block';mo.onclick=function(){hb._n=show+60;drawCrew()};hb.appendChild(mo)}
+ };
+ function crewLine(){var w=who(),op=openOf(),mine=openOf(w)[0],e=document.getElementById('crewLine');if(!e)return;
+  e.textContent=op.length?op.length+(op.length===1?' person':' people')+' checked in now · see the history':'See who checked in where, and when'}
+ ['ciWho','ciWhen'].forEach(function(id){$(id).onchange=function(){$('ciHist')._n=0;drawCrew()}});$('ciHq').oninput=function(){$('ciHist')._n=0;drawCrew()};
+ if($('ciChips'))[].forEach.call($('ciChips').children,function(c){c.onclick=function(){filt=c.getAttribute('data-f');[].forEach.call($('ciChips').children,function(x){x.setAttribute('aria-pressed',x===c?'true':'false')});
+  if(filt==='near'&&!pos&&navigator.geolocation)navigator.geolocation.getCurrentPosition(function(p){pos=[p.coords.longitude,p.coords.latitude];drawCrew()},function(){pos=null;say('Couldn’t get your location');drawCrew()},{enableHighAccuracy:true,timeout:12000,maximumAge:120000});
+  drawCrew()}});
+ load().then(function(){crewLine();if(view==='crew')drawCrew()});
+ if(/[#&]crew\b/.test(location.hash))setTimeout(function(){go('crew')},300);
+})();
+</script>
+<script>
 /* One-time move: reports made in the old stand-alone VoluntTold app (kept only on this phone, in "fieldreports-local")
    are copied into the shared reports so they sync with the team. Runs once per phone, and only if that store exists. */
 (function(){
