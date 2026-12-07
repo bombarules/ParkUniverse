@@ -129,7 +129,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .dd{display:grid;gap:10px}.dd section{border-radius:12px;padding:10px 12px;border:1px solid var(--line)}
 .dd h4{margin:0 0 4px}.dd ul{margin:0;padding-left:20px}.dd li{margin:3px 0}.do h4{color:var(--acc)}.dont h4{color:var(--danger)}
 .fine{font-size:12px;color:var(--mut);margin-top:12px}
-@media (min-width:900px){.card{left:auto;right:16px;bottom:auto;top:calc(74px + env(safe-area-inset-top,0px));width:400px;max-height:80vh}.sheet{left:16px;right:auto;width:400px;top:calc(74px + env(safe-area-inset-top,0px));bottom:96px;height:auto;border-radius:22px}}
+@media (min-width:900px){.card{width:560px;max-width:calc(100% - 32px)}}@media (min-width:1500px){.card{zoom:1.2}}@media (min-width:2200px){.card{zoom:1.45}}@media (min-width:900px){.sheet{left:16px;right:auto;width:400px;top:calc(74px + env(safe-area-inset-top,0px));bottom:96px;height:auto;border-radius:22px}}
 </style>
 <script src="vendor/mapbox-gl.js"></script>
 <script src="vendor/three.min.js"></script>
@@ -368,7 +368,7 @@ function geocodeAll(){
 function catOf(p){return CAT[p.cat]||CAT.small}
 function pick(i,o){o=o||{};var p=PL[i];if(!p)return;setSel(i);if(!tour)showCard(i);
   if(map&&!o.noFly){var z=Math.max(map.getZoom(),16.6);map.flyTo({center:p.ll,zoom:z,pitch:62,bearing:map.getBearing(),duration:o.from==="map"?900:2200,essential:true,padding:padFor()})}}
-function padFor(){var w=window.innerWidth;return w>=900?{right:420,top:40,bottom:40,left:40}:{bottom:Math.round(window.innerHeight*.32),top:40,left:20,right:20}}
+function padFor(){var w=window.innerWidth,h=window.innerHeight;return w>=900?{bottom:Math.round(h*.4),top:60,left:60,right:60}:{bottom:Math.round(h*.32),top:40,left:20,right:20}}
 function showCard(i){var p=PL[i],c=catOf(p),q=p.addr||(p.n+", Central Park, Denver, CO 80238"),el=$("card");
   el.innerHTML='<button class="x" id="cX" aria-label="Close">&#10005;</button><h2></h2><span class="cat"><span class="dot" style="--c:'+c[1]+'"></span><span id="cC"></span></span>'+
    '<p class="addr" id="cA"></p><div class="am" id="cAm"></div><div class="btns">'+

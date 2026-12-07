@@ -242,6 +242,10 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.5
+- Desktop and tablet: the park card sits at the bottom center like on the phone (it was a small box in the top right),
+  a little larger on big screens, and the map keeps the chosen park in view above it.
+
 ## v2.10.4
 - Ended storms can be edited: open a park in the storm and tap **✏️ Edit boxes** (admins and editors) to tick or untick
   its boxes and change crew hours and ice melt. Boxes ticked after the storm ended say "added after the storm",
