@@ -242,6 +242,12 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.8
+- **🏕 Homeless** is now a row in Map layers (admins only), so the encounters layer turns on and off with the others.
+- **Move pins:** tap a purple circle and choose **Move this spot** to move every encounter at that place, or open one
+  encounter and choose **Drag the pin on the map**. Drag the pin or tap the map, then **Save spot**. A moved pin is no
+  longer marked as guessed.
+
 ## v2.10.7
 - **Homeless encounters (admins only):** a Work hub tile and a purple map layer, one circle per place sized by how many
   encounters were logged there (a hollow circle means the place was guessed from a photo description). Tap a circle for
