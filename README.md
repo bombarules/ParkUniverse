@@ -242,6 +242,13 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.9
+- **🙋 Crew check-in** (first tile in the Work hub): check in when you start at a park (it suggests the nearest one from
+  your location) with an optional note, check out when you leave, or **Move to another park** to do both at once.
+  Everyone sees who is checked in where right now, today's visits, and hours per person for this week and last, with a
+  printable timesheet (Mon–Sun). Admins can check someone out; anyone can close a check-in left open over 14 hours
+  (it closes at 8 hours). Location is read once at check-in; nobody is tracked. Check-ins sync like tasks.
+
 ## v2.10.8
 - **🏕 Homeless** is now a row in Map layers (admins only), so the encounters layer turns on and off with the others.
 - **Move pins:** tap a purple circle and choose **Move this spot** to move every encounter at that place, or open one
