@@ -164,7 +164,7 @@
     var id = "rr" + String(x.id).replace(/-/g, "").slice(0, 16);
     var rec = { id: "fr_" + id, type: "frrep", created: Date.parse(x.created_at) || Date.now(), photoCount: 0, park: x.place, label: doc.title, notes: "", props: { doc: doc } };
     return A.save(rec).then(function () { return c.from("public_reports").update({ status: "accepted", reviewed_by: me, reviewed_at: new Date().toISOString(), report_id: id }).eq("id", x.id); })
-      .then(function (r) { if (r && r.error) throw r.error; PU.toast("Added to Field Reports.", 2500); return loadReps(); }).then(function () { UI.redraw(); }, function (e) { PU.toast("Couldn’t update it: " + (e.message || e)); }); }
+      .then(function (r) { if (r && r.error) throw r.error; PU.toast("Added to VoluntTold.", 2500); return loadReps(); }).then(function () { UI.redraw(); }, function (e) { PU.toast("Couldn’t update it: " + (e.message || e)); }); }
   function dismiss(x) { var c = sb(); if (!c || U.ro()) return; c.from("public_reports").update({ status: "dismissed", reviewed_by: U.who() || "", reviewed_at: new Date().toISOString() }).eq("id", x.id)
     .then(function (r) { if (r.error) throw r.error; return loadReps(); }).then(function () { UI.redraw(); }, function (e) { PU.toast("Couldn’t update it: " + (e.message || e)); }); }
   function screenReps() {
@@ -173,15 +173,15 @@
     if (!signedIn()) { b.innerHTML = '<div class="empty">Sign in to see what residents have sent.</div>'; return; }
     var list = reps.filter(function (x) { return repShow === "new" ? x.status === "new" : x.status !== "new"; });
     b.innerHTML = '<div class="as-seg" id="rrK" style="margin-bottom:6px"></div>' + (repErr ? '<div class="op-note warn">' + esc(repErr) + "</div>" : "") + '<div id="rrRows"></div>' +
-      '<p class="src">Residents scan the QR code on a park sign and send a short report, with a photo if they like. Nothing reaches Field Reports until someone here adds it.</p>';
+      '<p class="src">Residents scan the QR code on a park sign and send a short report, with a photo if they like. Nothing reaches VoluntTold until someone here adds it.</p>';
     [["new", "New (" + reps.filter(function (x) { return x.status === "new"; }).length + ")"], ["old", "Handled"]].forEach(function (k) { var c = document.createElement("button"); c.textContent = k[1]; c.style.setProperty("--c", "#7cc8ff"); c.setAttribute("aria-pressed", repShow === k[0]); c.onclick = function () { repShow = k[0]; UI.redraw(); }; $("rrK").appendChild(c); });
     if (!list.length) $("rrRows").innerHTML = '<div class="empty">' + (repShow === "new" ? "Nothing new." : "Nothing handled yet.") + "</div>";
     list.forEach(function (x) { var d = document.createElement("div"); d.className = "tm-rep";
       d.innerHTML = '<div><span class="tm-chip' + (x.category === "Safety hazard" ? " hot" : "") + '"></span><b></b></div><small class="w"></small>' + (x.photo ? '<img alt="Photo from the resident">' : "") + "<p></p>" + (x.contact ? '<small class="c"></small>' : "") +
-        (x.status === "new" && !U.ro() ? '<div class="as-act"><button class="p" data-a="1">➕ Add to Field Reports</button><button data-d="1">Dismiss</button></div>' : '<small class="s"></small>');
+        (x.status === "new" && !U.ro() ? '<div class="as-act"><button class="p" data-a="1">➕ Add to VoluntTold</button><button data-d="1">Dismiss</button></div>' : '<small class="s"></small>');
       d.querySelector(".tm-chip").textContent = x.category || "Other"; d.querySelector("b").textContent = x.place; d.querySelector(".w").textContent = new Date(x.created_at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" });
       d.querySelector("p").textContent = x.message; if (x.photo) d.querySelector("img").src = x.photo; if (x.contact) d.querySelector(".c").textContent = "Contact: " + x.contact;
-      if (d.querySelector(".s")) d.querySelector(".s").textContent = x.status === "new" ? "New" : (x.status === "accepted" ? "Added to Field Reports" : "Dismissed") + (x.reviewed_by ? " by " + x.reviewed_by : "") + (x.reviewed_at ? " · " + new Date(x.reviewed_at).toLocaleDateString() : "");
+      if (d.querySelector(".s")) d.querySelector(".s").textContent = x.status === "new" ? "New" : (x.status === "accepted" ? "Added to VoluntTold" : "Dismissed") + (x.reviewed_by ? " by " + x.reviewed_by : "") + (x.reviewed_at ? " · " + new Date(x.reviewed_at).toLocaleDateString() : "");
       var ac = d.querySelector("[data-a]"), di = d.querySelector("[data-d]"); if (ac) ac.onclick = function () { ac.disabled = true; accept(x); }; if (di) di.onclick = function () { di.disabled = true; dismiss(x); };
       $("rrRows").appendChild(d); });
   }
