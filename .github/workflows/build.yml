@@ -126,10 +126,17 @@ jobs:
         uses: actions/checkout@v4
         with:
           ref: ${{ github.ref_name }}
+      # Each attempt gets its own name, so "Re-run failed jobs" doesn't find two copies and stop.
       - name: Package the web map
         uses: actions/upload-pages-artifact@v3
         with:
           path: Orbit/app/src/main/assets
+          name: web-map-${{ github.run_attempt }}
+      # GitHub sometimes can't see a just-uploaded package for a few seconds; give it a moment.
+      - name: Give GitHub a moment
+        run: sleep 20
       - name: Publish the web map
         id: deploy
         uses: actions/deploy-pages@v4
+        with:
+          artifact_name: web-map-${{ github.run_attempt }}
