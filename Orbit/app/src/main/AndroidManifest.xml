@@ -6,6 +6,7 @@
     <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_LOCATION" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Photos -> items: read where a photo was taken (Android hides it otherwise). -->
     <uses-permission android:name="android.permission.ACCESS_MEDIA_LOCATION" />
@@ -41,6 +42,12 @@
             android:name=".ShareService"
             android:exported="false"
             android:foregroundServiceType="mediaProjection" />
+
+        <!-- Logs visits to parks and pools with the screen off (Reports > Check-in history). -->
+        <service
+            android:name=".VisitService"
+            android:exported="false"
+            android:foregroundServiceType="location" />
 
         <!-- Lets a controller on the wall tap, swipe and type on this phone. -->
         <service
