@@ -306,3 +306,8 @@ Menu ⋮ → **Offline map…** (also a tile under **Work**).
   storage and removed if the app is uninstalled. Street names from the normal map aren't included.
 - Files: `OfflineTiles.java` (saving and serving the map pieces), `offline.js` (the screen), `glyphs/` (label font,
   Open Sans, Apache 2.0). The web version shows the screen but can't save the map; that needs the phone app.
+
+## Park Pool Check on the phone
+The T-Deck's Park Check and Pool Check as a phone web app: `https://bombarules.github.io/ParkUniverse/parkpoolcheck/`
+(folder `Orbit/app/src/main/assets/parkpoolcheck/`, published by the same Pages job as the web map).
+Open it on the phone, Add to Home Screen, allow Location. Data stays on that phone (More > Save backup).
