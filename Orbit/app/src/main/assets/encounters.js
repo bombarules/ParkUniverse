@@ -1,0 +1,174 @@
+/* Park Universe: homeless encounters (admins only)
+ * These live in their own server table, pu_encounters, which only admins can read or change. They never go into
+ * the shared items sync, the phone's item store or the offline cache, and the tile and map layer appear only for admins.
+ * Photos stay in the private records file; each encounter keeps its photo number (PU26-…).
+ *
+ * Needs: window.PU, window.PUOps, window.PUSync, the map (PU.map()) and mapboxgl.
+ */
+(function () {
+  "use strict";
+  var PU = window.PU, O = window.PUOps;
+  if (!PU || !O || !O.ui) return;
+  var U = O.util, UI = O.ui, esc = U.esc, plural = U.plural, LS = U.LS;
+  var $ = function (id) { return document.getElementById(id); };
+  var MON = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
+  var rows = [], err = "", loaded = false, busy = false, showOnMap = LS.get("pu-enc-show", true), monthF = "", popup = null, editing = null;
+
+  function mp() { return PU.map ? PU.map() : null; }
+  function client() { return window.PUSync && PUSync._client ? PUSync._client() : null; }
+  function isAdmin() { return !!(window.PUSync && PUSync.signedIn && PUSync.signedIn() && PUSync.role && PUSync.role() === "admin"); }
+  function day(d) { if (!d) return ""; var p = String(d).split("-"); return MON[+p[1] - 1].slice(0, 3) + " " + (+p[2]); }
+
+  function load() {
+    var c = client();
+    if (!c || !isAdmin()) { rows = []; loaded = false; drawMap(); return Promise.resolve(rows); }
+    if (busy) return Promise.resolve(rows); busy = true;
+    return c.from("pu_encounters").select("*").order("seen_on", { ascending: false }).order("seen_at", { ascending: false }).then(function (r) {
+      busy = false;
+      if (r.error) err = /does not exist|schema cache/i.test(r.error.message) ? "The encounters table isn’t set up on the server yet." : r.error.message;
+      else { err = ""; rows = r.data || []; loaded = true; }
+      drawMap(); if (O.refreshBadges) O.refreshBadges(); return rows;
+    }, function () { busy = false; return rows; });
+  }
+
+  /* ---------- map layer: one circle per place, sized by how many encounters; hollow = place guessed from the description ---------- */
+  function spots() {
+    var by = {};
+    rows.forEach(function (r) {
+      if (r.lat == null || r.lng == null) return;
+      if (monthF && String(r.seen_on).slice(0, 7) !== monthF) return;
+      var k = r.place + "|" + (r.guessed ? 1 : 0), s = by[k] || (by[k] = { place: r.place || "Unnamed spot", guessed: !!r.guessed, lat: r.lat, lng: r.lng, list: [] });
+      s.list.push(r);
+    });
+    return Object.keys(by).map(function (k) { return by[k]; });
+  }
+  function geo() {
+    return { type: "FeatureCollection", features: spots().map(function (s, i) {
+      var ll = s.guessed ? [s.lng + 0.0011, s.lat + 0.0009] : [s.lng, s.lat];   /* guessed spots sit just beside a confirmed one at the same place */
+      return { type: "Feature", id: i, geometry: { type: "Point", coordinates: ll }, properties: { i: i, n: s.list.length, g: s.guessed ? 1 : 0 } };
+    }) };
+  }
+  var current = [];
+  function drawMap() {
+    var m = mp(); if (!m || !m.getStyle || !m.isStyleLoaded || !m.isStyleLoaded()) return;
+    var on = isAdmin() && showOnMap && rows.length > 0;
+    current = spots();
+    try {
+      if (!m.getSource("pu-enc")) {
+        if (!on) return;
+        m.addSource("pu-enc", { type: "geojson", data: geo() });
+        m.addLayer({ id: "pu-enc-c", type: "circle", source: "pu-enc", paint: {
+          "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 7, 20, 18],
+          "circle-color": "#8e4ec6", "circle-opacity": ["case", ["==", ["get", "g"], 1], 0.12, 0.85],
+          "circle-stroke-color": ["case", ["==", ["get", "g"], 1], "#8e4ec6", "#ffffff"], "circle-stroke-width": ["case", ["==", ["get", "g"], 1], 3, 2] } });
+        m.on("click", "pu-enc-c", function (e) { var f = e.features && e.features[0]; if (f) openSpot(f.properties.i, e.lngLat); });
+        m.on("mouseenter", "pu-enc-c", function () { m.getCanvas().style.cursor = "pointer"; });
+        m.on("mouseleave", "pu-enc-c", function () { m.getCanvas().style.cursor = ""; });
+      } else m.getSource("pu-enc").setData(geo());
+      m.setLayoutProperty("pu-enc-c", "visibility", on ? "visible" : "none");
+      if (!on && popup) { popup.remove(); popup = null; }
+    } catch (e) {}
+  }
+  function openSpot(i, ll) {
+    var s = current[i], m = mp(); if (!s || !m || !window.mapboxgl) return;
+    var box = document.createElement("div"); box.className = "enc-pop";
+    var h = document.createElement("b"); h.textContent = s.place; box.appendChild(h);
+    var sub = document.createElement("small"); sub.textContent = plural(s.list.length, "encounter") + (s.guessed ? " · place guessed from the photo description" : ""); box.appendChild(sub);
+    s.list.slice(0, 6).forEach(function (r) { var p = document.createElement("p"); p.textContent = day(r.seen_on) + ": " + r.descr; box.appendChild(p); });
+    if (s.list.length > 6) { var more = document.createElement("p"); more.textContent = "…and " + (s.list.length - 6) + " more"; box.appendChild(more); }
+    var b = document.createElement("button"); b.textContent = "Open the list"; b.onclick = function () { if (popup) popup.remove(); O.open("encounters"); }; box.appendChild(b);
+    if (popup) popup.remove();
+    popup = new mapboxgl.Popup({ maxWidth: "300px" }).setLngLat(ll).setDOMContent(box).addTo(m);
+  }
+
+  /* ---------- screens ---------- */
+  function screenList() {
+    UI.title("Homeless encounters");
+    if (isAdmin()) UI.action("➕ Add", function () { editing = null; UI.push(screenEdit); });
+    var b = UI.body();
+    if (!isAdmin()) { b.innerHTML = '<div class="empty">Only admins can see homeless encounters.</div>'; return; }
+    if (!loaded && !err) { b.innerHTML = '<div class="empty">Loading…</div>'; load().then(function () { UI.redraw(); }); return; }
+    var months = []; rows.forEach(function (r) { var k = String(r.seen_on).slice(0, 7); if (months.indexOf(k) < 0) months.push(k); });
+    var list = rows.filter(function (r) { return !monthF || String(r.seen_on).slice(0, 7) === monthF; });
+    var placed = list.filter(function (r) { return r.lat != null; }).length, guessed = list.filter(function (r) { return r.guessed; }).length;
+    b.innerHTML = (err ? '<div class="op-note warn"></div>' : "") +
+      '<div class="as-act"><button id="encMap" aria-pressed="' + showOnMap + '">' + (showOnMap ? "🗺 On the map" : "🗺 Show on the map") + '</button>' +
+      '<select id="encM" aria-label="Month"><option value="">All months</option>' + months.map(function (k) { return '<option value="' + k + '"' + (k === monthF ? " selected" : "") + ">" + MON[+k.slice(5) - 1] + " " + k.slice(0, 4) + "</option>"; }).join("") + "</select></div>" +
+      '<p class="src" id="encSum"></p><div id="encRows"></div>' +
+      '<p class="src">Only admins can see these. Purple circles on the map; a hollow circle means the place was guessed from the photo’s description. Photos are in your private records file, by photo number.</p>';
+    if (err) b.querySelector(".op-note").textContent = err;
+    $("encSum").textContent = plural(list.length, "encounter") + " · " + placed + " on the map" + (guessed ? " (" + guessed + " guessed)" : "") + " · " + (list.length - placed) + " with no place";
+    $("encMap").onclick = function () { showOnMap = !showOnMap; LS.set("pu-enc-show", showOnMap); drawMap(); UI.redraw(); };
+    $("encM").onchange = function () { monthF = this.value; drawMap(); UI.redraw(); };
+    var box = $("encRows"), last = "";
+    if (!list.length) box.innerHTML = '<div class="empty">No encounters' + (monthF ? " this month" : " yet") + ".</div>";
+    list.forEach(function (r) {
+      var mk = String(r.seen_on).slice(0, 7);
+      if (mk !== last) { last = mk; var hh = document.createElement("h4"); hh.className = "enc-mon"; hh.textContent = MON[+mk.slice(5) - 1] + " " + mk.slice(0, 4); box.appendChild(hh); }
+      var el = document.createElement("button"); el.className = "op-mini"; el.innerHTML = "<span></span><small></small>";
+      el.querySelector("span").textContent = r.descr || "Encounter";
+      el.querySelector("small").textContent = day(r.seen_on) + (r.seen_at ? " " + r.seen_at : "") + " · " + (r.place ? r.place + (r.guessed ? " (guessed)" : "") : "no place") + (r.photo_ref ? " · " + r.photo_ref : "");
+      el.onclick = function () { editing = r; if (r.lat != null && mp()) { try { mp().flyTo({ center: [r.lng, r.lat], zoom: 16 }); } catch (e) {} } UI.push(screenEdit); };
+      box.appendChild(el);
+    });
+  }
+  function screenEdit() {
+    var r = editing || {}, isNew = !r.id, m = mp(), pos = null;
+    UI.title(isNew ? "New encounter" : "Encounter");
+    var b = UI.body();
+    b.innerHTML = '<div class="as-2"><div class="as-f"><label for="enD">Date</label><input id="enD" type="date"></div><div class="as-f"><label for="enT">Time</label><input id="enT" type="time"></div></div>' +
+      '<div class="as-f"><label for="enX">What you saw</label><textarea id="enX" rows="3" maxlength="400"></textarea></div>' +
+      '<div class="as-f"><label for="enP">Place</label><input id="enP" maxlength="120" placeholder="Street, bridge or park"></div>' +
+      '<div class="as-f"><label for="enN">Notes</label><textarea id="enN" rows="2" maxlength="600" placeholder="Follow-up, who was called, cleanup"></textarea></div>' +
+      '<p class="src" id="enPos"></p>' +
+      '<div class="as-act"><button id="enHere">📍 Use where I am</button><button id="enCtr">⌖ Use the map center</button>' + (r.lat != null ? '<button id="enClr">Remove the pin</button>' : "") + "</div>" +
+      '<div class="as-act" style="margin-top:10px"><button class="p" id="enSave">Save</button>' + (isNew ? "" : '<button id="enDel">Delete</button>') + "</div><p class=\"src\" id=\"enMsg\"></p>";
+    var now = new Date();
+    $("enD").value = r.seen_on || U.ymd(now); $("enT").value = r.seen_at || (isNew ? String(now.getHours()).padStart(2, "0") + ":" + String(now.getMinutes()).padStart(2, "0") : "");
+    $("enX").value = r.descr || ""; $("enP").value = r.place || ""; $("enN").value = r.notes || "";
+    if (r.lat != null) pos = { lat: r.lat, lng: r.lng, guessed: !!r.guessed };
+    function showPos() { $("enPos").textContent = pos ? "Pin: " + (+pos.lat).toFixed(5) + ", " + (+pos.lng).toFixed(5) + (pos.guessed ? " (guessed)" : "") : "No pin yet: this one won’t show on the map."; }
+    showPos();
+    $("enHere").onclick = function () {
+      if (!navigator.geolocation) { $("enMsg").textContent = "This device can’t share its location."; return; }
+      $("enMsg").textContent = "Finding you…";
+      navigator.geolocation.getCurrentPosition(function (p) { pos = { lat: p.coords.latitude, lng: p.coords.longitude, guessed: false }; $("enMsg").textContent = ""; showPos(); },
+        function () { $("enMsg").textContent = "Couldn’t get your location. Use the map center instead."; }, { enableHighAccuracy: true, timeout: 15000 });
+    };
+    $("enCtr").onclick = function () { if (!m) return; var c = m.getCenter(); pos = { lat: c.lat, lng: c.lng, guessed: false }; showPos(); };
+    if ($("enClr")) $("enClr").onclick = function () { pos = null; showPos(); };
+    $("enSave").onclick = function () {
+      var c = client(); if (!c || !isAdmin()) { $("enMsg").textContent = "Sign in as an admin to save."; return; }
+      var row = { id: r.id || "enc-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), kind: "homeless", seen_on: $("enD").value || U.ymd(new Date()), seen_at: $("enT").value || null,
+        descr: $("enX").value.trim(), place: $("enP").value.trim() || null, notes: $("enN").value.trim() || null, lat: pos ? pos.lat : null, lng: pos ? pos.lng : null,
+        guessed: pos ? !!pos.guessed : false, photo_ref: r.photo_ref || null, created_by: r.created_by || (U.who && U.who()) || null, updated_at: new Date().toISOString() };
+      if (!row.descr) { $("enMsg").textContent = "Say what you saw first."; return; }
+      $("enSave").disabled = true;
+      c.from("pu_encounters").upsert(row).then(function (x) { if (x.error) throw x.error; return load(); })
+        .then(function () { if (PU.toast) PU.toast("Encounter saved.", 2000); O.open("encounters"); },
+          function (e) { $("enSave").disabled = false; $("enMsg").textContent = "Couldn’t save: " + (e.message || e); });
+    };
+    if ($("enDel")) $("enDel").onclick = function () {
+      var btn = $("enDel");
+      if (btn.dataset.sure !== "1") { btn.dataset.sure = "1"; btn.textContent = "Tap again to delete"; return; }
+      var c = client(); if (!c) return;
+      c.from("pu_encounters").delete().eq("id", r.id).then(function (x) { if (x.error) throw x.error; return load(); })
+        .then(function () { O.open("encounters"); }, function (e) { $("enMsg").textContent = "Couldn’t delete: " + (e.message || e); });
+    };
+  }
+
+  O.addTile({ id: "encounters", icon: "🏕", title: "Homeless encounters", show: isAdmin,
+    sub: function () { return loaded ? plural(rows.length, "encounter") + " · admins only" : "Admins only"; },
+    open: function (openFn) { if (!loaded) load(); openFn(screenList); } });
+
+  var css = document.createElement("style");
+  css.textContent = ".enc-pop{font:13px/1.35 system-ui,sans-serif;color:#1b1f24}.enc-pop b{display:block;font-size:14px}.enc-pop small{display:block;color:#5b6470;margin-bottom:4px}" +
+    ".enc-pop p{margin:3px 0}.enc-pop button{margin-top:6px;border:0;border-radius:8px;background:#8e4ec6;color:#fff;padding:7px 10px;font:600 13px system-ui,sans-serif}" +
+    ".enc-mon{margin:14px 0 4px;font-size:14px;color:var(--mut,#8a94a3)}";
+  document.head.appendChild(css);
+
+  if (mp() && mp().on) mp().on("style.load", function () { drawMap(); });
+  if (window.PUSync && PUSync.onStatus) PUSync.onStatus(function () { if (isAdmin()) { if (!loaded) load(); } else if (loaded || rows.length) { rows = []; loaded = false; drawMap(); } });
+  setTimeout(function () { if (isAdmin()) load(); }, 1500);
+  window.PUEncounters = { reload: load };
+})();
