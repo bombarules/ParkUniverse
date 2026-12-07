@@ -58,12 +58,17 @@
       .catch(function (e) { lastErr = /failed to fetch|network/i.test(String(e && e.message || e)) ? "can't reach the server" : String(e && e.message || e).slice(0, 80); })
       .then(function () { busy = false; emit(); if (again) { again = false; schedule(500); } });
   }
+  /* keep each upload small: records with inline photos (field reports) can be ~50 KB each */
+  function sizeChunks(a) { var o = [], cur = [], sz = 0;
+    a.forEach(function (x) { var n = 0; try { n = JSON.stringify(toRow(x)).length; } catch (e) {}
+      if (cur.length && (cur.length >= 200 || sz + n > 1500000)) { o.push(cur); cur = []; sz = 0; } cur.push(x); sz += n; });
+    if (cur.length) o.push(cur); return o; }
   function chunk(a, n) { var o = []; for (var i = 0; i < a.length; i += n) o.push(a.slice(i, i + n)); return o; }
   function push() {
     var s = A(), dirty = s.all().filter(function (x) { return x.dirty !== false; }), stamps = {};
     dirty.forEach(function (x) { stamps[x.id] = x.updated; });
     var seq = Promise.resolve();
-    chunk(dirty, 200).forEach(function (part) { seq = seq.then(function () { return sb.from("items").upsert(part.map(toRow)).then(function (r) { if (r.error) throw r.error;
+    sizeChunks(dirty).forEach(function (part) { seq = seq.then(function () { return sb.from("items").upsert(part.map(toRow)).then(function (r) { if (r.error) throw r.error;
       return Promise.all(part.map(function (x) { return s.markClean(x.id, stamps[x.id]); })); }); }); });
     seq = seq.then(function () { var del = LS.get("pu-del", []); if (!del.length) return;
       return sb.from("items").upsert(del.map(function (d) { return { id: d.id, layer: d.layer, type: d.type, deleted: true }; })).then(function (r) { if (r.error) throw r.error;
