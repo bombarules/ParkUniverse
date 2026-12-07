@@ -283,6 +283,21 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
  <h1 class="large">Reports</h1>
  <p class="sub" id="today"></p>
  <button class="cta" id="goAdd"><span>New report</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+ <button class="tile" id="goCrew" type="button" style="width:100%;margin-top:10px;min-height:76px;text-align:left"><span class="l" style="color:var(--ink);font-size:18px;font-weight:700">🙋 Crew check-in</span><span class="l" id="crewLine" style="font-weight:500">Check in at a park</span></button>
+<script>
+/* Crew check-in lives with Reports. The check-in screens themselves run on the map (they use its location and sync),
+   so this tile opens them there; the line under it shows who is checked in now, read from the same phone store. */
+(function(){
+ document.getElementById('goCrew').onclick=function(){location.href='../index.html#tool=checkin'};
+ function me(){try{var p=JSON.parse(localStorage.getItem('pu-profile')||'null');if(p&&p.name)return p.name;return JSON.parse(localStorage.getItem('pu-me')||'""')}catch(e){return ''}}
+ try{var r=indexedDB.open('pu-assets');r.onupgradeneeded=function(){r.transaction.abort()};
+  r.onsuccess=function(){var db=r.result;if(!db.objectStoreNames.contains('assets')){db.close();return}
+   var q=db.transaction('assets').objectStore('assets').getAll();
+   q.onsuccess=function(){var open=(q.result||[]).filter(function(a){return a.type==='checkin'&&a.props&&a.props.inAt&&!a.props.outAt&&!a.deleted}),w=me(),mine=open.filter(function(a){return a.props.who===w})[0];
+    var t=mine?'You\u2019re at '+(mine.park||'work')+' \u00b7 '+open.length+' checked in':open.length?open.length+(open.length===1?' person':' people')+' checked in':'Check in at a park';
+    document.getElementById('crewLine').textContent=t;db.close()}}}catch(e){}
+})();
+</script>
  <div class="tiles">
   <button class="tile hot" id="tHot"><span class="n" id="hotN">0</span><span class="l">Safety and high, not done</span></button>
   <button class="tile" id="tOpen"><span class="n" id="openN">0</span><span class="l">Open</span></button>
