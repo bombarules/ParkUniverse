@@ -151,7 +151,7 @@
       '<table style="width:100%;border-collapse:collapse" border="1" cellpadding="5"><thead><tr><th>Name</th><th>Day</th><th>Park</th><th>In</th><th>Out</th><th>Hours</th><th>Note</th></tr></thead><tbody>' + (body || '<tr><td colspan="7">No check-ins this week.</td></tr>') + tot + "</tbody></table></div>");
   }
 
-  O.addTile({ id: "checkin", icon: "🙋", title: "Crew check-in", show: function () { return false; },   /* opened from Reports, not the Work hub */ on: function () { return !!mine(); },
+  O.addTile({ id: "checkin", icon: "🙋", title: "Crew check-in", after: "reports",   /* checking in lives here; Reports shows the history */ on: function () { return !!mine(); },
     sub: function () { var n = open().length, me = mine(); return me ? "You’re at " + (me.park || "work") + " · " + n + " in" : n ? plural(n, "person", "people") + " checked in" : "Check in at a park"; },
     badge: function () { return open().length; },
     open: function (openFn) { openFn(screenHome); } });

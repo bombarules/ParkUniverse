@@ -386,18 +386,12 @@ document.getElementById('odFile').onchange=function(e){var f=e.target.files[0];i
 <section class="view" id="v-detail" hidden><div id="detail"></div></section>
 <section class="view" id="v-crew" hidden>
  <h1 class="large">Check-in history</h1>
- <p class="sub" id="ciSub">Who checked in where and when, and a check-in for every property.</p>
- <div id="ciMe"></div>
+ <p class="sub" id="ciSub">Who checked in where and when.</p>
  <h2 class="sect">Crew checked in now</h2><div id="ciNow"></div>
  <h2 class="sect">History</h2>
  <div style="display:flex;gap:8px;margin:8px 0"><select id="ciWho" aria-label="Person" style="flex:1"></select><select id="ciWhen" aria-label="Dates" style="flex:1"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="0">All time</option></select></div>
  <input id="ciHq" type="search" placeholder="Filter by property" aria-label="Filter history by property" autocomplete="off" style="width:100%;margin:0 0 6px">
  <div id="ciHist"></div>
- <h2 class="sect">Check in at a property</h2>
- <input id="ciQ" type="search" placeholder="Find a property" aria-label="Find a property" autocomplete="off" style="width:100%;margin:8px 0">
- <div class="chips" id="ciChips" style="margin-bottom:6px"><button class="chip" data-f="" aria-pressed="true">All</button><button class="chip" data-f="near" aria-pressed="false">Nearest</button><button class="chip" data-f="none" aria-pressed="false">Not visited this week</button><button class="chip" data-f="mine" aria-pressed="false">Been there</button></div>
- <div id="ciProps"></div>
- <p class="meta" style="margin-top:14px">Your location is read once, only to sort properties by distance. Weekly hours and a printable timesheet are on the map’s check-in screen: <a href="../index.html#tool=checkin">open it</a>.</p>
 </section>
 <section class="view" id="v-equity" hidden>
  <h1 class="large">Equity by property</h1>
@@ -787,25 +781,25 @@ go('home');
   return r}
  window.drawCrew=function(){var w=who(),now=Date.now(),mine=openOf(w)[0],ws=weekStart();
   /* me */
-  var me=$('ciMe');me.innerHTML='';
+  var me=$('ciMe');if(me){me.innerHTML='';
   var card=el('div');card.style.cssText='border:1px solid var(--line);border-radius:16px;padding:14px 16px;background:var(--surface);margin:10px 0';
   card.appendChild(el('div','rt',mine?'You’re checked in at '+mine.park:(w?w+', you’re not checked in':'You’re not checked in'))).style.whiteSpace='normal';
   card.appendChild(el('div','meta',mine?'Since '+tm(mine.props.inAt)+' · '+dur(now-mine.props.inAt):'Tap Check in next to a property below.'));
   if(mine){var o=el('button','btn','Check out');o.type='button';o.style.marginTop='10px';o.onclick=function(){closeRec(mine,Date.now(),w).then(load).then(function(){say('Checked out · '+dur(Date.now()-mine.props.inAt)+' at '+mine.park);drawCrew();crewLine()})};card.appendChild(o)}
   if(!w){var nm=el('button','chip','Set your name');nm.type='button';nm.style.marginTop='10px';nm.onclick=function(){var n=(window.prompt('Your name, for check-ins')||'').trim().slice(0,40);if(n){setWho(n);drawCrew()}};card.appendChild(nm)}
-  me.appendChild(card);
+  me.appendChild(card);}
   /* crew now */
   var nb=$('ciNow');nb.innerHTML='';var op=openOf();
   if(!op.length)nb.appendChild(el('div','meta','Nobody is checked in.')).style.padding='8px 2px';
   op.forEach(function(r){var late=now-r.props.inAt>14*HOUR;nb.appendChild(row(r.props.who+(r.props.who===w?' (you)':''),r.park+' · since '+stamp(r.props.inAt)+' · '+dur(now-r.props.inAt)+(late?' · forgot to check out?':''),
-   late&&r.props.who!==w?'Close at 8 h':null,function(){return closeRec(r,Math.min(Date.now(),r.props.inAt+8*HOUR),w).then(load).then(drawCrew)}))});
+   null,function(){return closeRec(r,Math.min(Date.now(),r.props.inAt+8*HOUR),w).then(load).then(drawCrew)}))});
   /* every property */
   var last={},lastMe={},wk={};CK.forEach(function(r){var k=r.park;if(!last[k]||r.props.inAt>last[k].props.inAt)last[k]=r;if(r.props.who===w&&(!lastMe[k]||r.props.inAt>lastMe[k].props.inAt))lastMe[k]=r;if(r.props.inAt>=ws)wk[k]=(wk[k]||0)+1});
-  var q=($('ciQ').value||'').toLowerCase(),list=ALL.filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0});
+  var q=(($('ciQ')||{}).value||'').toLowerCase(),list=ALL.filter(function(n){return !q||n.toLowerCase().indexOf(q)>=0});
   if(filt==='none')list=list.filter(function(n){return !wk[n]});
   if(filt==='mine')list=list.filter(function(n){return lastMe[n]}).sort(function(a,b){return lastMe[b].props.inAt-lastMe[a].props.inAt});
   if(filt==='near'){if(pos)list=list.filter(function(n){return llOf(n)}).sort(function(a,b){return km(pos,llOf(a))-km(pos,llOf(b))});}
-  var pb=$('ciProps');pb.innerHTML='';
+  var pb=$('ciProps');if(pb){pb.innerHTML='';
   if(filt==='near'&&!pos)pb.appendChild(el('div','meta','Finding where you are…')).style.padding='8px 2px';
   if(!list.length)pb.appendChild(el('div','empty',filt==='mine'?'You haven’t checked in anywhere yet.':filt==='none'?'Every property has a check-in this week.':'No property matches.'));
   list.forEach(function(n){var m=[],L=last[n],M=lastMe[n],ll=llOf(n);
@@ -814,7 +808,7 @@ go('home');
    if(L&&L.props.who!==w)m.push(L.props.who+': '+stamp(L.props.inAt));
    if(wk[n])m.push(wk[n]+' this week');
    var here=mine&&mine.park===n;
-   pb.appendChild(row(n,m.join(' · '),here?null:(mine?'Move here':'Check in'),function(){return checkIn(n)},here?'You’re here':null))});
+   pb.appendChild(row(n,m.join(' · '),here?null:(mine?'Move here':'Check in'),function(){return checkIn(n)},here?'You’re here':null))});}
   /* check-in history: everyone (or one person), by day */
   var names={};CK.forEach(function(r){names[r.props.who]=1});var sel=$('ciWho'),cur=sel.value||(w?'@me':'');
   sel.innerHTML='<option value="">Everyone</option>'+(w?'<option value="@me">Me ('+esc(w)+')</option>':'')+Object.keys(names).sort().filter(function(n){return n!==w}).map(function(n){return '<option>'+esc(n)+'</option>'}).join('');
@@ -822,7 +816,7 @@ go('home');
   var pw=sel.value==='@me'?w:sel.value,days=+$('ciWhen').value,from=days?now-days*DAY:0,hq=($('ciHq').value||'').toLowerCase();
   var hist=CK.filter(function(r){return(!pw||r.props.who===pw)&&r.props.inAt>=from&&(!hq||String(r.park).toLowerCase().indexOf(hq)>=0)}).sort(function(a,b){return b.props.inAt-a.props.inAt});
   var hb=$('ciHist');hb.innerHTML='';
-  if(!hist.length){hb.appendChild(el('div','empty',CK.length?'No check-ins match.':'No check-ins yet. Check in at a property below and it shows up here.'));return}
+  if(!hist.length){hb.appendChild(el('div','empty',CK.length?'No check-ins match.':'No check-ins yet.'));return}
   var tot=0,props={},people={};hist.forEach(function(r){tot+=(r.props.outAt||now)-r.props.inAt;props[r.park]=1;people[r.props.who]=1});
   hb.appendChild(el('div','meta',hist.length+(hist.length===1?' check-in':' check-ins')+' · '+dur(tot)+' · '+Object.keys(props).length+(Object.keys(props).length===1?' property':' properties')+(pw?'':' · '+Object.keys(people).length+(Object.keys(people).length===1?' person':' people')))).style.padding='6px 2px';
   var show=hb._n||60,lastDay='',dayTot={};hist.forEach(function(r){var d=dayLbl(r.props.inAt);dayTot[d]=(dayTot[d]||0)+((r.props.outAt||now)-r.props.inAt)});
@@ -832,10 +826,9 @@ go('home');
   if(hist.length>show){var mo=el('button','chip','Show '+Math.min(60,hist.length-show)+' more');mo.type='button';mo.style.margin='10px auto';mo.style.display='block';mo.onclick=function(){hb._n=show+60;drawCrew()};hb.appendChild(mo)}
  };
  function crewLine(){var w=who(),op=openOf(),mine=openOf(w)[0],e=document.getElementById('crewLine');if(!e)return;
-  e.textContent=mine?'You’re at '+mine.park+' · '+op.length+' checked in':op.length?op.length+(op.length===1?' person':' people')+' checked in':'Check in at any property · see where you’ve been'}
- $('ciQ').oninput=function(){drawCrew()};
+  e.textContent=op.length?op.length+(op.length===1?' person':' people')+' checked in now · see the history':'See who checked in where, and when'}
  ['ciWho','ciWhen'].forEach(function(id){$(id).onchange=function(){$('ciHist')._n=0;drawCrew()}});$('ciHq').oninput=function(){$('ciHist')._n=0;drawCrew()};
- [].forEach.call($('ciChips').children,function(c){c.onclick=function(){filt=c.getAttribute('data-f');[].forEach.call($('ciChips').children,function(x){x.setAttribute('aria-pressed',x===c?'true':'false')});
+ if($('ciChips'))[].forEach.call($('ciChips').children,function(c){c.onclick=function(){filt=c.getAttribute('data-f');[].forEach.call($('ciChips').children,function(x){x.setAttribute('aria-pressed',x===c?'true':'false')});
   if(filt==='near'&&!pos&&navigator.geolocation)navigator.geolocation.getCurrentPosition(function(p){pos=[p.coords.longitude,p.coords.latitude];drawCrew()},function(){pos=null;say('Couldn’t get your location');drawCrew()},{enableHighAccuracy:true,timeout:12000,maximumAge:120000});
   drawCrew()}});
  load().then(function(){crewLine();if(view==='crew')drawCrew()});
