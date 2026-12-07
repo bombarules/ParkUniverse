@@ -242,6 +242,13 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.20
+- **Automatic check-ins** fill Reports › Check-in history. While Park Universe is open on a signed-in phone it records a
+  visit when you arrive at a park or pool (2+ readings within 150 m over 2 minutes) and ends it when you leave (no
+  reading within 250 m for 3 minutes, or arriving somewhere else). A visit left open when the app closed ends at the
+  last time you were seen there. Only arrival and leaving times are kept, never a trail; nothing runs in the background.
+  Each person can turn it off with **Log my visits automatically** in Check-in history.
+
 ## v2.10.19
 - **Check-in history is back** in Reports (history only, no icon): who is checked in now and the history by person,
   dates and property. There is still no check-in tile, so it fills only once check-ins are recorded again.
