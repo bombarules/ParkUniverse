@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.15
+- Reports › **Check-in history** (renamed from Crew check-in): a **History** section near the top lists check-ins by day
+  with in/out times, hours and a total per day. Pick **Me**, **Everyone** or one person, the last 7 days, 30 days or all
+  time, and filter by property. Still open ones are marked **Now**. The property list with Check in buttons follows.
+
 ## v2.10.14
 - **Check-in is its own screen inside Reports** (tap 🙋 Crew check-in on the Reports home screen):
   - Every property in the report list (7 pools, 72 parks) with a **Check in** button (or **Move here** if you're checked
