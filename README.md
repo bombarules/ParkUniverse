@@ -242,6 +242,13 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.10.7
+- **Homeless encounters (admins only):** a Work hub tile and a purple map layer, one circle per place sized by how many
+  encounters were logged there (a hollow circle means the place was guessed from a photo description). Tap a circle for
+  the dates, or open the list to filter by month, add one at your location or the map center, edit or delete.
+  They live in their own server table (`pu_encounters`) that only admins can read or change, so they never reach
+  editors, viewers, the shared sync or the offline cache. Starts with the 51 encounters from the 2026 photos.
+
 ## v2.10.6
 - Sync sends big batches in pieces of about 1.5 MB, so restoring a large Field Reports backup (hundreds of reports with
   photos) uploads reliably.
