@@ -389,6 +389,7 @@ document.getElementById('odFile').onchange=function(e){var f=e.target.files[0];i
  <p class="sub" id="ciSub">Who checked in where and when. Visits are logged automatically when someone arrives at a park or pool.</p>
  <label style="display:flex;align-items:center;gap:10px;margin:10px 0 4px;font-size:15px"><input type="checkbox" id="ciAuto" style="appearance:auto;-webkit-appearance:checkbox;width:22px;height:22px;min-height:0;padding:0;margin:0;flex:none;border:0;accent-color:var(--accent)"> Log my visits automatically</label>
  <p class="meta" style="margin:0 0 6px">In the Park Universe phone app it keeps working with the screen off, and a notification shows while it’s on. On the website it only works while the map is open. It keeps the time you arrived and left, never where you went in between.</p>
+ <p class="meta" id="ciLog" style="margin:4px 0 8px;font-weight:600"></p>
  <h2 class="sect">Crew checked in now</h2><div id="ciNow"></div>
  <h2 class="sect">History</h2>
  <div style="display:flex;gap:8px;margin:8px 0"><select id="ciWho" aria-label="Person" style="flex:1"></select><select id="ciWhen" aria-label="Dates" style="flex:1"><option value="7">Last 7 days</option><option value="30">Last 30 days</option><option value="0">All time</option></select></div>
@@ -818,7 +819,7 @@ go('home');
   var pw=sel.value==='@me'?w:sel.value,days=+$('ciWhen').value,from=days?now-days*DAY:0,hq=($('ciHq').value||'').toLowerCase();
   var hist=CK.filter(function(r){return(!pw||r.props.who===pw)&&r.props.inAt>=from&&(!hq||String(r.park).toLowerCase().indexOf(hq)>=0)}).sort(function(a,b){return b.props.inAt-a.props.inAt});
   var hb=$('ciHist');hb.innerHTML='';
-  if(!hist.length){hb.appendChild(el('div','empty',CK.length?'No check-ins match.':'No visits logged yet. They appear here once someone arrives at a park or pool with Park Universe open.'));return}
+  if(!hist.length){hb.appendChild(el('div','empty',CK.length?'No check-ins match.':'No visits logged yet. A visit shows up after you’ve spent about 2 minutes at a park or pool.'));return}
   var tot=0,props={},people={};hist.forEach(function(r){tot+=(r.props.outAt||now)-r.props.inAt;props[r.park]=1;people[r.props.who]=1});
   hb.appendChild(el('div','meta',hist.length+(hist.length===1?' check-in':' check-ins')+' · '+dur(tot)+' · '+Object.keys(props).length+(Object.keys(props).length===1?' property':' properties')+(pw?'':' · '+Object.keys(people).length+(Object.keys(people).length===1?' person':' people')))).style.padding='6px 2px';
   var show=hb._n||60,lastDay='',dayTot={};hist.forEach(function(r){var d=dayLbl(r.props.inAt);dayTot[d]=(dayTot[d]||0)+((r.props.outAt||now)-r.props.inAt)});
@@ -830,11 +831,21 @@ go('home');
  function crewLine(){var w=who(),op=openOf(),mine=openOf(w)[0],e=document.getElementById('crewLine');if(!e)return;
   e.textContent=op.length?op.length+(op.length===1?' person':' people')+' checked in now · see the history':'See who checked in where, and when'}
  ['ciWho','ciWhen'].forEach(function(id){$(id).onchange=function(){$('ciHist')._n=0;drawCrew()}});
- (function(){var c=$('ciAuto');try{c.checked=JSON.parse(localStorage.getItem('pu-autovisit')||'true')!==false}catch(e){c.checked=true}c.onchange=function(){try{localStorage.setItem('pu-autovisit',JSON.stringify(c.checked))}catch(e){}if(!c.checked&&window.BombaNative&&BombaNative.visitStop)try{BombaNative.visitStop()}catch(e){}say(c.checked?'Your visits will be logged automatically':'Automatic visit log is off for you')}})();$('ciHq').oninput=function(){$('ciHist')._n=0;drawCrew()};
+ (function(){var c=$('ciAuto');try{c.checked=JSON.parse(localStorage.getItem('pu-autovisit')||'true')!==false}catch(e){c.checked=true}c.onchange=function(){try{localStorage.setItem('pu-autovisit',JSON.stringify(c.checked))}catch(e){}if(!c.checked&&window.BombaNative&&BombaNative.visitStop)try{BombaNative.visitStop()}catch(e){}say(c.checked?'Your visits will be logged automatically':'Automatic visit log is off for you');logStatus()}})();$('ciHq').oninput=function(){$('ciHist')._n=0;drawCrew()};
  if($('ciChips'))[].forEach.call($('ciChips').children,function(c){c.onclick=function(){filt=c.getAttribute('data-f');[].forEach.call($('ciChips').children,function(x){x.setAttribute('aria-pressed',x===c?'true':'false')});
   if(filt==='near'&&!pos&&navigator.geolocation)navigator.geolocation.getCurrentPosition(function(p){pos=[p.coords.longitude,p.coords.latitude];drawCrew()},function(){pos=null;say('Couldn’t get your location');drawCrew()},{enableHighAccuracy:true,timeout:12000,maximumAge:120000});
   drawCrew()}});
- load().then(function(){crewLine();if(view==='crew')drawCrew()});
+ /* visits the phone logged with the screen off wait in the app until the map opens; take them here too */
+ function takeNative(){var N=window.BombaNative;if(!N||!N.visitTake)return Promise.resolve();var rows=[];try{rows=JSON.parse(N.visitTake()||'[]')}catch(e){}
+  var q=Promise.resolve();rows.forEach(function(r){q=q.then(function(){var have=CK.filter(function(c){return c.id===r.id})[0],props=r.props||{};if(have&&have.props.outAt&&!props.outAt)return;
+   var rec=have||{id:r.id,type:'checkin',created:Date.parse(r.created_at)||props.inAt||Date.now(),photoCount:0,notes:'',cond:''};rec.park=r.park;rec.lng=r.lng;rec.lat=r.lat;rec.label=r.label;rec.props=props;return save(rec).catch(function(){})})});
+  return q}
+ function logStatus(){var e=$('ciLog'),N=window.BombaNative,on=$('ciAuto').checked;if(!e)return;
+  if(!on){e.textContent='Visit log is off for you.';return}
+  if(!N||!N.visitState){e.textContent=N?'This app version only logs while the map is open. Tap Check for update in the map menu.':'On this website, visits are logged only while the map is open.';return}
+  var st={};try{st=JSON.parse(N.visitState()||'{}')}catch(x){}
+  e.textContent=st.on?(st.cur&&st.cur.park?'Visit log is running · you’re at '+st.cur.park:'Visit log is running. Look for the “Park Universe is logging visits” notification.'):'Visit log isn’t running yet. Open the map once (signed in) to start it.'}
+ load().then(takeNative).then(load).then(function(){crewLine();logStatus();if(view==='crew')drawCrew()});
  if(/[#&]crew\b/.test(location.hash))setTimeout(function(){go('crew')},300);
 })();
 </script>
