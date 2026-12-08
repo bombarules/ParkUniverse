@@ -242,6 +242,12 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.11.1
+- **Sync fix:** downloading changes from the team could skip rows when a big upload gave hundreds of rows the same
+  time stamp (a computer showed 56 open reports while the server had 3). Paging now goes by time stamp and id, and every
+  phone and browser reads everything once more after this update to pick up anything it missed. Unsent local changes
+  are kept.
+
 ## v2.11.0
 - **Visits are logged with the screen off (Android app).** A location foreground service (`VisitService`, with a
   "Park Universe is logging visits" notification showing where you are) runs the same arrive/leave rules as before.
