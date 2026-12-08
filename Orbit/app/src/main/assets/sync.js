@@ -85,15 +85,21 @@
   function since(key) { var t = LS.get(key, null); return t ? new Date(Date.parse(t) - 10000).toISOString() : "1970-01-01T00:00:00Z"; }
   function pullTable(table, key, apply) {
     var mark = LS.get(key, null), from = since(key);
-    function page(after) {
-      return sb.from(table).select("*").gt("updated_at", after).order("updated_at", { ascending: true }).limit(500).then(function (r) {
+    /* Pages go by (updated_at, id), not updated_at alone: one bulk upload gives hundreds of rows the same updated_at,
+       and paging past a timestamp used to skip the rest of the rows that shared it. */
+    function page(afterT, afterId) {
+      var q = sb.from(table).select("*").order("updated_at", { ascending: true }).order("id", { ascending: true }).limit(500);
+      q = afterId ? q.or('updated_at.gt."' + afterT + '",and(updated_at.eq."' + afterT + '",id.gt."' + afterId + '")') : q.gt("updated_at", afterT);
+      return q.then(function (r) {
         if (r.error) throw r.error; var rows = r.data || [], seq = Promise.resolve();
         rows.forEach(function (row) { seq = seq.then(function () { return apply(row); }); if (!mark || row.updated_at > mark) mark = row.updated_at; });
-        return seq.then(function () { if (mark) LS.set(key, mark); if (rows.length === 500) return page(rows[rows.length - 1].updated_at); });
+        return seq.then(function () { if (mark) LS.set(key, mark); if (rows.length === 500) { var last = rows[rows.length - 1]; return page(last.updated_at, last.id); } });
       });
     }
-    return page(from);
+    return page(from, null);
   }
+  /* Phones and browsers that pulled before the paging fix may have skipped rows: read everything once more. */
+  if (LS.get("pu-wm-pullv", 0) < 2) { try { localStorage.removeItem("pu-wm-items"); localStorage.removeItem("pu-wm-photos"); } catch (e) {} LS.set("pu-wm-pullv", 2); }
   function pull() {
     var s = A(), touched = false;
     return pullTable("items", "pu-wm-items", function (row) {
