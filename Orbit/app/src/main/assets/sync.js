@@ -132,7 +132,7 @@
       if (r.error && cached && cached.id === session.user.id) profile = cached;            /* offline: use the last known role */
       else if (r.error) profile = { id: session.user.id, email: session.user.email, role: "editor", name: "", guess: true };   /* offline, first time on v2.8: the server still checks every change */
       else { profile = r.data || { id: session.user.id, email: session.user.email, role: "pending", name: "" }; LS.set("pu-profile", profile); }
-      if (window.PUAssets && PUAssets.setReadOnly) PUAssets.setReadOnly(profile.role === "viewer" || profile.role === "pending");
+      if (window.PUAssets && PUAssets.setReadOnly) PUAssets.setReadOnly(profile.role === "viewer" || profile.role === "pending" || profile.role === "contractor");
     });
   }
   function afterAuth() { return loadProfile().then(function () { emit(); if (canRead()) { goLive(); return syncNow(); } }); }
@@ -183,7 +183,7 @@
   /* ---------------- UI ---------------- */
   var st = document.createElement("style");
   st.textContent = ".sy-badge{display:inline-flex;align-items:center;gap:6px;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:rgba(255,255,255,.08);text-transform:capitalize}" +
-    ".sy-badge.admin{background:#7c3aed;color:#fff}.sy-badge.editor{background:#0e7490;color:#fff}.sy-badge.viewer{background:#475569;color:#fff}.sy-badge.pending{background:#a16207;color:#fff}" +
+    ".sy-badge.admin{background:#7c3aed;color:#fff}.sy-badge.editor{background:#0e7490;color:#fff}.sy-badge.viewer{background:#475569;color:#fff}.sy-badge.contractor{background:#b45309;color:#fff}.sy-badge.pending{background:#a16207;color:#fff}" +
     ".sy-status{margin:8px 0 2px;font-size:13.5px;color:var(--mut)}.sy-user{display:grid;grid-template-columns:1fr auto;gap:4px 8px;align-items:center;padding:10px 2px;border-bottom:1px solid var(--line)}" +
     ".sy-user b{font-size:14.5px}.sy-user small{color:var(--mut);display:block}.sy-user select{padding:7px 8px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink)}" +
     ".sy-user .ub{grid-column:1/-1;display:flex;gap:6px}.sy-user .ub button{flex:1;padding:7px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:12.5px;font-weight:700}" +
@@ -268,7 +268,7 @@
       box.innerHTML = "";
       shareRoster(r.data || []);
       (r.data || []).forEach(function (u) { var d = document.createElement("div"); d.className = "sy-user"; var meRow = session && u.id === session.user.id;
-        d.innerHTML = '<div><b></b><small></small></div><select aria-label="Role"><option value="admin">Admin</option><option value="editor">Editor</option><option value="viewer">Viewer</option><option value="pending">Pending</option></select>' +
+        d.innerHTML = '<div><b></b><small></small></div><select aria-label="Role"><option value="admin">Admin</option><option value="editor">Editor</option><option value="viewer">Viewer</option><option value="contractor">Contractor</option><option value="pending">Pending</option></select>' +
           (meRow ? "" : '<div class="ub"><button class="pw">Reset password</button><button class="rm">Remove</button></div>');
         d.querySelector("b").textContent = (u.reset_requested_at ? "\ud83d\udd11 " : "") + (u.name || u.email); d.querySelector("small").textContent = u.email + (meRow ? " (you)" : "") + (u.reset_requested_at ? " \u00b7 asked for a new password" : "");
         if (u.reset_requested_at && !meRow) d.style.background = "rgba(234,179,8,.10)";
