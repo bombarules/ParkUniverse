@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.12.0
+- Pool Reports for the boss: a pool's 📝 Reports shows each contractor visit sent from the Pool Check T-Decks (who, clock in
+  and out, time on site, GPS) with the readings, checklist steps and log entries made during it, and Print / PDF.
+  Work → Pool reports shows who is on site now at every pool. See "Pool reports from the contractors' T-Decks".
+
 ## v2.11.2
 - Check-in history shows whether your visit log is running (and where you are), or why not (old app version, website,
   switched off, not started yet). It also picks up visits the phone logged with the screen off right away, without
@@ -358,6 +363,24 @@ Work → **Add to the map**:
 
 ## v2.10.2
 - The ⋮ menu scrolls when it is taller than the screen, so Check for update and the version line are always reachable.
+
+## Pool reports from the contractors' T-Decks (Pool Check)
+Park Universe is the boss view. Contractors carry a T-Deck Plus running **Pool Check** (private repo `PoolCheck`).
+It clocks them in and out at each pool by GPS, and **Send** on the T-Deck uploads (editor account) into the `items` table:
+- every clock in / out as a **check-in** (`checkin`, props `who, inAt, outAt, minutes, inBy, outBy, source: "pool-check"`, GPS in lat/lng).
+  A T-Deck that sends while clocked in shows as **on site now**; its next Send closes the visit;
+- readings, shift log / parts / incidents, opening checks, filter and flow, water balance, bather counts, visits and each pool's status
+  (`poolread, poollog, poolcheck, poolvisit, poolfilter, poolwater, poolcount, poolstatus`);
+- Winterizing / Opening checklist ticks (same records as Work → Pool checklists).
+
+Where the boss sees them:
+- A pool's card → **📝 Reports** ("· on site" when a contractor is there): each visit is a report (who, clock in and out,
+  time on site, GPS, by GPS or by tap) with what was done during it: readings, checklist steps, log and parts, filter,
+  water balance, bather counts. Tap a visit for the full report and **Print / PDF**. The pool's Field reports are one row inside.
+  Tabs list every reading, log entry and so on, newest first.
+- **Work → Pool reports**: who is on site now and every pool with its last visit, status and latest chlorine and pH.
+- **Reports → Check-in history** lists the T-Deck visits with the phones' check-ins.
+- Code: `Orbit/app/src/main/assets/pooldata.js` (types are in `assets.js`, the card button in `ops.js`).
 
 ## T-Deck Plus: ParkCheck (v2.3)
 `ParkCheck-T-Deck/` is the firmware for the LilyGO T-Deck Plus that goes with Park Universe: GPS check-in and
