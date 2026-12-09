@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.14.2
+- Pool reports: a contractor visit says "GPS with WAAS" when the T-Deck clocked in with WAAS satellite corrections (Pool Check v4.5).
+
 ## v2.14.1
 - **Page icons.** Each web page now has its own icon, so Chrome shortcuts and tabs no longer all show the site's
   default icon: Park Universe, Reports and the resident report form use the app's planet icon, the Central Park MCA
@@ -392,7 +395,9 @@ Work → **Add to the map**:
 
 ## Pool reports from the contractors' T-Decks (Pool Check)
 Park Universe is the boss view. Contractors carry a T-Deck Plus running **Pool Check** (private repo `PoolCheck`).
-It clocks them in and out at each pool by GPS, and **Send** on the T-Deck uploads (editor account) into the `items` table:
+It clocks them in and out at each pool by GPS (with WAAS corrections), and **Send** on the T-Deck uploads into the `items` table.
+Pool Check needs an **editor** login: a Contractor login can only write irrigation `td…` marks (Irrigation Check) and Pool Check refuses it.
+It never overwrites a row: new records use ignore-duplicates, and a visit sent while on site is closed by a patch that only matches while `props.outAt` is still null:
 - every clock in / out as a **check-in** (`checkin`, props `who, inAt, outAt, minutes, inBy, outBy, source: "pool-check"`, GPS in lat/lng).
   A T-Deck that sends while clocked in shows as **on site now**; its next Send closes the visit;
 - readings, shift log / parts / incidents, opening checks, filter and flow, water balance, bather counts, visits and each pool's status
@@ -401,7 +406,7 @@ It clocks them in and out at each pool by GPS, and **Send** on the T-Deck upload
 
 Where the boss sees them:
 - A pool's card → **📝 Reports** ("· on site" when a contractor is there): each visit is a report (who, clock in and out,
-  time on site, GPS, by GPS or by tap) with what was done during it: readings, checklist steps, log and parts, filter,
+  time on site, GPS and whether WAAS was in use, by GPS or by tap) with what was done during it: readings, checklist steps, log and parts, filter,
   water balance, bather counts. Tap a visit for the full report and **Print / PDF**. The pool's Field reports are one row inside.
   Tabs list every reading, log entry and so on, newest first.
 - **Work → Pool reports**: who is on site now and every pool with its last visit, status and latest chlorine and pH.
