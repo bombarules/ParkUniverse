@@ -99,6 +99,21 @@
 #puPrint{position:static!important;overflow:visible!important;background:#fff!important}#puPrint .noprint{display:none!important}\
 #puPrint .paper{box-shadow:none;margin:0;max-width:none;padding:0}#puPrint .tagpage{box-shadow:none;margin:0;zoom:1!important}#puPrint .tag{outline:0}\
 #puPrint tr,#puPrint .fact,#puPrint .pair{break-inside:avoid}}';
+  /* Sunrise safety theme for the Work screen (v2.14.0): warm charcoal with safety orange, matching Reports */
+  css += '#opSheet{--glass:rgba(29,26,23,.97);--glass2:#29241f;--line:#3d362e;--ink:#f4ece2;--mut:#b8aa98;--acc:#ffb86b;--acc2:#ffb86b;color:var(--ink);background:var(--glass)}' +
+    '#opSheet .hd2 h3{font-weight:800}#opSheet .x{background:#29241f}#opSheet .flyl{background:#ffb86b;color:#3a2208}' +
+    '#opSheet .search{background:#29241f}#opSheet .chips button{background:#29241f}#opSheet .chips button[aria-pressed=true]{background:#ffb86b;color:#3a2208}' +
+    '#opSheet .op-tile{background:#29241f;border-color:#3d362e}' +
+    '#opSheet .op-tile em{background:#ffb86b;color:#3a2208}#opSheet .op-tile em.hot{background:#ef4444;color:#fff}' +
+    '#opSheet .op-tile.on{border-color:#ffb86b;background:#3d2a14}' +
+    '#hub_due,#hub_reports{background:#3d2a14!important;border-color:transparent!important}#hub_irrigation{background:#232d38!important;border-color:transparent!important}' +
+    '#hub_pools,#hub_pooldata{background:#1f3329!important;border-color:transparent!important}#hub_encounters,#hub_reports2{background:#46241e!important;border-color:transparent!important}' +
+    '#opSheet .op-row .go,#opSheet .op-note,#opSheet .op-box{background:#29241f}#opSheet .op-row .when{background:#3d362e}' +
+    '#opSheet .op-row .when.soon{background:#ffb86b;color:#3a2208}#opSheet .op-row .when.ok{background:#1f3329;color:#9ddbb5}' +
+    '#opSheet .op-tick{background:#29241f}#opSheet .op-tick[aria-pressed=true]{background:#9ddbb5;color:#13261b}' +
+    '#opSheet .op-bar{background:#3d362e}#opSheet .op-bar i{background:#ffb86b}' +
+    '#opSheet .op-note.warn{border-color:#8a5a1c;background:#3d2a14}' +
+    '.dock .bdg{background:#ffb86b;color:#3a2208}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   var shell = document.createElement("div");
   shell.innerHTML = '<div class="as-sheet glass" id="opSheet" hidden role="dialog" aria-label="Work"><div class="hd2"><button class="x" style="position:static" id="opBack" aria-label="Back" hidden>&larr;</button><h3 id="opT">Work</h3><button class="flyl" id="opAct" hidden></button><button class="x" style="position:static" id="opX" aria-label="Close">&#10005;</button></div><div class="as-body" id="opBody"></div></div>';
@@ -240,7 +255,7 @@
       '<div class="as-sec">Photos</div><div class="as-act"><button class="p" id="tkCam">\ud83d\udcf7 ' + (isOpen(t) ? "Before photo" : "After photo") + '</button><button id="tkGal">\ud83d\uddbc From gallery</button></div><div class="as-ph" id="tkPh"></div>' +
       '<p class="src" id="tkHist"></p><div class="as-act"><button class="d" id="tkDel">Delete task</button></div>';
     if (a) { b.querySelector("#tkAsset b").textContent = nameOf(a); b.querySelector("#tkAsset small").textContent = a.park + " \u00b7 " + (a.cond || A.condList(a)[0]); $("tkAsset").onclick = function () { openThing(a.id); }; }
-    ["Open", "In progress", "Done"].forEach(function (s, i) { var x = document.createElement("button"); x.textContent = s; x.style.setProperty("--c", ["#eab308", "#38bdf8", "#22c55e"][i]); x.setAttribute("aria-pressed", (t.cond || "Open") === s);
+    ["Open", "In progress", "Done"].forEach(function (s, i) { var x = document.createElement("button"); x.textContent = s; x.style.setProperty("--c", ["#ffcf96", "#a8c8ea", "#9ddbb5"][i]); x.setAttribute("aria-pressed", (t.cond || "Open") === s);
       x.onclick = function () { setStatus(t, s); }; $("tkSt").appendChild(x); });
     $("tkTitle").value = t.label || ""; $("tkNotes").value = t.notes || ""; wirePri(t);
     $("tkTitle").onchange = function () { t.label = this.value.trim() || "Task"; A.save(t); title(t.label); };
