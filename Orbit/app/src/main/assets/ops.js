@@ -705,6 +705,16 @@
       tests: T.filter(function (a) { return a.type === "backflow" && inYmd((a.props || {}).lasttest, lo, hi); }), planted: T.filter(function (a) { return a.type === "tree" && inYmd((a.props || {}).planted, lo, hi); }),
       removed: T.filter(function (a) { return a.type === "stump" && inYmd((a.props || {}).removed, lo, hi); }), bad: T.filter(function (a) { return A.isBad(a) && A.layerOf(a) !== "snow"; }),
       photographed: T.filter(function (a) { return a.lastPhoto && within(a.lastPhoto); }).length, fr: frIndex() }; }
+  /* Month dropdown: the last 12 months, or back to the oldest record (at most 5 years), newest first. */
+  function monthPicker(cur) { var now = new Date(), first = new Date(now.getFullYear(), now.getMonth() - 11, 1).getTime();
+    tasks().forEach(function (t) { if (t.created && t.created < first) first = t.created; });
+    runs("storm").forEach(function (r) { if (r.props.started && r.props.started < first) first = r.props.started; });
+    var f = new Date(first), y = Math.max(f.getFullYear(), now.getFullYear() - 5), m = f.getFullYear() < y ? 0 : f.getMonth(), opts = [], key = function (yy, mm) { return yy + "-" + String(mm + 1).padStart(2, "0"); };
+    if (cur < new Date(y, m, 1)) { y = cur.getFullYear(); m = cur.getMonth(); }
+    for (var d = new Date(now.getFullYear(), now.getMonth(), 1); d >= new Date(y, m, 1); d = new Date(d.getFullYear(), d.getMonth() - 1, 1))
+      opts.push('<option value="' + key(d.getFullYear(), d.getMonth()) + '">' + esc(d.toLocaleDateString(undefined, { month: "long", year: "numeric" })) + "</option>");
+    if (cur > now) opts.unshift('<option value="' + key(cur.getFullYear(), cur.getMonth()) + '">' + esc(cur.toLocaleDateString(undefined, { month: "long", year: "numeric" })) + "</option>");
+    return '<select id="ppMonth" aria-label="Month">' + opts.join("").replace('value="' + key(cur.getFullYear(), cur.getMonth()) + '"', 'value="' + key(cur.getFullYear(), cur.getMonth()) + '" selected') + "</select>"; }
   function monthlySummary(d) { repMonth = d || repMonth || new Date(); var D = summaryData(repMonth), mName = repMonth.toLocaleDateString(undefined, { month: "long", year: "numeric" });
     var fact = function (n, l) { return '<div class="fact"><b>' + n + "</b><span>" + esc(l) + "</span></div>"; }, td = function (v) { return "<td>" + esc(v == null ? "" : v) + "</td>"; };
     var item = function (t) { var a = (t.props || {}).asset ? A.byId(t.props.asset) : null; return a ? nameOf(a) : ""; };
@@ -725,10 +735,11 @@
       "<h2>Due next month, and overdue now</h2>" + (D.due.length ? "<table><tr><th>Due</th><th>What</th><th>Item</th><th>Park</th></tr>" + D.due.map(function (x) { return "<tr>" + td(niceDay(x.when) + (x.days < 0 ? " (overdue)" : "")) + td(x.what) + td(x.sub) + td(x.park) + "</tr>"; }).join("") + "</table>" : '<p class="none">Nothing is due.</p>') +
       "<h2>Inventory</h2><table><tr><th>Layer</th><th>Mapped at month end</th><th>Added this month</th></tr>" + Object.keys(D.byLayer).map(function (k) { var l = D.byLayer[k]; return "<tr>" + td(l.name) + td(l.n) + td(l.added) + "</tr>"; }).join("") + "</table>" +
       '<p class="sub" style="margin-top:10px">' + D.bad.length + " " + (D.bad.length === 1 ? "item is" : "items are") + " marked as needing repair or out of service today." + (frTot.n ? " Field Reports: " + frTot.open + " open of " + frTot.n + (frTot.hot ? ", " + frTot.hot + " high priority or safety" : "") + "." : "") + "</p></div>";
-    printView("Summary \u00b7 " + mName, h, { file: "Park Universe summary " + ymd(repMonth).slice(0, 7), bar: '<button id="ppPrev" aria-label="Previous month">\u2039</button><button id="ppNext" aria-label="Next month">\u203a</button>',
+    printView("Summary \u00b7 " + mName, h, { file: "Park Universe summary " + ymd(repMonth).slice(0, 7), bar: '<button id="ppPrev" aria-label="Previous month">\u2039</button>' + monthPicker(repMonth) + '<button id="ppNext" aria-label="Next month">\u203a</button>',
       after: function (v) {
         v.querySelector("#ppPrev").onclick = function () { monthlySummary(new Date(repMonth.getFullYear(), repMonth.getMonth() - 1, 1)); };
         v.querySelector("#ppNext").onclick = function () { monthlySummary(new Date(repMonth.getFullYear(), repMonth.getMonth() + 1, 1)); };
+        v.querySelector("#ppMonth").onchange = function () { var p = this.value.split("-"); monthlySummary(new Date(+p[0], +p[1] - 1, 1)); };
         /* first "before" and first "after" photo of each closed repair */
         [].forEach.call(v.querySelectorAll("tr[data-task]"), function (tr) { var t = A.byId(tr.getAttribute("data-task")); if (!t || !t.photoCount) return; var after = {}; ((t.props || {}).after || []).forEach(function (x) { after[x] = 1; });
           A.photosOf(t.id).then(function (ph) { ph = ph.slice().reverse(); var b = ph.filter(function (x) { return !after[x.id]; })[0], a2 = ph.filter(function (x) { return after[x.id]; }).pop();
