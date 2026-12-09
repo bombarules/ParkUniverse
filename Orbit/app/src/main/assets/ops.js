@@ -533,13 +533,17 @@
     var ids = POOL_ID[p.n];
     if (ids) { add("\ud83c\udfed Plant 3D", "pool", function () { location.href = "apps/pool-plant/index.html#/" + ids[0]; });
       add("\ud83e\uddea PoolCommand", "pool", function () { location.href = "apps/pool-command.html#pool=" + ids[1]; });
-      add("\ud83d\udcd8 Aquatics Tech", "pool", function () { location.href = "apps/aquatics-tech.html#/" + ids[0]; }); if (window.PUPoolData) add("\ud83d\udcca Pool data", "pool", function () { PUPoolData.open(p.n); }); }
+      add("\ud83d\udcd8 Aquatics Tech", "pool", function () { location.href = "apps/aquatics-tech.html#/" + ids[0]; }); }
     else if (p.pool) add("\ud83e\uddea PoolCommand", "pool", function () { location.href = "apps/pool-command.html"; });
     var storm = activeStorm(); if (storm) { var g = progress(storm, p.n); add("\u2744 " + (g.done === g.all && g.all ? "Cleared \u2713" : "Storm " + g.done + "/" + g.all), "storm", function () { start(screenRun(storm.id)); push(screenRunPark(storm.id, p.n)); }); }
     var due = dueList().filter(function (x) { return x.park === p.n && x.days <= 30; }), late = due.filter(function (x) { return x.days < 0; }).length;
     if (due.length) add("\u23f0 Due " + due.length, late ? "hot" : "", function () { start(screenDue(p.n)); });
     var ot = openTasks().filter(function (t) { return t.park === p.n; }).length; add("\ud83d\udd27 Tasks" + (ot ? " " + ot : ""), "", function () { taskFilter = "open"; start(screenTasks({ park: p.n })); });
-    var fr = frAt(p.n); add("\ud83d\udcdd Reports" + (fr.n ? " " + (fr.open ? fr.open + " open" : fr.n) : ""), fr.hot ? "hot" : "", function () { if (fr.n) frOpen(p.n); else frNew(p.n); });
+    var fr = frAt(p.n);
+    /* a pool's Reports: contractor visits from the Pool Check T-Decks (pooldata.js), with the pool's field reports inside */
+    if (window.PUPoolData && PUPoolData.isPool(p.n)) { var here = PUPoolData.onSite(p.n).length;
+      add("\ud83d\udcdd Reports" + (here ? " \u00b7 on site" : fr.open ? " " + fr.open + " open" : ""), fr.hot ? "hot" : here ? "pool" : "", function () { PUPoolData.open(p.n); }); }
+    else add("\ud83d\udcdd Reports" + (fr.n ? " " + (fr.open ? fr.open + " open" : fr.n) : ""), fr.hot ? "hot" : "", function () { if (fr.n) frOpen(p.n); else frNew(p.n); });
     var tabs = el.querySelector("#cTabs"); if (tabs && tabs.parentNode) tabs.parentNode.insertBefore(row, tabs.nextSibling); else el.appendChild(row);
   }
   /* extra section on an item's card: repairs, tag, reports */
@@ -818,7 +822,7 @@
   window.PUOps = { open: function (w) { go(w || "hub"); }, addTile: addTile, refreshBadges: function () { refreshBadges(); },
     ui: { start: start, push: push, title: title, action: action, redraw: redraw, close: close, hide: hide, isOpen: sheetOpen, body: function () { return $("opBody"); }, openThing: openThing },
     util: { ymd: ymd, parseYmd: parseYmd, addDays: addDays, addYears: addYears, daysUntil: daysUntil, niceDay: niceDay, niceTime: niceTime, niceStamp: niceStamp, slug: slug, plural: plural, nameOf: nameOf, who: who, needWho: needWho, ro: ro, things: things, recs: recs, esc: esc, LS: LS, printView: printView, lib: lib, qrURL: function (t) { return qrURL(t); }, nearSort: nearSort }, decorateCard: decorateCard, dueList: dueList, dueCounts: dueCounts, tasks: tasks, newTask: newTask, activeStorm: activeStorm, steps: steps, coverage: coverage, checklist: checklist,
-    printTags: printTags, scan: scan, settings: settings, usageTot: usageTot, POOL_STEPS: POOL_STEPS, activeStormId: function () { var r = activeStorm(); return r ? r.id : ""; }, startStorm: function (name) { return startStorm(name); }, tagId: tagId, tagText: tagText, decodeImage: decodeImage, monthlySummary: monthlySummary, summaryData: summaryData, checkUpdate: checkUpdate, newer: newer, refresh: refreshAll, close: close };
+    frAt: frAt, frName: frName, printTags: printTags, scan: scan, settings: settings, usageTot: usageTot, POOL_STEPS: POOL_STEPS, activeStormId: function () { var r = activeStorm(); return r ? r.id : ""; }, startStorm: function (name) { return startStorm(name); }, tagId: tagId, tagText: tagText, decodeImage: decodeImage, monthlySummary: monthlySummary, summaryData: summaryData, checkUpdate: checkUpdate, newer: newer, refresh: refreshAll, close: close };
   (A.ready || Promise.resolve()).then(function () { refreshBadges(); hashGo(); setTimeout(dueNotify, 5000); setTimeout(function () { checkUpdate(false); }, 9000);
 });
   document.addEventListener("visibilitychange", function () { if (!document.hidden) { refreshBadges(); dueNotify(); checkUpdate(false); } });
