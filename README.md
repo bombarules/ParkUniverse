@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.13.1
+- A T-Deck mark whose GPS fix used WAAS (free satellite corrections, `props.fix = "waas"`) shows "GPS ±m · WAAS" on its card.
+
 ## v2.13.0
 - **Contractor role** for people who map irrigation with an Irrigation Check T-Deck. Set it in Team sync → People.
   A contractor sees only irrigation marks and the park outlines, can add irrigation marks only from a T-Deck
