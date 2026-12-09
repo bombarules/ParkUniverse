@@ -328,6 +328,7 @@
 .as-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 4px;border:0;border-bottom:1px solid var(--line);background:none}\
 .as-row img.i{width:34px;height:34px;flex:none}.as-row b{display:block;font-size:15px}.as-row small{display:block;color:var(--mut);font-size:12.5px}\
 .as-row .th{width:46px;height:46px;border-radius:10px;object-fit:cover;flex:none;margin-left:auto}\
+.as-src{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:8px 0 2px;padding:8px 10px;border:1px solid var(--line);border-radius:12px;font-size:13px}.as-src span{flex:1;min-width:0;font-weight:600}.as-src small{color:#22c55e;font-weight:700}.as-src button{border:1px solid var(--line);background:rgba(255,255,255,.06);color:inherit;border-radius:10px;padding:7px 10px;font-weight:700;min-height:38px}.as-src button.p{background:#0e7490;border-color:#0e7490;color:#fff}\
 .as-pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:700;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.08)}\
 .as-pill i{width:8px;height:8px;border-radius:50%;background:var(--c)}\
 .as-gps{border:1px solid var(--line);border-radius:14px;padding:12px;margin:10px 0;background:rgba(255,255,255,.04)}\
@@ -388,9 +389,9 @@
   $("asBack").onclick = function () { stopGPSWait(); setSel(null); if (backFn) { var f = backFn; backFn = null; showSheet(null); f(); return; } if (focusLayer && !listCtx.fromList) { showSheet(null); } else openList(listCtx); };
 
   /* --- list --- */
-  var listCtx = {}, fType = "all";
+  var listCtx = {}, fType = "all", fSrc = "";   /* fSrc: "", "@td" (from a T-Deck), "@review" (T-Deck, not reviewed yet), "by:<name>" */
   function inCtx(a) { return !isPlace(a) && !isRec(a) && (!listCtx.park || a.park === listCtx.park) && (!listCtx.layer || layerOf(a) === listCtx.layer); }
-  function openList(ctx) { if (PU.closeAll && !focusLayer) PU.closeAll(); listCtx = ctx || {}; listCtx.fromList = true; fType = listCtx.type || "all"; $("asQ").value = ""; showSheet("asList"); drawList(); }
+  function openList(ctx) { if (PU.closeAll && !focusLayer) PU.closeAll(); listCtx = ctx || {}; listCtx.fromList = true; fType = listCtx.type || "all"; fSrc = ""; $("asQ").value = ""; showSheet("asList"); drawList(); }
   function drawList() {
     var chips = $("asChips"); chips.innerHTML = "";
     var types = TYPES.filter(function (t) { return !listCtx.layer || t[2] === listCtx.layer; });
@@ -398,8 +399,18 @@
       var n = f[0] === "all" ? null : ASSETS.filter(function (a) { return a.type === f[0] && inCtx(a); }).length;
       if (n === 0 && f[0] !== fType) return;
       var b = document.createElement("button"); b.textContent = f[1] + (n ? " " + n : ""); b.setAttribute("aria-pressed", fType === f[0]); b.onclick = function () { fType = f[0]; drawList(); }; chips.appendChild(b); });
+    /* T-Deck contractor marks: show them, the ones still to review, or one contractor's */
+    var tds = ASSETS.filter(function (a) { return inCtx(a) && isTD(a); });
+    if (tds.length) {
+      var byN = {}; tds.forEach(function (a) { var n = (a.props || {}).by || "Unnamed"; byN[n] = (byN[n] || 0) + 1; });
+      var rev = tds.filter(function (a) { return !(a.props || {}).reviewedAt; }).length;
+      [["", "All sources"], ["@td", "\ud83d\udcdf T-Deck " + tds.length], ["@review", "Needs review " + rev]].concat(Object.keys(byN).sort().map(function (n) { return ["by:" + n, n + " " + byN[n]]; })).forEach(function (f, i) {
+        if (f[0] === "@review" && !rev && fSrc !== "@review") return;
+        var b = document.createElement("button"); b.textContent = f[1]; b.setAttribute("aria-pressed", fSrc === f[0]); if (i === 0) b.style.marginLeft = "10px";
+        b.onclick = function () { fSrc = f[0]; drawList(); }; chips.appendChild(b); });
+    }
     var q = $("asQ").value.trim().toLowerCase();
-    var list = ASSETS.filter(function (a) { return inCtx(a) && (fType === "all" || a.type === fType) &&
+    var list = ASSETS.filter(function (a) { return inCtx(a) && (fType === "all" || a.type === fType) && srcOk(a) &&
       (!q || (tOf(a).name + " " + a.park + " " + (a.label || "") + " " + (a.notes || "") + " " + JSON.stringify(a.props || {})).toLowerCase().indexOf(q) >= 0); });
     var noun = listCtx.layer ? { assets: "asset", trees: "tree", irrigation: "irrigation item", fields: "field item", snow: "snow item" }[listCtx.layer] : "item";
     if (!listCtx.layer) noun = "asset";
@@ -414,7 +425,7 @@
       b.innerHTML = '<img class="i" alt="" src="' + iconURL(a.type) + '"><span><b></b><small></small></span>';
       b.querySelector("b").textContent = (a.label || t.name);
       var sm = summary(a);
-      b.querySelector("small").textContent = (listCtx.park ? "" : a.park + " \u00b7 ") + (sm ? sm + " \u00b7 " : "") + (a.cond || condList(a)[0]) + " \u00b7 " + (a.photoCount || 0) + " photo" + ((a.photoCount || 0) === 1 ? "" : "s") + (near && a.lng != null ? " \u00b7 " + Math.round(dkm(near, [a.lng, a.lat]) * 1000) + " m away" : "");
+      b.querySelector("small").textContent = (isTD(a) ? "\ud83d\udcdf " + ((a.props || {}).by || "T-Deck") + ((a.props || {}).reviewedAt ? " \u2713" : "") + " \u00b7 " : "") + (listCtx.park ? "" : a.park + " \u00b7 ") + (sm ? sm + " \u00b7 " : "") + (a.cond || condList(a)[0]) + " \u00b7 " + (a.photoCount || 0) + " photo" + ((a.photoCount || 0) === 1 ? "" : "s") + (near && a.lng != null ? " \u00b7 " + Math.round(dkm(near, [a.lng, a.lat]) * 1000) + " m away" : "");
       if (isBad(a)) b.querySelector("small").style.color = COND_COL[Math.max(2, condList(a).indexOf(a.cond))];
       if (a.lastPhoto) photosOf(a.id).then(function (ph) { if (ph[0]) blobOf(ph[0]).then(function (bl) { if (!bl) return; var im = document.createElement("img"); im.className = "th"; im.alt = ""; im.src = URL.createObjectURL(bl); b.appendChild(im); }); });
       b.onclick = function () { openAsset(a.id, true); }; rows.appendChild(b); });
@@ -580,7 +591,30 @@
     else h = '<input id="' + id + '" value="' + esc(v || "") + '">';
     return '<div class="as-f"><label for="' + id + '">' + esc(f[1]) + "</label>" + h + "</div>";
   }
-  function openAsset(id, fly, keep) {
+  function openAsset(id, fly, keep) { openAsset0(id, fly, keep); fillSrc(id); }
+  function isTD(a) { return !!(a && a.props && a.props.source === "t-deck"); }
+  function srcOk(a) { if (!fSrc) return true; if (!isTD(a)) return false; if (fSrc === "@td") return true; if (fSrc === "@review") return !a.props.reviewedAt;
+    return fSrc.slice(3) === (a.props.by || "Unnamed"); }
+  /* Where a mark came from: GPS accuracy for any item, and for T-Deck marks the contractor and a Mark reviewed button */
+  function fillSrc(id) {
+    var a = byId(id), box = $("asSrc"); if (!a || !box) return; var p = a.props || {}, bits = [];
+    if (isTD(a)) bits.push("\ud83d\udcdf From a T-Deck" + (p.by ? " \u00b7 by " + p.by : ""));
+    if (a.acc != null && isFinite(a.acc)) bits.push("GPS \u00b1" + (Math.round(a.acc * 10) / 10) + " m");
+    if (!bits.length) { box.innerHTML = ""; return; }
+    box.innerHTML = '<div class="as-src"><span></span></div>'; box.querySelector("span").textContent = bits.join(" \u00b7 ");
+    if (!isTD(a)) return;
+    var row = box.querySelector(".as-src");
+    if (p.reviewedAt) { var r = document.createElement("small"); r.textContent = "\u2713 Reviewed" + (p.reviewedBy ? " by " + p.reviewedBy : "") + ", " + new Date(p.reviewedAt).toLocaleDateString(undefined, { month: "short", day: "numeric" });
+      row.appendChild(r);
+      if (!RO) { var u = document.createElement("button"); u.textContent = "Undo"; u.onclick = function () { a.props = Object.assign({}, a.props); delete a.props.reviewedAt; delete a.props.reviewedBy; saveAsset(a).then(function () { fillSrc(id); if (!$("asList").hidden) drawList(); }); }; row.appendChild(u); }
+      return; }
+    if (RO) return;
+    var btn = document.createElement("button"); btn.className = "p"; btn.textContent = "\u2713 Mark reviewed";
+    btn.onclick = function () { a.props = Object.assign({}, a.props, { reviewedAt: Date.now(), reviewedBy: (window.PUSync && PUSync.who && PUSync.who()) || "" });
+      saveAsset(a).then(function () { PU.toast("Marked reviewed.", 1600); fillSrc(id); }); };
+    row.appendChild(btn);
+  }
+  function openAsset0(id, fly, keep) {
     var a = byId(id); if (!a) return; if (!keep) backFn = null;
     if (PU.closeAll && !focusLayer) PU.closeAll(); stopGPSWait(); setSel(id); showSheet("asSheet");
     var t = tOf(a), geom = t.geom; $("asT").textContent = a.label || t.name; a.props = a.props || {};
@@ -589,7 +623,7 @@
     var body = $("asBody"), y = keep ? body.scrollTop : 0, conds = condList(a), fields = F[a.type] || [];
     body.innerHTML = '<div style="display:flex;gap:10px;align-items:center"><img alt="" src="' + iconURL(a.type) + '" style="width:44px;height:44px"><div style="flex:1;min-width:0"><b style="font-size:16px">' + esc(t.name) + '</b><div class="mut" style="font-size:13px">' + esc(a.park) + (measure(a) ? " \u00b7 " + esc(measure(a)) : "") + '</div></div>' +
       '<span class="as-pill" style="--c:' + COND_COL[Math.max(0, conds.indexOf(a.cond))] + '"><i></i>' + esc(a.cond || conds[0]) + '</span></div>' +
-      '<div id="asHeroBox"></div>' +
+      '<div id="asSrc"></div><div id="asHeroBox"></div>' +
       '<div class="as-act"><button class="p" id="asCam">\ud83d\udcf7 Take new photo</button><button id="asGal">\ud83d\uddbc Add from gallery</button></div>' +
       '<div class="as-ph" id="asPh"></div><div id="asWork"></div>' +
       '<div class="as-f"><label>' + (layerOf(a) === "trees" ? "Health" : "Condition") + '</label><div class="as-seg" id="asCond"></div></div>' +

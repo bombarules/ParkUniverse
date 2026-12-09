@@ -242,6 +242,18 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.13.0
+- **Contractor role** for people who map irrigation with an Irrigation Check T-Deck. Set it in Team sync → People.
+  A contractor sees only irrigation marks and the park outlines, can add irrigation marks only from a T-Deck
+  (`td…` ids), can change or delete only their own marks that nobody has touched since, and never sees the rest
+  (tasks, reports, homeless encounters). In the app a contractor account is view only.
+- Irrigation list: **📟 T-Deck**, **Needs review** and one chip per contractor to filter the marks sent from T-Decks.
+  Rows show "📟 company" (with ✓ once reviewed).
+- A T-Deck mark's sheet shows who sent it, its GPS accuracy (±m), and **✓ Mark reviewed** (saves who and when; Undo).
+  Once reviewed, the contractor's T-Deck can no longer change or delete it.
+- Pool Check T-Decks still sign in with an **editor** account (their check-ins and pool records are outside the irrigation
+  layer); don't switch those logins to Contractor.
+
 ## v2.12.0
 - Pool Reports for the boss: a pool's 📝 Reports shows each contractor visit sent from the Pool Check T-Decks (who, clock in
   and out, time on site, GPS) with the readings, checklist steps and log entries made during it, and Print / PDF.
