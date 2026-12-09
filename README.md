@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.14.0
+- **Sunrise safety theme** for the Work screen and Reports: warm charcoal with safety orange, so the two match.
+  Work tiles are tinted by kind (amber for what's due and reports, blue for irrigation, green for pools, red for
+  homeless encounters and resident reports). Reports keeps a warm light version when the phone is in light mode.
+
 ## v2.13.1
 - A T-Deck mark whose GPS fix used WAAS (free satellite corrections, `props.fix = "waas"`) shows "GPS ±m · WAAS" on its card.
 
