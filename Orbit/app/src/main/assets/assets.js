@@ -599,7 +599,7 @@
   function fillSrc(id) {
     var a = byId(id), box = $("asSrc"); if (!a || !box) return; var p = a.props || {}, bits = [];
     if (isTD(a)) bits.push("\ud83d\udcdf From a T-Deck" + (p.by ? " \u00b7 by " + p.by : ""));
-    if (a.acc != null && isFinite(a.acc)) bits.push("GPS \u00b1" + (Math.round(a.acc * 10) / 10) + " m");
+    if (a.acc != null && isFinite(a.acc)) bits.push("GPS \u00b1" + (Math.round(a.acc * 10) / 10) + " m" + (p.fix === "waas" ? " \u00b7 WAAS" : ""));
     if (!bits.length) { box.innerHTML = ""; return; }
     box.innerHTML = '<div class="as-src"><span></span></div>'; box.querySelector("span").textContent = bits.join(" \u00b7 ");
     if (!isTD(a)) return;
