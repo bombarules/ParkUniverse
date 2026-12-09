@@ -110,7 +110,8 @@
   function all(store) { return new Promise(function (res, rej) { var rq = db.transaction(store).objectStore(store).getAll(); rq.onsuccess = function () { res(rq.result || []); }; rq.onerror = function () { rej(rq.error); }; }); }
   function photosOf(id) { return new Promise(function (res) { var rq = db.transaction("photos").objectStore("photos").index("asset").getAll(id); rq.onsuccess = function () { res((rq.result || []).sort(function (a, b) { return b.date - a.date; })); }; rq.onerror = function () { res([]); }; }); }
   function untomb(id) { try { var d = JSON.parse(localStorage.getItem("pu-del") || "[]"), n = d.filter(function (x) { return x.id !== id; }); if (n.length !== d.length) localStorage.setItem("pu-del", JSON.stringify(n)); } catch (e) {} }
-  function saveAsset(a, remote) { if (!remote) { a.updated = Date.now(); a.dirty = true; untomb(a.id); } return tx("assets", "readwrite", function (s) { return s.put(a); }).then(function () {
+  function saveAsset(a, remote) { if (!remote) { a.updated = Date.now(); a.dirty = true; untomb(a.id);
+    if (a.acc != null && window.PUUsbGps) { var ufx = PUUsbGps.fixFor(a.lat, a.lng); if (ufx) { a.props = a.props || {}; a.props.fix = ufx; } } } return tx("assets", "readwrite", function (s) { return s.put(a); }).then(function () {
     var i = ASSETS.findIndex(function (x) { return x.id === a.id; }); if (i < 0) ASSETS.push(a); else ASSETS[i] = a; if (!remote) { refresh(); changed(); } }); }
   var hooks = [];
   function changed() { hooks.forEach(function (f) { try { f(); } catch (e) {} }); }

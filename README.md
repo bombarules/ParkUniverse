@@ -242,6 +242,10 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.15.0
+- **USB GPS with WAAS** for the web map on the UMPC or a Windows PC (Edge or Chrome): Menu ⋮ → USB GPS (WAAS)…
+  See "USB GPS with WAAS on the UMPC / a Windows PC" below.
+
 ## v2.14.2
 - Pool reports: a contractor visit says "GPS with WAAS" when the T-Deck clocked in with WAAS satellite corrections (Pool Check v4.5).
 
@@ -447,3 +451,18 @@ Menu ⋮ → **Offline map…** (also a tile under **Work**).
 The T-Deck's Park Check and Pool Check as a phone web app: `https://bombarules.github.io/ParkUniverse/parkpoolcheck/`
 (folder `Orbit/app/src/main/assets/parkpoolcheck/`, published by the same Pages job as the web map).
 Open it on the phone, Add to Home Screen, allow Location. Data stays on that phone (More > Save backup).
+
+## USB GPS with WAAS on the UMPC / a Windows PC (v2.15)
+- Web map in **Edge or Chrome** on a computer: Menu ⋮ → **USB GPS (WAAS)…** → **Connect USB GPS**, pick the GPS
+  (it may show as "USB Serial", "u-blox GNSS" or a COM port). Any USB GPS that sends NMEA works (u-blox, MediaTek, SiRF);
+  it does **not** need to be a Windows location sensor. The baud rate is found automatically, and it reconnects by itself
+  next time.
+- **WAAS (free satellite corrections, built in)** is turned on each time it connects: u-blox `UBX-CFG-SBAS`
+  (M9/M10 have SBAS on from the factory), MediaTek `PMTK313,1` + `PMTK301,2`, SiRF `PSRF151,01`. u-blox is also asked
+  for NMEA GST, so the ± accuracy comes from the receiver instead of an HDOP estimate.
+- While it has a fix, everything that uses the location (blue dot, Save GPS spot, Walk a park, photos, visits) gets the
+  USB GPS position. A chip bottom-left shows **USB GPS ±m · WAAS** (green = WAAS, yellow = plain GPS, red = no fix);
+  tap it for satellites, HDOP, the WAAS satellites heard (PRN 131/133/135/138 over North America) and the position.
+- Items saved from a WAAS fix get `props.fix = "waas"`, the same as T-Deck marks, so their card shows "GPS ±m · WAAS".
+- Not in the Android app (no Web Serial there); phones keep using their own GPS. Code: `assets/usbgps.js`.
+
