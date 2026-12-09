@@ -242,8 +242,22 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
-## v2.13.1
+## v2.14.2
 - Pool reports: a contractor visit says "GPS with WAAS" when the T-Deck clocked in with WAAS satellite corrections (Pool Check v4.5).
+
+## v2.14.1
+- **Page icons.** Each web page now has its own icon, so Chrome shortcuts and tabs no longer all show the site's
+  default icon: Park Universe, Reports and the resident report form use the app's planet icon, the Central Park MCA
+  parks map has a green map pin, and Aquatics, Pool Plant, PoolCommand, Metro Governor and Bomba Live use their
+  launcher icons. Icons live in `assets/icons/`.
+
+## v2.14.0
+- **Sunrise safety theme** for the Work screen and Reports: warm charcoal with safety orange, so the two match.
+  Work tiles are tinted by kind (amber for what's due and reports, blue for irrigation, green for pools, red for
+  homeless encounters and resident reports). Reports keeps a warm light version when the phone is in light mode.
+
+## v2.13.1
+- A T-Deck mark whose GPS fix used WAAS (free satellite corrections, `props.fix = "waas"`) shows "GPS ±m · WAAS" on its card.
 
 ## v2.13.0
 - **Contractor role** for people who map irrigation with an Irrigation Check T-Deck. Set it in Team sync → People.
