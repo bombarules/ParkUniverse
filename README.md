@@ -242,6 +242,13 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.16.0
+- Reports home: a **Today** card lists everything logged today, not only reports: places checked in (duplicates from two
+  loggers count once), new reports, park issues, checklist steps, supply uses and T-Deck marks.
+- The Done tile counts reports finished **this month** ("Done in December · 406 all time"), so the 2026 photo backlog
+  doesn't hide recent work.
+- Also includes Time sheets, Daily wrap-up and Supplies (#35), which shipped as build b57 without a version bump.
+
 ## v2.15.1
 - Check-in history shows **one row per visit** when two loggers recorded it (Park Universe's background check-in and the
   Park Check phone app): same person, same place (e.g. "F-15" and "F-15 Pool"), overlapping times. The row runs from the

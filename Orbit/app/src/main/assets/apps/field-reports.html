@@ -260,6 +260,7 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
 :root[data-theme="dark"]{--done:#9fe0e4;--done-soft:#1d3a3d;--t-open:#3b3320;--t-prog:#2d2850;--t-done:#1d3a3d;--t-env:#1d3a3d;--t-park:#21324a;--t-safe:#45262b;--t-infra:#2d2850}
 .barbtn,.themebar button,.pbtn,.tab[aria-current="page"],.thumb{color:var(--accent-text)}
 .p-Done{background:var(--done-soft);color:var(--done)}
+.today-card{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}.today-card b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text)}.today-card span{font-size:16px;line-height:1.35}.today-card .z{color:var(--muted)}
 /* Sunrise safety theme v18: warm charcoal with safety orange (matches the Work screen) */
 :root{--bg:#fbf6ef;--surface:#ffffff;--ink:#3a2f24;--muted:#7d6e5c;--line:#ece2d4;--accent:#ffb86b;--accent-ink:#3a2208;--accent-soft:#fde8cf;--accent-text:#a85a05;--warn:#b8442f;--warn-soft:#fde2da;--prog:#3f6f9e;--prog-soft:#e1ecf7;--open:#8f5606;--open-soft:#fdebc8;--done:#2f7a52;--done-soft:#dcf1e4;--t-open:#fdebc8;--t-prog:#e1ecf7;--t-done:#dcf1e4;--t-env:#dcf1e4;--t-park:#e1ecf7;--t-safe:#fde2da;--t-infra:#f3e6d6;--shade:rgba(120,70,20,.10)}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#1d1a17;--surface:#29241f;--ink:#f4ece2;--muted:#b8aa98;--line:#3d362e;--accent:#ffb86b;--accent-ink:#3a2208;--accent-soft:#3d2a14;--accent-text:#ffb86b;--warn:#ff9a85;--warn-soft:#46241e;--prog:#a8c8ea;--prog-soft:#232d38;--open:#ffcf96;--open-soft:#3d2a14;--done:#9ddbb5;--done-soft:#1f3329;--t-open:#3d2a14;--t-prog:#232d38;--t-done:#1f3329;--t-env:#1f3329;--t-park:#232d38;--t-safe:#46241e;--t-infra:#33291f;--shade:rgba(0,0,0,.4)}}
@@ -302,11 +303,12 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
     document.getElementById('crewLine').textContent=t;db.close()}}}catch(e){}
 })();
 </script>
+ <div class="today-card" id="todayCard"><b>Today</b><span id="todayLine">Looking…</span></div>
  <div class="tiles">
   <button class="tile hot" id="tHot"><span class="n" id="hotN">0</span><span class="l">Safety and high, not done</span></button>
   <button class="tile" id="tOpen"><span class="n" id="openN">0</span><span class="l">Open</span></button>
   <button class="tile" id="tProg"><span class="n" id="progN">0</span><span class="l">In progress</span></button>
-  <button class="tile" id="tDone"><span class="n" id="doneN">0</span><span class="l">Done</span></button>
+  <button class="tile" id="tDone"><span class="n" id="doneN">0</span><span class="l" id="doneL">Done</span></button>
  </div>
  <h2 class="sect">By plan theme</h2>
  <div class="tiles" id="themeTiles"></div>
@@ -531,10 +533,37 @@ function rowHtml(r){
 function sorted(){return reports.slice().sort(function(a,b){return b.created.localeCompare(a.created)})}
 function emptyHtml(t,s){return '<div class="empty"><b>'+t+'</b>'+s+'</div>'}
 
+/* Today: everything logged today on this phone's copy of Park Universe (it syncs from the team), not only reports */
+var todayBusy=false;
+function drawToday(){var el=$('todayLine');if(!el||todayBusy)return;todayBusy=true;
+ var d0=new Date();d0=new Date(d0.getFullYear(),d0.getMonth(),d0.getDate()).getTime();
+ var ms=function(v){return typeof v==='number'?v:Date.parse(v)||0};
+ var nRep=reports.filter(function(r){return ms(r.created)>=d0}).length;
+ var fin=function(items){var key=function(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').replace(/ pool$| park$/,'').trim()};
+  var live=(items||[]).filter(function(a){return a&&!a.deleted}),p=function(a){return a.props||{}},
+   ck=live.filter(function(a){return a.type==='checkin'&&ms(p(a).inAt)>=d0}),places={},people={};
+  ck.forEach(function(a){places[key(a.park)]=1;people[String(p(a).who||'').trim()]=1});
+  var cnt=function(t,f){return live.filter(function(a){return a.type===t&&ms(f?f(a):a.created)>=d0&&(!f||true)}).length};
+  var used=cnt('supuse'),steps=cnt('tick',function(a){return p(a).t||a.created}),td=live.filter(function(a){return p(a).source==='t-deck'&&ms(a.created)>=d0}).length,
+   fixes=cnt('parkfix');
+  var bits=[];
+  if(ck.length)bits.push(Object.keys(places).length+(Object.keys(places).length===1?' place':' places')+' checked in'+(Object.keys(people).length>1?' by '+Object.keys(people).length+' people':''));
+  if(nRep)bits.push(nRep+(nRep===1?' new report':' new reports'));
+  if(fixes)bits.push(fixes+(fixes===1?' park issue':' park issues'));
+  if(steps)bits.push(steps+(steps===1?' checklist step':' checklist steps'));
+  if(used)bits.push(used+(used===1?' supply use':' supply uses'));
+  if(td)bits.push(td+' T-Deck '+(td===1?'mark':'marks'));
+  el.className=bits.length?'':'z';el.textContent=bits.length?bits.join(' · '):'Nothing logged yet today';todayBusy=false};
+ try{var r=indexedDB.open('pu-assets');r.onupgradeneeded=function(){r.transaction.abort()};
+  r.onerror=function(){fin([])};
+  r.onsuccess=function(){var db=r.result;if(!db.objectStoreNames.contains('assets')){db.close();fin([]);return}
+   var q=db.transaction('assets').objectStore('assets').getAll();q.onsuccess=function(){fin(q.result);db.close()};q.onerror=function(){fin([]);db.close()}}}catch(e){fin([])}}
+document.addEventListener('visibilitychange',function(){if(!document.hidden)drawToday()});
+
 function drawHome(){
  var c={Open:0,'In progress':0,Done:0},hot=0;
  reports.forEach(function(r){var st=statusOf(r);c[st]=(c[st]||0)+1;if(isHot(r)&&st!=='Done')hot++});
- $('openN').textContent=c.Open;$('progN').textContent=c['In progress'];$('doneN').textContent=c.Done;$('hotN').textContent=hot;
+ var m0=new Date();m0=new Date(m0.getFullYear(),m0.getMonth(),1).getTime(),dm=0;reports.forEach(function(r){if(statusOf(r)!=='Done')return;var u=upsOf(r),d=null;u.forEach(function(x){if(x.status==='Done')d=x});var t=d?Date.parse(d.created):NaN;if(t>=m0)dm++});$('openN').textContent=c.Open;$('progN').textContent=c['In progress'];$('doneN').textContent=dm;$('hotN').textContent=hot;$('doneL').textContent='Done in '+new Date().toLocaleDateString(undefined,{month:'long'})+' \u00b7 '+c.Done+' all time';drawToday();
  $('tHot').classList.toggle('zero',hot===0);
  $('themeTiles').innerHTML=THEMES.map(function(t){var n=reports.filter(function(r){return themeOf(r.cat)===t&&statusOf(r)!=='Done'}).length;return '<button class="tile'+(n?'':' zero')+'" data-theme="'+esc(t)+'"><span class="n">'+n+'</span><span class="l">'+esc(t)+'</span></button>'}).join('');
  var fin=reports.filter(function(r){return statusOf(r)==='Done'&&r.resp}),reu=fin.filter(function(r){return r.resp==='Repair or reuse'||r.resp==='Recycle'}).length;
