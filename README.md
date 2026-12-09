@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.15.1
+- Check-in history shows **one row per visit** when two loggers recorded it (Park Universe's background check-in and the
+  Park Check phone app): same person, same place (e.g. "F-15" and "F-15 Pool"), overlapping times. The row runs from the
+  first arrival to the last departure and keeps both notes. Nothing is deleted; it's only shown merged.
+
 ## v2.15.0
 - **USB GPS with WAAS** for the web map on the UMPC or a Windows PC (Edge or Chrome): Menu ⋮ → USB GPS (WAAS)…
   See "USB GPS with WAAS on the UMPC / a Windows PC" below.

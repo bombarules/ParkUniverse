@@ -822,6 +822,7 @@ go('home');
   sel.value=cur;if(sel.value!==cur)sel.value='';
   var pw=sel.value==='@me'?w:sel.value,days=+$('ciWhen').value,from=days?now-days*DAY:0,hq=($('ciHq').value||'').toLowerCase();
   var hist=CK.filter(function(r){return(!pw||r.props.who===pw)&&r.props.inAt>=from&&(!hq||String(r.park).toLowerCase().indexOf(hq)>=0)}).sort(function(a,b){return b.props.inAt-a.props.inAt});
+  hist=ciMerge(hist,now);
   var hb=$('ciHist');hb.innerHTML='';
   if(!hist.length){hb.appendChild(el('div','empty',CK.length?'No check-ins match.':'No visits logged yet. A visit shows up after you’ve spent about 2 minutes at a park or pool.'));return}
   var tot=0,props={},people={};hist.forEach(function(r){tot+=(r.props.outAt||now)-r.props.inAt;props[r.park]=1;people[r.props.who]=1});
@@ -832,6 +833,21 @@ go('home');
    hb.appendChild(row(t,m,null,null,r.props.outAt?null:'Now'))});
   if(hist.length>show){var mo=el('button','chip','Show '+Math.min(60,hist.length-show)+' more');mo.type='button';mo.style.margin='10px auto';mo.style.display='block';mo.onclick=function(){hb._n=show+60;drawCrew()};hb.appendChild(mo)}
  };
+ /* Two loggers on one phone (Park Universe's background check-in and the Park Check phone app) record the same visit twice.
+    Show one row per visit: same person, same place (one name starting the other, e.g. "F-15" and "F-15 Pool"), times overlapping
+    within 2 minutes. The merged row runs from the earliest arrival to the latest departure (still open if either is), keeping notes. */
+ function ciMerge(list,now){var key=function(n){return String(n||'').toLowerCase().replace(/[^a-z0-9]+/g,' ').trim()},
+  same=function(a,b){a=key(a);b=key(b);return a===b||(a&&b&&(a.indexOf(b+' ')===0||b.indexOf(a+' ')===0))},
+  out=[],asc=list.slice().sort(function(a,b){return a.props.inAt-b.props.inAt}),SL=2*60000;
+  asc.forEach(function(r){var w=String(r.props.who||'').trim(),hit=null;
+   for(var i=out.length-1;i>=0&&!hit;i--){var g=out[i];if(String(g.props.who||'').trim()===w&&same(g.park,r.park)&&r.props.inAt<=(g.props.outAt||now)+SL&&g.props.inAt<=(r.props.outAt||now)+SL)hit=g}
+   if(!hit){out.push({id:r.id,park:r.park,props:Object.assign({},r.props),_ids:[r.id]});return}
+   var a=hit.props,b=r.props;hit._ids.push(r.id);
+   a.inAt=Math.min(a.inAt,b.inAt);a.outAt=(a.outAt&&b.outAt)?Math.max(a.outAt,b.outAt):null;
+   if(String(r.park).length>String(hit.park).length)hit.park=r.park;
+   if(b.note&&String(a.note||'').indexOf(b.note)<0)a.note=a.note?a.note+' · '+b.note:b.note;
+   if(!a.outBy&&b.outBy)a.outBy=b.outBy});
+  return out.sort(function(a,b){return b.props.inAt-a.props.inAt})}
  function crewLine(){var w=who(),op=openOf(),mine=openOf(w)[0],e=document.getElementById('crewLine');if(!e)return;
   e.textContent=op.length?op.length+(op.length===1?' person':' people')+' checked in now · see the history':'See who checked in where, and when'}
  ['ciWho','ciWhen'].forEach(function(id){$(id).onchange=function(){$('ciHist')._n=0;drawCrew()}});
