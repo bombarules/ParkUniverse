@@ -242,6 +242,24 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
 
+## v2.15.0
+- **USB GPS with WAAS** for the web map on the UMPC or a Windows PC (Edge or Chrome): Menu ⋮ → USB GPS (WAAS)…
+  See "USB GPS with WAAS on the UMPC / a Windows PC" below.
+
+## v2.14.2
+- Pool reports: a contractor visit says "GPS with WAAS" when the T-Deck clocked in with WAAS satellite corrections (Pool Check v4.5).
+
+## v2.14.1
+- **Page icons.** Each web page now has its own icon, so Chrome shortcuts and tabs no longer all show the site's
+  default icon: Park Universe, Reports and the resident report form use the app's planet icon, the Central Park MCA
+  parks map has a green map pin, and Aquatics, Pool Plant, PoolCommand, Metro Governor and Bomba Live use their
+  launcher icons. Icons live in `assets/icons/`.
+
+## v2.14.0
+- **Sunrise safety theme** for the Work screen and Reports: warm charcoal with safety orange, so the two match.
+  Work tiles are tinted by kind (amber for what's due and reports, blue for irrigation, green for pools, red for
+  homeless encounters and resident reports). Reports keeps a warm light version when the phone is in light mode.
+
 ## v2.13.1
 - A T-Deck mark whose GPS fix used WAAS (free satellite corrections, `props.fix = "waas"`) shows "GPS ±m · WAAS" on its card.
 
@@ -381,7 +399,9 @@ Work → **Add to the map**:
 
 ## Pool reports from the contractors' T-Decks (Pool Check)
 Park Universe is the boss view. Contractors carry a T-Deck Plus running **Pool Check** (private repo `PoolCheck`).
-It clocks them in and out at each pool by GPS, and **Send** on the T-Deck uploads (editor account) into the `items` table:
+It clocks them in and out at each pool by GPS (with WAAS corrections), and **Send** on the T-Deck uploads into the `items` table.
+Pool Check needs an **editor** login: a Contractor login can only write irrigation `td…` marks (Irrigation Check) and Pool Check refuses it.
+It never overwrites a row: new records use ignore-duplicates, and a visit sent while on site is closed by a patch that only matches while `props.outAt` is still null:
 - every clock in / out as a **check-in** (`checkin`, props `who, inAt, outAt, minutes, inBy, outBy, source: "pool-check"`, GPS in lat/lng).
   A T-Deck that sends while clocked in shows as **on site now**; its next Send closes the visit;
 - readings, shift log / parts / incidents, opening checks, filter and flow, water balance, bather counts, visits and each pool's status
@@ -390,7 +410,7 @@ It clocks them in and out at each pool by GPS, and **Send** on the T-Deck upload
 
 Where the boss sees them:
 - A pool's card → **📝 Reports** ("· on site" when a contractor is there): each visit is a report (who, clock in and out,
-  time on site, GPS, by GPS or by tap) with what was done during it: readings, checklist steps, log and parts, filter,
+  time on site, GPS and whether WAAS was in use, by GPS or by tap) with what was done during it: readings, checklist steps, log and parts, filter,
   water balance, bather counts. Tap a visit for the full report and **Print / PDF**. The pool's Field reports are one row inside.
   Tabs list every reading, log entry and so on, newest first.
 - **Work → Pool reports**: who is on site now and every pool with its last visit, status and latest chlorine and pH.
@@ -432,7 +452,7 @@ The T-Deck's Park Check and Pool Check as a phone web app: `https://bombarules.g
 (folder `Orbit/app/src/main/assets/parkpoolcheck/`, published by the same Pages job as the web map).
 Open it on the phone, Add to Home Screen, allow Location. Data stays on that phone (More > Save backup).
 
-## USB GPS with WAAS on the UMPC / a Windows PC (v2.14)
+## USB GPS with WAAS on the UMPC / a Windows PC (v2.15)
 - Web map in **Edge or Chrome** on a computer: Menu ⋮ → **USB GPS (WAAS)…** → **Connect USB GPS**, pick the GPS
   (it may show as "USB Serial", "u-blox GNSS" or a COM port). Any USB GPS that sends NMEA works (u-blox, MediaTek, SiRF);
   it does **not** need to be a Windows location sensor. The baud rate is found automatically, and it reconnects by itself

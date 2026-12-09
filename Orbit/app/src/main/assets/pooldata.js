@@ -2,7 +2,7 @@
  *
  * A contractor's T-Deck (Pool Check, private repo PoolCheck) uploads on Send, into the items table:
  *  - "checkin" records for every clock in / clock out at a pool: props = { who, inAt, outAt, minutes, inBy, outBy, source: "pool-check",
- *    device: "T-Deck" } with lat/lng where the clock started. They are the same records the phones make, so they also show in
+ *    device: "T-Deck", fix: "waas" | "gps" } with lat/lng where the clock started (fix: were WAAS corrections in use, Pool Check v4.5). They are the same records the phones make, so they also show in
  *    Reports > Check-in history. A visit still open on the T-Deck when it sent has outAt null: "on site now".
  *  - Work records: poolread, poollog, poolcheck, poolvisit, poolfilter, poolwater, poolcount, poolstatus (park "<Pool> Pool").
  *  - Winterizing / Opening checklist ticks ("tick" records, same ids as Work > Pool checklists).
@@ -138,7 +138,7 @@
     b.innerHTML = '<div class="op-note" id="vsTop"></div><div id="vsRows"></div>';
     document.getElementById("vsTop").innerHTML = "<b>" + esc(day(p.inAt)) + " · " + esc(span(p)) + "</b>" + (open ? ' <span class="when ok" style="padding:2px 8px;border-radius:99px">on site now</span>' : "") +
       "<br>" + esc([fromTDeck(v) ? "Pool Check T-Deck" : "Park Universe phone", how(p)].filter(Boolean).join(" · ")) +
-      (v.lat != null ? '<br>GPS ' + (+v.lat).toFixed(5) + ", " + (+v.lng).toFixed(5) + ' · <a href="' + mapLink(v) + '" target="_blank" rel="noopener" style="color:var(--acc,#7dd3fc)">map</a>' : "") +
+      (v.lat != null ? '<br>' + (p.fix === "waas" ? "GPS with WAAS " : "GPS ") + (+v.lat).toFixed(5) + ", " + (+v.lng).toFixed(5) + ' · <a href="' + mapLink(v) + '" target="_blank" rel="noopener" style="color:var(--acc,#7dd3fc)">map</a>' : "") +
       (p.note ? "<br>" + esc(p.note) : "");
     var box = document.getElementById("vsRows");
     var sec = function (title, list, fn) { if (!list.length) return; box.appendChild(head(title + " · " + list.length)); list.forEach(function (x) { box.appendChild(fn(x)); }); };
@@ -157,7 +157,7 @@
     var h = '<div class="paper"><h1>' + esc(v.park) + " · contractor visit</h1>" +
       '<p class="sub">' + esc(p.who) + " · " + esc(new Date(p.inAt).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" })) + "</p>" +
       "<table><tr><th>Clocked in</th><th>Clocked out</th><th>Time on site</th><th>How</th><th>GPS</th></tr><tr>" + td(tm(p.inAt)) + td(p.outAt ? tm(p.outAt) : "still on site") + td(dur((p.outAt || Date.now()) - p.inAt)) + td(how(p) || "") +
-      td(v.lat != null ? (+v.lat).toFixed(5) + ", " + (+v.lng).toFixed(5) : "") + "</tr></table>" +
+      td(v.lat != null ? (+v.lat).toFixed(5) + ", " + (+v.lng).toFixed(5) + (p.fix === "waas" ? " (WAAS)" : "") : "") + "</tr></table>" +
       tbl("Readings", ["Time", "Free Cl", "Comb Cl", "pH", "Temp", "Note"], r.read, function (x) { var q = x.props || {}; return [tm(x.created), q.fc, q.cc, q.ph, q.temp, x.notes]; }) +
       tbl("Checklist steps done", ["Time", "Checklist", "Step", "By"], r.ticks, function (t) { var s = stepText(t); return [tm((t.props || {}).t || t.created), s.list, s.text, (t.props || {}).by]; }) +
       tbl("Log and parts", ["Time", "Type", "Entry"], r.log, function (x) { return [tm(x.created), x.label, x.notes]; }) +
