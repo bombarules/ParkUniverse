@@ -1,6 +1,6 @@
-/* Park Universe: Impact report for the executive director
+/* Park Universe: MCA Monthly Impact, the executive director's report
  *
- * Work > Impact report (web link: #impact). One page per month, or the whole year, set out by the director's six areas:
+ * Work > MCA Monthly Impact (web link: #impact). One page per month, or the whole year, set out by the director's six areas:
  * Aquatics, Communications, Administration / Finance, General community changes, Maintenance / public spaces, Events.
  * Each area leads with one number that matters, a photo, a sentence about who it helped, and the top highlights.
  *
@@ -179,14 +179,14 @@
   function slides(p) {
     var D = crunch(p), P = crunch(prevOf(p)), st = stories(keyOf(p)), tms = tmIn(p), pm = p.kind === "year" ? perMonth(p.y) : null, who = U.who();
     return U.lib("vendor/pptxgen.bundle.js", function () { return !!window.PptxGenJS; }).then(function () {
-      var X = new PptxGenJS(); X.layout = "LAYOUT_WIDE"; X.author = who || "Central Park MCA"; X.company = "Central Park MCA"; X.title = "Our impact — " + nameOf(p);
+      var X = new PptxGenJS(); X.layout = "LAYOUT_WIDE"; X.author = who || "Central Park MCA"; X.company = "Central Park MCA"; X.title = "MCA Monthly Impact — " + nameOf(p);
       var INK = "1D1A17", ORG = "F59E0B", MUT = "6B5E50", PAPER = "FFFFFF", FONT = "Calibri";
       var foot = function (s, n) { s.addText("Central Park MCA · " + nameOf(p), { x: 0.5, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: MUT, fontFace: FONT });
         s.addText(String(n), { x: 12.3, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: MUT, align: "right", fontFace: FONT }); };
       var img = function (r) { var d = r && r.photo; if (!d) return null; return d.replace(/^data:/, ""); };
       var n = 1, t = X.addSlide(); t.background = { color: INK };
       t.addShape(X.ShapeType.rect, { x: 0.6, y: 2.2, w: 0.12, h: 2.2, fill: { color: ORG }, line: { color: ORG } });
-      t.addText("Our impact", { x: 0.95, y: 2.0, w: 11, h: 1.0, fontSize: 44, bold: true, color: "FFFFFF", fontFace: FONT });
+      t.addText("MCA Monthly Impact", { x: 0.95, y: 2.0, w: 11, h: 1.0, fontSize: 44, bold: true, color: "FFFFFF", fontFace: FONT });
       t.addText(nameOf(p), { x: 0.95, y: 2.95, w: 11, h: 0.8, fontSize: 30, color: "FFB86B", fontFace: FONT });
       t.addText("Central Park MCA · parks, pools and public spaces", { x: 0.95, y: 3.75, w: 11, h: 0.5, fontSize: 18, color: "D6CCBF", fontFace: FONT });
       t.addText("Prepared " + new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) + (who ? " by " + who : ""), { x: 0.95, y: 6.4, w: 11, h: 0.4, fontSize: 12, color: "B8AA98", fontFace: FONT });
@@ -228,14 +228,14 @@
       var e = X.addSlide(); e.background = { color: INK }; n++;
       e.addText("Thank you", { x: 0.95, y: 2.6, w: 11, h: 1.0, fontSize: 44, bold: true, color: "FFFFFF", fontFace: FONT });
       e.addText(D.tot.reports + " reports · " + D.tot.done + " finished" + (D.tot.hours ? " · " + D.tot.hours + " crew hours on site" : "") + " · " + nameOf(p), { x: 0.95, y: 3.6, w: 11, h: 0.6, fontSize: 18, color: "FFB86B", fontFace: FONT });
-      var file = "MCA impact slides " + keyOf(p) + ".pptx";
+      var file = "MCA Monthly Impact slides " + keyOf(p) + ".pptx";
       if (window.AndroidApp && AndroidApp.saveBase64) return X.write({ outputType: "base64" }).then(function (b64) { AndroidApp.saveBase64(file, "application/vnd.openxmlformats-officedocument.presentationml.presentation", b64); return n; });
       return X.writeFile({ fileName: file }).then(function () { return n; }); }); }
 
   function render(p) {
     cur = p = p || cur || defaultPeriod(); var D = crunch(p), P = crunch(prevOf(p)), key = keyOf(p), st = stories(key), canEdit = !U.ro();
     var pm = p.kind === "year" ? perMonth(p.y) : null, fact = function (n, l) { return '<div class="fact"><b>' + n + "</b><span>" + esc(l) + "</span></div>"; };
-    var h = '<div class="paper"><div class="imp-top"><div><h1>Our impact — ' + esc(nameOf(p)) + '</h1><p class="sub">Central Park MCA · parks, pools and public spaces · prepared ' +
+    var h = '<div class="paper"><div class="imp-top"><div><h1>MCA Monthly Impact — ' + esc(nameOf(p)) + '</h1><p class="sub">Central Park · parks, pools and public spaces · prepared ' +
       esc(new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })) + (U.who() ? " by " + esc(U.who()) : "") + "</p></div></div>" +
       '<div class="imp-share noprint"><span>Link for the director:</span><input id="impLink" readonly value="' + esc(shareURL(p)) + '"><button class="imp-ed" id="impCopy" type="button">Copy</button></div>' +
       '<div class="facts">' + fact(D.tot.reports, "reports logged") + fact(D.tot.done, "finished") + (D.tot.hot ? fact(D.tot.hot, "safety and high priority") : fact(D.tot.photos, "with a photo")) + fact(D.tot.hours || "—", "crew hours on site") + "</div>";
@@ -266,7 +266,8 @@
         '<button class="imp-ed" id="tmSave" type="button">Save testimonial</button> <button class="imp-ed" id="tmCancel" type="button" style="border-color:#d6ccbf;color:#6b5e50">Cancel</button></div>' : "") + "</section>";
     h += '<p class="sub" style="margin-top:12px;font-size:11.5px">How areas are counted: field reports by category (Aquatics = Pools; Communications = Signs, Contacts, Maps; Administration = HR, Days, team; Community = Residence, Graffiti, Security, Homeless, Abandoned vehicles; Events = Events; everything else is Maintenance), plus check-ins, repairs, storms and resident reports from park signs. "Finished" counts reports marked Done in this period.</p></div>';
 
-    U.printView("Impact · " + nameOf(p), h, { file: "MCA impact report " + key, back: function () { if (location.hash.indexOf("#impact") === 0) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} },
+    if (!render.t0) render.t0 = document.title; document.title = "MCA Monthly Impact · " + nameOf(p);
+    U.printView("MCA Monthly Impact · " + nameOf(p), h, { file: "MCA Monthly Impact " + key, back: function () { document.title = render.t0 || document.title; if (location.hash.indexOf("#impact") === 0) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} },
       bar: '<button id="impPrev" aria-label="Previous">‹</button>' + picker(p) + '<button id="impNext" aria-label="Next">›</button><button id="impPptx" title="Download PowerPoint slides">⬇ Slides</button>',
       after: function (v) {
         v.querySelector("#impPrev").onclick = function () { render(prevOf(cur)); };
@@ -287,7 +288,7 @@
       } });
   }
 
-  O.addTile({ id: "impact", icon: "🌟", title: "Impact report", after: "summary", sub: function () { return "Director’s six areas, by month or year"; },
+  O.addTile({ id: "impact", icon: "🌟", title: "MCA Monthly Impact", after: "summary", sub: function () { return "Director’s six areas, by month or year"; },
     open: function () { if (window.PUTeam && PUTeam.loadReps) PUTeam.loadReps().then(function () { if (document.getElementById("puPrint") && cur) render(cur); }, function () {}); render(null); } });
 
   /* #impact or #impact=2026-11 / #impact=2026 opens the report straight away (the link the director keeps) */
