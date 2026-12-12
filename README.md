@@ -242,6 +242,15 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.19.0
+- **Today's plan** (Work › 🧭 Today's plan):
+  - **Needs attention**: every park and pool gets a score from the last 30 days, with the reasons listed: open repair
+    tasks (safety and high count more), open field reports, mapped items needing work, days since the crew last checked
+    in, and park-sign visits compared with the crew time the park got.
+  - **Route for today**: the top 5, 8 or 12 parks in driving order from your location (nearest next, then untangled so the
+    route doesn't cross itself), ticked off by today's check-ins, with Google Maps directions and Show on map.
+  - Tap a park for its numbers, its tasks, or Park visits.
+
 ## v2.18.0
 - **Park visits** (Work › Park visits): visitor counts from the QR code on park signs. Opening the sign page counts one visit
   per phone per park every 2 hours (Supabase `pu_visits`, written only through `pu_visit_log` / `pu_visit_party`); residents
