@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.20.1
+- The Impact report is now called **MCA Monthly Impact** (Work tile, page heading, browser tab, slides title and PDF / PowerPoint file names). The `#impact` link is unchanged.
+
 ## v2.20.0
 - Impact report → **⬇ Slides**: a PowerPoint deck in the director's format for the month or year shown. Title, At a glance,
   one slide per area (one number that matters with the change from the period before, a photo, the "who it helped" sentence,
