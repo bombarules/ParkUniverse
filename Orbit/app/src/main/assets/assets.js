@@ -65,7 +65,7 @@
     ["head", "Sprinkler head", "irrigation", "point", "@head", "#ef4444"], ["backflow", "Backflow device", "irrigation", "point", "@backflow", "#14b8a6"],
     ["timer", "Timer clock", "irrigation", "point", "@timer", "#eab308"], ["valve", "Zone valve", "irrigation", "point", "@valve", "#f97316"], ["coupler", "Quick coupler", "irrigation", "point", "@coupler", "#a855f7"], ["meter", "Water meter (MXU)", "irrigation", "point", "#M", "#0891b2"], ["hosebib", "Hose bib", "irrigation", "point", "#HB", "#0d9488"],
     ["lateral", "Lateral line", "irrigation", "line", "@line", "#3b82f6"], ["mainline", "Mainline", "irrigation", "line", "@line", "#1d4ed8"],
-    ["ballfield", "Ball field outline", "fields", "polygon", "@poly", "#c2410c"], ["cage", "Batting cage outline", "fields", "polygon", "@poly", "#64748b"],
+    ["zone", "Park zone", "assets", "polygon", "@poly", "#f59e0b"], ["ballfield", "Ball field outline", "fields", "polygon", "@poly", "#c2410c"], ["cage", "Batting cage outline", "fields", "polygon", "@poly", "#64748b"],
     ["base", "Bases", "fields", "point", "#B", "#f5f5f4"], ["bcage", "Portable cage", "fields", "point", "\ud83e\udd45", "#475569"], ["paint", "Field paint", "fields", "point", "\ud83c\udfa8", "#db2777"],
     ["chalk", "Chalk", "fields", "point", "#Ch", "#e7e5e4"], ["dragscreen", "Drag screen", "fields", "point", "#DS", "#92400e"], ["spikedrag", "Spike drag", "fields", "point", "#SD", "#78350f"],
     ["rack", "Rack", "fields", "point", "#R", "#57534e"], ["tamper", "Tamper", "fields", "point", "#T", "#44403c"], ["paintmachine", "Paint machine", "fields", "point", "#PM", "#be185d"], ["gear", "Other field gear", "fields", "point", "#+", "#a8a29e"],

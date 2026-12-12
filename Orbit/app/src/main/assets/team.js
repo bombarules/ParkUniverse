@@ -189,13 +189,13 @@
   var signPark = "";
   function screenSigns() {
     UI.title("Park sign QR codes"); var b = UI.body();
-    b.innerHTML = '<p class="mut" style="margin:0 0 6px">Print a sign for each park. Residents scan it with their phone camera and get a short form with the park already filled in. No app or account needed.</p>' +
+    b.innerHTML = '<p class="mut" style="margin:0 0 6px">Print a sign for each park. Residents scan it with their phone camera: it counts their visit (for Work › Park visits) and offers a short problem report with the park already filled in. No app or account needed.</p>' +
       '<div class="as-f"><label for="sgP">Which parks</label><select id="sgP"><option value="">All ' + PU.PL.length + " places</option>" + PU.PL.map(function (p) { return p.n; }).sort().map(function (n) { return "<option" + (n === signPark ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("") + "</select></div>" +
       '<div class="as-act"><button class="p" id="sgGo">🖨 Make the signs</button></div><p class="src">Two signs per letter-size page. The form is at ' + esc(REPORT_URL) + " (it needs GitHub Pages turned on for the repo).</p>";
     $("sgGo").onclick = function () { signPark = $("sgP").value; var parks = signPark ? [signPark] : PU.PL.map(function (p) { return p.n; }).sort();
       U.lib("vendor/qrcode.js", function () { return !!window.qrcode; }).then(function () { var pages = [];
         for (var i = 0; i < parks.length; i += 2) pages.push('<div class="signpage">' + parks.slice(i, i + 2).map(function (n) { var url = REPORT_URL + "?p=" + encodeURIComponent(n);
-          return '<div class="sign"><h3>See a problem?</h3><p>Scan to tell the park crew.</p><img alt="" src="' + U.qrURL(url) + '"><p><b>' + esc(n) + "</b></p><small>For emergencies call 911.</small></div>"; }).join("") + "</div>");
+          return '<div class="sign"><h3>Welcome! Scan me</h3><p>Say you\u2019re here, or tell the park crew about a problem.</p><img alt="" src="' + U.qrURL(url) + '"><p><b>' + esc(n) + "</b></p><small>No app or sign-in. For emergencies call 911.</small></div>"; }).join("") + "</div>");
         U.printView(plural(parks.length, "sign"), pages.join(""), { file: "Park report signs", back: function () { UI.start(screenReps); UI.push(screenSigns); } }); }); };
   }
 
