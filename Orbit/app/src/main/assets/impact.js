@@ -49,6 +49,10 @@
     "#puPrint .imp-stats{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0}#puPrint .imp-stats span{font-size:12px;background:#f1f5f9;border-radius:999px;padding:3px 9px}" +
     "#puPrint .imp-hl{margin:6px 0 0;padding-left:18px;font-size:13px}#puPrint .imp-hl li{margin:2px 0}#puPrint .imp-hl small{color:#6b7280}" +
     "#puPrint .imp-photo img{width:100%;height:1.7in;object-fit:cover;border-radius:8px;display:block}#puPrint .imp-photo figcaption{font-size:11px;color:#4b5563;margin-top:3px}" +
+    "#puPrint .imp-q{margin:8px 0;padding:8px 12px;border-left:4px solid #f59e0b;background:#fdf8f2;border-radius:0 8px 8px 0;font-size:14.5px;line-height:1.45}#puPrint .imp-q small{display:block;color:#6b5e50;font-size:12px;margin-top:4px}" +
+    "#puPrint .imp-x{border:0;background:none;color:#9a8b7a;cursor:pointer;font-size:13px}#puPrint .imp-form{margin-top:10px;padding:10px;border:1px solid #f3e1c8;border-radius:10px;background:#fffaf3}" +
+    "#puPrint .imp-form label{display:block;font-size:12.5px;font-weight:700;color:#4b3f33;margin:6px 0}#puPrint .imp-form textarea,#puPrint .imp-form input,#puPrint .imp-form select{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:7px;border:1px solid #d6ccbf;border-radius:7px;font:inherit;font-weight:400}" +
+    "#puPrint .imp-row{display:flex;gap:8px;flex-wrap:wrap}#puPrint .imp-row label{flex:1;min-width:140px}#puPrint .imp-ck{display:flex!important;gap:8px;align-items:flex-start;font-weight:600!important}#puPrint .imp-ck input{width:auto!important;margin-top:2px}#puPrint .imp-msg{color:#b8442f;font-size:12.5px;margin:4px 0}" +
     "#puPrint .imp-photo{margin:0}#puPrint .imp-ed{border:1px solid #f97316;background:#fff;color:#c2410c;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12px;cursor:pointer}" +
     "#puPrint .imp-pick{border:0;background:none;color:#c2410c;font-size:12px;cursor:pointer;padding:0 0 0 4px}" +
     "#puPrint .imp-bars{display:flex;gap:2px;align-items:flex-end;height:34px;margin:6px 0 0}#puPrint .imp-bars b{flex:1;background:#fdba74;border-radius:2px 2px 0 0;min-height:1px}" +
@@ -156,6 +160,78 @@
   function shareURL(p) { var base = location.href.split("#")[0].split("?")[0]; if (!/^https?:/.test(base)) base = "https://bombarules.github.io/ParkUniverse/"; return base + "#impact=" + keyOf(p); }
   var MO = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
+  /* ---------- Testimonials: what residents, visitors and staff said, kept as "testimonial" records so they sync ---------- */
+  var ROLES = ["Resident", "Visitor", "Parent", "Staff", "Contractor", "Board member"];
+  function tmAll() { return recsOf("testimonial").filter(function (a) { return String(a.label || "").trim(); }); }
+  function tmIn(p) { var b = bounds(p); return tmAll().filter(function (a) { var t = ms((a.props || {}).date ? (a.props.date + "T12:00:00") : a.created); return t >= b[0] && t < b[1]; })
+    .sort(function (x, y) { return ms((y.props || {}).date || y.created) - ms((x.props || {}).date || x.created); }); }
+  function tmWho(a) { var p = a.props || {}; return [p.who, p.role && p.who && p.who.indexOf(p.role) >= 0 ? "" : p.role, a.park].filter(Boolean).join(", "); }
+  function tmForm(v, done) { var f = v.querySelector("#tmForm"); if (!f) return; f.hidden = false; f.scrollIntoView({ block: "center", behavior: "smooth" });
+    f.querySelector("#tmSave").onclick = function () { var q = f.querySelector("#tmQ").value.trim(), ok = f.querySelector("#tmOk").checked, msg = f.querySelector("#tmMsg");
+      if (q.length < 8) { msg.textContent = "Write what they said (a sentence or two)."; return; }
+      if (!ok) { msg.textContent = "Check the box once they've said it's OK to share."; return; }
+      var rec = { id: "tm" + A.uid(), type: "testimonial", created: Date.now(), photoCount: 0, cond: "Good", notes: "", park: f.querySelector("#tmPark").value, label: q.slice(0, 600),
+        props: { who: f.querySelector("#tmWho").value.trim().slice(0, 80), role: f.querySelector("#tmRole").value, area: f.querySelector("#tmArea").value, date: f.querySelector("#tmDate").value || U.ymd(), ok: true, by: U.who() } };
+      A.save(rec).then(function () { PU.toast("Testimonial saved. It syncs to the team.", 2500); done(); }, function () { msg.textContent = "Couldn't save. View-only accounts can't add testimonials."; }); };
+    f.querySelector("#tmCancel").onclick = function () { f.hidden = true; }; }
+
+  /* ---------- PowerPoint: one slide per area in the director's format, plus testimonials ---------- */
+  function slides(p) {
+    var D = crunch(p), P = crunch(prevOf(p)), st = stories(keyOf(p)), tms = tmIn(p), pm = p.kind === "year" ? perMonth(p.y) : null, who = U.who();
+    return U.lib("vendor/pptxgen.bundle.js", function () { return !!window.PptxGenJS; }).then(function () {
+      var X = new PptxGenJS(); X.layout = "LAYOUT_WIDE"; X.author = who || "Central Park MCA"; X.company = "Central Park MCA"; X.title = "Our impact — " + nameOf(p);
+      var INK = "1D1A17", ORG = "F59E0B", MUT = "6B5E50", PAPER = "FFFFFF", FONT = "Calibri";
+      var foot = function (s, n) { s.addText("Central Park MCA · " + nameOf(p), { x: 0.5, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: MUT, fontFace: FONT });
+        s.addText(String(n), { x: 12.3, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: MUT, align: "right", fontFace: FONT }); };
+      var img = function (r) { var d = r && r.photo; if (!d) return null; return d.replace(/^data:/, ""); };
+      var n = 1, t = X.addSlide(); t.background = { color: INK };
+      t.addShape(X.ShapeType.rect, { x: 0.6, y: 2.2, w: 0.12, h: 2.2, fill: { color: ORG }, line: { color: ORG } });
+      t.addText("Our impact", { x: 0.95, y: 2.0, w: 11, h: 1.0, fontSize: 44, bold: true, color: "FFFFFF", fontFace: FONT });
+      t.addText(nameOf(p), { x: 0.95, y: 2.95, w: 11, h: 0.8, fontSize: 30, color: "FFB86B", fontFace: FONT });
+      t.addText("Central Park MCA · parks, pools and public spaces", { x: 0.95, y: 3.75, w: 11, h: 0.5, fontSize: 18, color: "D6CCBF", fontFace: FONT });
+      t.addText("Prepared " + new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) + (who ? " by " + who : ""), { x: 0.95, y: 6.4, w: 11, h: 0.4, fontSize: 12, color: "B8AA98", fontFace: FONT });
+      var g = X.addSlide(); g.background = { color: PAPER }; n++;
+      g.addText("At a glance", { x: 0.5, y: 0.4, w: 12, h: 0.8, fontSize: 32, bold: true, color: INK, fontFace: FONT });
+      [[D.tot.reports, "reports logged"], [D.tot.done, "finished"], [D.tot.hot || D.tot.photos, D.tot.hot ? "safety and high priority" : "with a photo"], [D.tot.hours || "—", "crew hours on site"]].forEach(function (f, i) {
+        var x = 0.5 + i * 3.1; g.addShape(X.ShapeType.roundRect, { x: x, y: 2.0, w: 2.85, h: 2.6, fill: { color: "FDF3E6" }, line: { color: "F3E1C8" }, rectRadius: 0.15 });
+        g.addText(String(f[0]), { x: x, y: 2.25, w: 2.85, h: 1.3, fontSize: 54, bold: true, color: "B45309", align: "center", fontFace: FONT });
+        g.addText(f[1], { x: x + 0.2, y: 3.6, w: 2.45, h: 0.7, fontSize: 16, color: INK, align: "center", fontFace: FONT }); });
+      g.addText(AREAS.map(function (a) { return a.name + ": " + D.areas[a.id].headline; }).join("   ·   "), { x: 0.5, y: 5.3, w: 12.3, h: 0.6, fontSize: 13, color: MUT, align: "center", fontFace: FONT });
+      foot(g, n);
+      AREAS.forEach(function (a) { var x = D.areas[a.id], px = P.areas[a.id], s = st[a.id] || {}, story = String(s.text || "").trim() || autoStory(a, x) || "";
+        var ph = (s.photo && D.byId[s.photo] && D.byId[s.photo].photo) ? D.byId[s.photo] : x.photos[0], empty = !x.headline && !x.n && !story && !ph;
+        var sl = X.addSlide(); sl.background = { color: PAPER }; n++;
+        sl.addShape(X.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.16, fill: { color: ORG }, line: { color: ORG } });
+        sl.addText(a.icon + "  " + a.name, { x: 0.5, y: 0.35, w: 7, h: 0.6, fontSize: 22, bold: true, color: INK, fontFace: FONT });
+        if (empty) { sl.addText("Nothing logged in Park Universe for " + nameOf(p) + ".\nAdd one number that matters, a photo and a sentence about who it helped.", { x: 0.5, y: 2.5, w: 12.3, h: 2, fontSize: 22, color: MUT, align: "center", fontFace: FONT });
+          sl.addNotes(a.empty); foot(sl, n); return; }
+        sl.addText(String(x.headline), { x: 0.5, y: 1.1, w: 6.4, h: 1.5, fontSize: 88, bold: true, color: "B45309", fontFace: FONT });
+        var diff = x.headline - px.headline, sub = x.label + (x.done && a.id !== "admin" ? " · " + x.done + " finished" : "") + (p.kind === "month" && (x.headline || px.headline) ? "   " + (diff > 0 ? "▲ " + diff : diff < 0 ? "▼ " + (-diff) : "same") + " vs " + nameOf(prevOf(p)) : "");
+        sl.addText(sub, { x: 0.5, y: 2.6, w: 6.6, h: 0.5, fontSize: 16, color: MUT, fontFace: FONT });
+        if (story) sl.addText(story, { x: 0.5, y: 3.2, w: 6.4, h: 1.5, fontSize: 20, color: INK, italic: !s.text, valign: "top", fontFace: FONT });
+        var hl = x.list.slice(0, 3).map(function (r) { return { text: r.title + (r.place ? " · " + r.place : "") + (r.status === "Done" ? " ✓" : ""), options: { bullet: true, breakLine: true } }; });
+        if (hl.length) sl.addText(hl, { x: 0.5, y: 4.75, w: 6.4, h: 1.4, fontSize: 14, color: INK, valign: "top", fontFace: FONT });
+        var q = tms.filter(function (m) { return (m.props || {}).area === a.id; })[0];
+        if (q) sl.addText([{ text: "“" + q.label + "”", options: { italic: true, breakLine: true } }, { text: "— " + tmWho(q), options: { fontSize: 12, color: MUT } }], { x: 0.5, y: 6.1, w: 6.4, h: 0.85, fontSize: 14, color: INK, fontFace: FONT });
+        if (img(ph)) { sl.addImage({ data: img(ph), x: 7.3, y: 1.1, w: 5.55, h: pm ? 3.7 : 5.0, sizing: { type: "cover", w: 5.55, h: pm ? 3.7 : 5.0 } });
+          sl.addText(ph.title + (ph.place ? " · " + ph.place : ""), { x: 7.3, y: pm ? 4.85 : 6.15, w: 5.55, h: 0.4, fontSize: 11, color: MUT, fontFace: FONT }); }
+        else sl.addText("Add a photo here", { x: 7.3, y: 1.1, w: 5.55, h: pm ? 3.7 : 5.0, fontSize: 16, color: "B8AA98", align: "center", fill: { color: "F5F0EA" }, fontFace: FONT });
+        if (pm) sl.addChart(X.ChartType.bar, [{ name: a.name, labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], values: pm[a.id] }], { x: 7.2, y: 5.25, w: 5.75, h: 1.7, barDir: "col", chartColors: [ORG], showLegend: false, catAxisLabelFontSize: 9, valAxisHidden: true, valGridLine: { style: "none" }, showValue: false });
+        sl.addNotes([story, x.list.slice(0, 6).map(function (r) { return "- " + r.title + (r.place ? " (" + r.place + ")" : ""); }).join("\n"), x.extra.join(" · ")].filter(Boolean).join("\n\n"));
+        foot(sl, n); });
+      for (var i = 0; i < tms.length && i < 9; i += 3) { var ts = X.addSlide(); ts.background = { color: "FDF8F2" }; n++;
+        ts.addText("In their words", { x: 0.5, y: 0.4, w: 12, h: 0.8, fontSize: 32, bold: true, color: INK, fontFace: FONT });
+        tms.slice(i, i + 3).forEach(function (m, j) { var y = 1.45 + j * 1.85;
+          ts.addShape(X.ShapeType.rect, { x: 0.5, y: y, w: 0.08, h: 1.55, fill: { color: ORG }, line: { color: ORG } });
+          ts.addText([{ text: "“" + m.label + "”", options: { fontSize: 20, color: INK, breakLine: true } }, { text: "— " + tmWho(m), options: { fontSize: 13, color: MUT } }], { x: 0.8, y: y, w: 12, h: 1.55, valign: "middle", fontFace: FONT }); });
+        foot(ts, n); }
+      var e = X.addSlide(); e.background = { color: INK }; n++;
+      e.addText("Thank you", { x: 0.95, y: 2.6, w: 11, h: 1.0, fontSize: 44, bold: true, color: "FFFFFF", fontFace: FONT });
+      e.addText(D.tot.reports + " reports · " + D.tot.done + " finished" + (D.tot.hours ? " · " + D.tot.hours + " crew hours on site" : "") + " · " + nameOf(p), { x: 0.95, y: 3.6, w: 11, h: 0.6, fontSize: 18, color: "FFB86B", fontFace: FONT });
+      var file = "MCA impact slides " + keyOf(p) + ".pptx";
+      if (window.AndroidApp && AndroidApp.saveBase64) return X.write({ outputType: "base64" }).then(function (b64) { AndroidApp.saveBase64(file, "application/vnd.openxmlformats-officedocument.presentationml.presentation", b64); return n; });
+      return X.writeFile({ fileName: file }).then(function () { return n; }); }); }
+
   function render(p) {
     cur = p = p || cur || defaultPeriod(); var D = crunch(p), P = crunch(prevOf(p)), key = keyOf(p), st = stories(key), canEdit = !U.ro();
     var pm = p.kind === "year" ? perMonth(p.y) : null, fact = function (n, l) { return '<div class="fact"><b>' + n + "</b><span>" + esc(l) + "</span></div>"; };
@@ -177,14 +253,30 @@
         (x.extra.length ? '<div class="imp-stats">' + x.extra.map(function (e) { return "<span>" + esc(e) + "</span>"; }).join("") + "</div>" : "") +
         (hl.length ? '<ul class="imp-hl">' + hl.join("") + "</ul>" : "") + bars + "</div>" +
         (ph ? '<figure class="imp-photo"><img alt="" data-src="' + esc(ph.id) + '"><figcaption>' + esc(ph.title) + (ph.place ? " · " + esc(ph.place) : "") + "</figcaption></figure>" : "<div></div>") + "</div></section>"; });
+    var tms = tmIn(p), areaName = function (id) { var z = AREAS.filter(function (q) { return q.id === id; })[0]; return z ? z.name : ""; };
+    h += '<section class="imp-area imp-tm"><div class="imp-head"><i>💬</i><h2>In their words</h2>' + (canEdit ? '<button class="imp-ed noprint" id="tmAdd" type="button">＋ Testimonial</button>' : "") + "</div>" +
+      (tms.length ? tms.map(function (m) { return '<blockquote class="imp-q">“' + esc(m.label) + '”<small>— ' + esc(tmWho(m)) + (areaName((m.props || {}).area) ? " · " + esc(areaName(m.props.area)) : "") +
+        (canEdit ? ' <button class="imp-x noprint" data-tmdel="' + esc(m.id) + '" type="button" aria-label="Remove">✕</button>' : "") + "</small></blockquote>"; }).join("")
+        : '<p class="none">No testimonials for ' + esc(nameOf(p)) + ' yet. ' + (canEdit ? "Add what residents, visitors and staff said about the work, with their OK to share." : "") + "</p>") +
+      (canEdit ? '<div id="tmForm" class="imp-form noprint" hidden><label>What they said<textarea id="tmQ" rows="3" maxlength="600" placeholder="The new swings at Elmira Park are the reason we go every day."></textarea></label>' +
+        '<div class="imp-row"><label>Who (first name or description)<input id="tmWho" maxlength="80" placeholder="Maria, mom of two"></label><label>They are a<select id="tmRole">' + ROLES.map(function (r) { return "<option>" + r + "</option>"; }).join("") + "</select></label></div>" +
+        '<div class="imp-row"><label>Area<select id="tmArea">' + AREAS.map(function (a) { return '<option value="' + a.id + '">' + esc(a.name) + "</option>"; }).join("") + '</select></label><label>Park or place<select id="tmPark"><option value="">—</option>' +
+        PU.PL.map(function (q) { return q.n; }).sort().map(function (n) { return "<option>" + esc(n) + "</option>"; }).join("") + '</select></label><label>Date<input id="tmDate" type="date" value="' + esc(p.kind === "month" && keyOf(p) !== U.ymd().slice(0, 7) ? keyOf(p) + "-15" : U.ymd()) + '"></label></div>' +
+        '<label class="imp-ck"><input type="checkbox" id="tmOk"> They said it\u2019s OK to share this at the annual meeting and in MCA reports.</label><p id="tmMsg" class="imp-msg"></p>' +
+        '<button class="imp-ed" id="tmSave" type="button">Save testimonial</button> <button class="imp-ed" id="tmCancel" type="button" style="border-color:#d6ccbf;color:#6b5e50">Cancel</button></div>' : "") + "</section>";
     h += '<p class="sub" style="margin-top:12px;font-size:11.5px">How areas are counted: field reports by category (Aquatics = Pools; Communications = Signs, Contacts, Maps; Administration = HR, Days, team; Community = Residence, Graffiti, Security, Homeless, Abandoned vehicles; Events = Events; everything else is Maintenance), plus check-ins, repairs, storms and resident reports from park signs. "Finished" counts reports marked Done in this period.</p></div>';
 
     U.printView("Impact · " + nameOf(p), h, { file: "MCA impact report " + key, back: function () { if (location.hash.indexOf("#impact") === 0) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} },
-      bar: '<button id="impPrev" aria-label="Previous">‹</button>' + picker(p) + '<button id="impNext" aria-label="Next">›</button>',
+      bar: '<button id="impPrev" aria-label="Previous">‹</button>' + picker(p) + '<button id="impNext" aria-label="Next">›</button><button id="impPptx" title="Download PowerPoint slides">⬇ Slides</button>',
       after: function (v) {
         v.querySelector("#impPrev").onclick = function () { render(prevOf(cur)); };
         v.querySelector("#impNext").onclick = function () { render(cur.kind === "year" ? { kind: "year", y: cur.y + 1 } : cur.m === 11 ? { kind: "month", y: cur.y + 1, m: 0 } : { kind: "month", y: cur.y, m: cur.m + 1 }); };
         v.querySelector("#impPer").onchange = function () { var q = parseKey(this.value); if (q) render(q); };
+        var pb = v.querySelector("#impPptx"); if (pb) pb.onclick = function () { pb.disabled = true; pb.textContent = "Making slides…";
+          slides(cur).then(function (n) { PU.toast(n + " slides saved as a PowerPoint file.", 3500); }, function (e) { PU.toast("Couldn't make the slides: " + (e && e.message || e), 5000); })
+            .then(function () { pb.disabled = false; pb.textContent = "⬇ Slides"; }); };
+        var ta = v.querySelector("#tmAdd"); if (ta) ta.onclick = function () { tmForm(v, function () { render(cur); }); };
+        [].forEach.call(v.querySelectorAll("[data-tmdel]"), function (b) { b.onclick = function () { var a = A.byId(b.getAttribute("data-tmdel")); if (!a || !confirm("Remove this testimonial?")) return; A.remove(a).then(function () { render(cur); }); }; });
         [].forEach.call(v.querySelectorAll("img[data-src]"), function (im) { var r = D.byId[im.getAttribute("data-src")]; if (r && r.photo) im.src = r.photo; });
         var cp = v.querySelector("#impCopy"); if (cp) cp.onclick = function () { var inp = v.querySelector("#impLink"); inp.select(); var ok = function () { PU.toast("Link copied. The director signs in with a Viewer account to open it.", 4000); };
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(ok, function () { try { document.execCommand("copy"); ok(); } catch (e) {} }); else { try { document.execCommand("copy"); ok(); } catch (e) {} } };
