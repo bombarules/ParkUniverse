@@ -31,9 +31,29 @@ textarea{min-height:110px;resize:vertical}
 .done{text-align:center;padding:28px 10px}.done b{display:block;font-size:22px;margin-bottom:6px;color:var(--ok)}
 .hp{position:absolute;left:-5000px;width:1px;height:1px;overflow:hidden}
 .em{margin:16px 0 0;font-size:13.5px;color:var(--mut);text-align:center}
+.visit{margin-bottom:16px}.visit .ok{display:flex;align-items:center;gap:10px;font-weight:800;font-size:17px;color:var(--ok)}
+.visit .ok i{font-style:normal;display:inline-grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ok);color:var(--card);font-size:17px;flex:none}
+.steps{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.step{border:1px solid var(--line);border-radius:12px;padding:8px;text-align:center}
+.step span{display:block;font-size:13px;color:var(--mut);font-weight:700}.step div{display:flex;align-items:center;justify-content:space-between;margin-top:4px}
+.step button{width:34px;height:34px;border-radius:50%;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:19px;cursor:pointer}
+.step b{font-size:19px;min-width:22px}
+h2.sect{font-size:19px;margin:6px 0 10px}
 </style></head><body><main>
-<h1>Report a park problem</h1>
-<p class="sub">Tell the Central Park grounds crew about something broken, unsafe or messy. It takes a minute.</p>
+<h1 id="h1">Report a park problem</h1>
+<p class="sub" id="sub">Tell the Central Park grounds crew about something broken, unsafe or messy. It takes a minute.</p>
+<div class="card visit" id="visit" hidden>
+  <div class="ok" id="vOk"><i>&#10003;</i><span id="vMsg">Counting your visit&hellip;</span></div>
+  <p class="note">We count visits to each park so the crew can plan mowing, trash runs and repairs. Nothing about you is saved.</p>
+  <div id="vMore">
+    <label>Who&rsquo;s with you? <small>(optional)</small></label>
+    <div class="steps" id="vSteps"></div>
+    <label>What brought you? <small>(optional)</small></label>
+    <div class="chips" id="vActs"></div>
+    <button class="go" id="vSave" type="button" style="margin-top:14px;padding:12px">Save</button>
+    <p class="note" id="vNote"></p>
+  </div>
+</div>
+<h2 class="sect" id="probH" hidden>See a problem?</h2>
 <div class="card" id="form">
   <div id="placeBox"></div>
   <label>What kind of problem?</label>
@@ -67,6 +87,32 @@ textarea{min-height:110px;resize:vertical}
   var q=new URLSearchParams(location.search),place=(q.get("p")||"").slice(0,120);
   if(place){$("placeBox").innerHTML='<label style="margin-top:0">Park</label><div class="place"></div>';$("placeBox").querySelector(".place").textContent=place;document.title="Report a problem at "+place}
   else $("placeBox").innerHTML='<label for="place" style="margin-top:0">Which park?</label><input type="text" id="place" maxlength="120" placeholder="Park name or nearest street">';
+  /* Visit count: opening this page from a park sign counts one visit (once per phone per park every 2 hours, on the server).
+     Who's with them and what brought them are optional. Nothing personal is stored: the phone id is a random code kept on this phone. */
+  var zone=(q.get("z")||"").slice(0,80),vid=null,dev="";
+  if(place){
+    try{dev=localStorage.getItem("pu-visit-dev")||"";if(!/^[a-z0-9]{16}$/.test(dev)){dev=Array.from(crypto.getRandomValues(new Uint8Array(16)),function(b){return "abcdefghijklmnopqrstuvwxyz0123456789"[b%36]}).join("");localStorage.setItem("pu-visit-dev",dev)}}catch(e){dev="x"+Math.random().toString(36).slice(2,17)}
+    $("h1").textContent="Welcome to "+place;$("sub").textContent=zone?zone+" · thanks for stopping by.":"Thanks for stopping by.";
+    $("visit").hidden=false;$("probH").hidden=false;$("form").querySelector("#placeBox").hidden=true;
+    var party={adults:1,kids:0,dogs:0},act="";
+    [["adults","Adults"],["kids","Kids"],["dogs","Dogs"]].forEach(function(k){var d=document.createElement("div");d.className="step";
+      d.innerHTML='<span></span><div><button type="button" aria-label="Fewer">&minus;</button><b>0</b><button type="button" aria-label="More">+</button></div>';
+      d.querySelector("span").textContent=k[1];var b=d.querySelector("b");b.textContent=party[k[0]];
+      var bs=d.querySelectorAll("button");bs[0].onclick=function(){party[k[0]]=Math.max(0,party[k[0]]-1);b.textContent=party[k[0]]};bs[1].onclick=function(){party[k[0]]=Math.min(30,party[k[0]]+1);b.textContent=party[k[0]]};
+      $("vSteps").appendChild(d)});
+    ["Playground","Walk or run","Dog walk","Sports","Picnic","Event","Pool","Just passing"].forEach(function(c){var b=document.createElement("button");b.type="button";b.textContent=c;b.setAttribute("aria-pressed","false");
+      b.onclick=function(){act=act===c?"":c;[].forEach.call($("vActs").children,function(x){x.setAttribute("aria-pressed",x.textContent===act)})};$("vActs").appendChild(b)});
+    var vsb=null;function client(){if(!vsb&&window.supabase)vsb=supabase.createClient(URL_,KEY,{auth:{persistSession:false,autoRefreshToken:false}});return vsb}
+    var logged=function(){var c=client();if(!c){$("vMsg").textContent="Couldn’t count your visit (the page didn’t load fully).";$("vMore").hidden=true;return}
+      c.rpc("pu_visit_log",{p_park:place,p_zone:zone||null,p_device:dev}).then(function(r){if(r.error)throw r.error;vid=r.data;$("vMsg").textContent="You’re counted. Thanks for visiting!"})
+       .catch(function(){$("vMsg").textContent="Couldn’t count your visit right now. You can still report a problem below.";$("vOk").querySelector("i").textContent="!";$("vMore").hidden=true})};
+    logged();
+    $("vSave").onclick=function(){var c=client(),btn=this;if(!c||!vid){$("vNote").textContent="Your visit isn’t counted yet. Try again in a moment.";return}
+      btn.disabled=true;btn.textContent="Saving…";
+      c.rpc("pu_visit_party",{p_id:vid,p_device:dev,p_adults:party.adults,p_kids:party.kids,p_dogs:party.dogs,p_activity:act||null}).then(function(r){if(r.error)throw r.error;
+        btn.textContent="Saved";$("vNote").textContent=r.data?"✓ Thanks! That helps the crew plan.":"That visit is too old to change. Scan the sign again next time."})
+       .catch(function(){btn.disabled=false;btn.textContent="Save";$("vNote").textContent="Couldn’t save. Check your connection and try again."})};
+  }
   CATS.forEach(function(c){var b=document.createElement("button");b.type="button";b.textContent=c;b.setAttribute("aria-pressed","false");
     b.onclick=function(){cat=c;[].forEach.call($("cats").children,function(x){x.setAttribute("aria-pressed",x===b)})};$("cats").appendChild(b)});
   function err(t){$("err").textContent=t||"";$("err").hidden=!t}
@@ -80,7 +126,7 @@ textarea{min-height:110px;resize:vertical}
   $("locBtn").onclick=function(){if(!navigator.geolocation){$("locNote").textContent="This phone can\u2019t share its location.";return}
     $("locNote").textContent="Finding you\u2026";navigator.geolocation.getCurrentPosition(function(p){loc={lat:+p.coords.latitude.toFixed(6),lng:+p.coords.longitude.toFixed(6)};$("locNote").textContent="\u2713 Location added (within about "+Math.round(p.coords.accuracy)+" m)."},
       function(){$("locNote").textContent="Location wasn\u2019t shared. That\u2019s fine; describe the spot instead."},{enableHighAccuracy:true,timeout:15000})};
-  $("send").onclick=function(){err("");var where=place||($("place")&&$("place").value.trim())||"",msg=$("msg").value.trim();
+  $("send").onclick=function(){err("");var where=place?place+(zone?" \u00b7 "+zone:""):(($("place")&&$("place").value.trim())||""),msg=$("msg").value.trim();
     if(!where)return err("Say which park.");if(msg.length<3)return err("Describe what you saw.");
     if($("website").value){$("form").hidden=true;$("done").hidden=false;return}
     if(!window.supabase){return err("The page didn\u2019t load fully. Check your connection and reload.")}

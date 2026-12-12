@@ -242,6 +242,20 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.18.0
+- **Park visits** (Work › Park visits): visitor counts from the QR code on park signs. Opening the sign page counts one visit
+  per phone per park every 2 hours (Supabase `pu_visits`, written only through `pu_visit_log` / `pu_visit_party`); residents
+  can add who's with them (adults, kids, dogs) and what brought them. Nothing personal is stored.
+  - Parks ranked by visits for a month, change from last month and the same month last year (same days while a month is
+    still going), rank and comparison with the average park, busiest days and times, 12-month chart, crew time on site.
+  - **Zones**: name a zone and draw it on the map (new "Park zone" shape). Each zone can have its own sign
+    (`report.html?p=Park&z=Zone`), so big parks show which parts get used; zone rows also count mapped items inside.
+  - **Neighborhood** card: US Census ACS 5-year data for the census tracts within 800 m of the park (people, kids, median
+    age, households, owners and renters, who moved in during the last year, population change since 2022), fetched on the
+    phone from api.census.gov and tigerweb.geo.census.gov and kept for 30 days.
+- Park signs now say "Welcome! Scan me" (count a visit or report a problem). Existing signs keep working and start counting.
+- Today card on Reports no longer counts park pin moves as "park issues".
+
 ## v2.17.0
 - **Impact report** for the executive director: Work → **🌟 Impact report**, or the link
   `https://bombarules.github.io/ParkUniverse/#impact` (add `=2026-11` for one month or `=2026` for the whole year).

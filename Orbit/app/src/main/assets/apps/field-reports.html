@@ -544,12 +544,10 @@ function drawToday(){var el=$('todayLine');if(!el||todayBusy)return;todayBusy=tr
    ck=live.filter(function(a){return a.type==='checkin'&&ms(p(a).inAt)>=d0}),places={},people={};
   ck.forEach(function(a){places[key(a.park)]=1;people[String(p(a).who||'').trim()]=1});
   var cnt=function(t,f){return live.filter(function(a){return a.type===t&&ms(f?f(a):a.created)>=d0&&(!f||true)}).length};
-  var used=cnt('supuse'),steps=cnt('tick',function(a){return p(a).t||a.created}),td=live.filter(function(a){return p(a).source==='t-deck'&&ms(a.created)>=d0}).length,
-   fixes=cnt('parkfix');
+  var used=cnt('supuse'),steps=cnt('tick',function(a){return p(a).t||a.created}),td=live.filter(function(a){return p(a).source==='t-deck'&&ms(a.created)>=d0}).length;
   var bits=[];
   if(ck.length)bits.push(Object.keys(places).length+(Object.keys(places).length===1?' place':' places')+' checked in'+(Object.keys(people).length>1?' by '+Object.keys(people).length+' people':''));
   if(nRep)bits.push(nRep+(nRep===1?' new report':' new reports'));
-  if(fixes)bits.push(fixes+(fixes===1?' park issue':' park issues'));
   if(steps)bits.push(steps+(steps===1?' checklist step':' checklist steps'));
   if(used)bits.push(used+(used===1?' supply use':' supply uses'));
   if(td)bits.push(td+' T-Deck '+(td===1?'mark':'marks'));
