@@ -240,7 +240,20 @@ Work → **Add to the map**:
 
 ## Tag scanners (v2.9)
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
-  sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`.
+  sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
+
+## v2.17.0
+- **Impact report** for the executive director: Work → **🌟 Impact report**, or the link
+  `https://bombarules.github.io/ParkUniverse/#impact` (add `=2026-11` for one month or `=2026` for the whole year).
+  One page set out by his six areas: Aquatics, Communications, Administration / Finance, General community changes,
+  Maintenance / public spaces and Events. Each area shows one number that matters, the change from last month, a photo,
+  a sentence about who it helped and the top highlights. The whole-year view adds a bar per month for each area.
+- Built from what the team already logs: field reports by category (Pools → Aquatics; Signs, Contacts, Maps →
+  Communications; HR, Days, Cool → Administration; Residence, Graffiti, Security, Cops, Homeless, Abandoned vehicles →
+  Community; Events → Events; everything else → Maintenance), plus check-ins (crew hours, pool visits), repairs,
+  storms, backflow tests, supply uses and resident reports from park signs.
+- Admins and editors can tap **✎ Who it helped** to write each area's sentence and 📷 next to a highlight to pick its
+  photo. Both sync to the team. The director signs in with a **Viewer** account: he can read and Print / PDF, nothing else.
 
 ## v2.16.0
 - Reports home: a **Today** card lists everything logged today, not only reports: places checked in (duplicates from two
