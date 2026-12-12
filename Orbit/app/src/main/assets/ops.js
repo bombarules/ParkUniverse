@@ -845,7 +845,7 @@
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   window.bombaOpen = function (what) { go(what === "due" || what === "tasks" || what === "storm" ? what : "hub"); };
   window.addEventListener("hashchange", hashGo);
-  window.PUOps = { open: function (w) { go(w || "hub"); }, addTile: addTile, refreshBadges: function () { refreshBadges(); },
+  window.PUOps = { taskScreen: screenTasks,  open: function (w) { go(w || "hub"); }, addTile: addTile, refreshBadges: function () { refreshBadges(); },
     ui: { start: start, push: push, title: title, action: action, redraw: redraw, close: close, hide: hide, isOpen: sheetOpen, body: function () { return $("opBody"); }, openThing: openThing },
     util: { ymd: ymd, parseYmd: parseYmd, addDays: addDays, addYears: addYears, daysUntil: daysUntil, niceDay: niceDay, niceTime: niceTime, niceStamp: niceStamp, slug: slug, plural: plural, nameOf: nameOf, who: who, needWho: needWho, ro: ro, things: things, recs: recs, esc: esc, LS: LS, printView: printView, lib: lib, qrURL: function (t) { return qrURL(t); }, nearSort: nearSort }, decorateCard: decorateCard, dueList: dueList, dueCounts: dueCounts, tasks: tasks, newTask: newTask, activeStorm: activeStorm, steps: steps, coverage: coverage, checklist: checklist,
     frAt: frAt, frName: frName, printTags: printTags, scan: scan, settings: settings, usageTot: usageTot, POOL_STEPS: POOL_STEPS, activeStormId: function () { var r = activeStorm(); return r ? r.id : ""; }, startStorm: function (name) { return startStorm(name); }, tagId: tagId, tagText: tagText, decodeImage: decodeImage, monthlySummary: monthlySummary, summaryData: summaryData, checkUpdate: checkUpdate, newer: newer, refresh: refreshAll, close: close };
