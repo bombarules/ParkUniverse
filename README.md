@@ -242,6 +242,16 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.20.0
+- Impact report → **⬇ Slides**: a PowerPoint deck in the director's format for the month or year shown. Title, At a glance,
+  one slide per area (one number that matters with the change from the period before, a photo, the "who it helped" sentence,
+  top highlights and a quote from that area; the whole-year deck adds a bar chart by month), testimonials ("In their
+  words") and a closing slide. Areas with nothing logged get a slide to fill in. Speaker notes carry the highlights.
+  Built on the phone with PptxGenJS (`vendor/pptxgen.bundle.js`); on Android it opens "Save as".
+- **Testimonials** ("In their words" on the Impact report): admins and editors add what residents, visitors and staff said,
+  who said it, the area, park and date, and must confirm the person said it's OK to share. Stored as `testimonial`
+  records, so they sync, print and go into the slides.
+
 ## v2.19.0
 - **Today's plan** (Work › 🧭 Today's plan):
   - **Needs attention**: every park and pool gets a score from the last 30 days, with the reasons listed: open repair
