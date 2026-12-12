@@ -1,6 +1,6 @@
-/* Park Universe: Impact report for the executive director
+/* Park Universe: MCA Monthly Impact, the executive director's report
  *
- * Work > Impact report (web link: #impact). One page per month, or the whole year, set out by the director's six areas:
+ * Work > MCA Monthly Impact (web link: #impact). One page per month, or the whole year, set out by the director's six areas:
  * Aquatics, Communications, Administration / Finance, General community changes, Maintenance / public spaces, Events.
  * Each area leads with one number that matters, a photo, a sentence about who it helped, and the top highlights.
  *
@@ -159,7 +159,7 @@
   function render(p) {
     cur = p = p || cur || defaultPeriod(); var D = crunch(p), P = crunch(prevOf(p)), key = keyOf(p), st = stories(key), canEdit = !U.ro();
     var pm = p.kind === "year" ? perMonth(p.y) : null, fact = function (n, l) { return '<div class="fact"><b>' + n + "</b><span>" + esc(l) + "</span></div>"; };
-    var h = '<div class="paper"><div class="imp-top"><div><h1>Our impact — ' + esc(nameOf(p)) + '</h1><p class="sub">Central Park MCA · parks, pools and public spaces · prepared ' +
+    var h = '<div class="paper"><div class="imp-top"><div><h1>MCA Monthly Impact — ' + esc(nameOf(p)) + '</h1><p class="sub">Central Park · parks, pools and public spaces · prepared ' +
       esc(new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })) + (U.who() ? " by " + esc(U.who()) : "") + "</p></div></div>" +
       '<div class="imp-share noprint"><span>Link for the director:</span><input id="impLink" readonly value="' + esc(shareURL(p)) + '"><button class="imp-ed" id="impCopy" type="button">Copy</button></div>' +
       '<div class="facts">' + fact(D.tot.reports, "reports logged") + fact(D.tot.done, "finished") + (D.tot.hot ? fact(D.tot.hot, "safety and high priority") : fact(D.tot.photos, "with a photo")) + fact(D.tot.hours || "—", "crew hours on site") + "</div>";
@@ -179,7 +179,8 @@
         (ph ? '<figure class="imp-photo"><img alt="" data-src="' + esc(ph.id) + '"><figcaption>' + esc(ph.title) + (ph.place ? " · " + esc(ph.place) : "") + "</figcaption></figure>" : "<div></div>") + "</div></section>"; });
     h += '<p class="sub" style="margin-top:12px;font-size:11.5px">How areas are counted: field reports by category (Aquatics = Pools; Communications = Signs, Contacts, Maps; Administration = HR, Days, team; Community = Residence, Graffiti, Security, Homeless, Abandoned vehicles; Events = Events; everything else is Maintenance), plus check-ins, repairs, storms and resident reports from park signs. "Finished" counts reports marked Done in this period.</p></div>';
 
-    U.printView("Impact · " + nameOf(p), h, { file: "MCA impact report " + key, back: function () { if (location.hash.indexOf("#impact") === 0) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} },
+    if (!render.t0) render.t0 = document.title; document.title = "MCA Monthly Impact · " + nameOf(p);
+    U.printView("MCA Monthly Impact · " + nameOf(p), h, { file: "MCA Monthly Impact " + key, back: function () { document.title = render.t0 || document.title; if (location.hash.indexOf("#impact") === 0) try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} },
       bar: '<button id="impPrev" aria-label="Previous">‹</button>' + picker(p) + '<button id="impNext" aria-label="Next">›</button>',
       after: function (v) {
         v.querySelector("#impPrev").onclick = function () { render(prevOf(cur)); };
@@ -195,7 +196,7 @@
       } });
   }
 
-  O.addTile({ id: "impact", icon: "🌟", title: "Impact report", after: "summary", sub: function () { return "Director’s six areas, by month or year"; },
+  O.addTile({ id: "impact", icon: "🌟", title: "MCA Monthly Impact", after: "summary", sub: function () { return "Director’s six areas, by month or year"; },
     open: function () { if (window.PUTeam && PUTeam.loadReps) PUTeam.loadReps().then(function () { if (document.getElementById("puPrint") && cur) render(cur); }, function () {}); render(null); } });
 
   /* #impact or #impact=2026-11 / #impact=2026 opens the report straight away (the link the director keeps) */
