@@ -242,8 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.17.1
+- The Impact report is now called **MCA Monthly Impact** (Work tile, page heading, browser tab and PDF file name). The `#impact` link is unchanged.
+
 ## v2.17.0
-- **Impact report** for the executive director: Work → **🌟 Impact report**, or the link
+- **MCA Monthly Impact** report for the executive director: Work → **🌟 MCA Monthly Impact**, or the link
   `https://bombarules.github.io/ParkUniverse/#impact` (add `=2026-11` for one month or `=2026` for the whole year).
   One page set out by his six areas: Aquatics, Communications, Administration / Finance, General community changes,
   Maintenance / public spaces and Events. Each area shows one number that matters, the change from last month, a photo,
