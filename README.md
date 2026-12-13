@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.22.0
+- **Orchid Dusk theme** across the whole app: the map buttons and dock, Places, Assets, the park card, Fly over, the Apps drawer, Work (and Today's plan, Park visits), Reports and Live screens all share one look: plum night background, orchid-to-periwinkle main buttons and rose for Fly / Add. Replaces the teal map buttons and the Sunrise orange on Work and Reports. Map markers keep their colors.
+
 ## v2.21.0
 - **Work** opens borderless and full screen (no rounded edges or border), on phones and computers.
 
