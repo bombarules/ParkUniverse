@@ -45,39 +45,39 @@
 
   /* ---------------- the Work sheet (one sheet, a stack of screens) ---------------- */
   var css = '\
-.op-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.op-sl{margin:2px 2px 10px;font-size:13px;font-weight:800;color:var(--mut)}.op-secbox{margin-bottom:6px}.op-secbox[hidden]{display:none}.op-sec{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 10px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:rgba(255,255,255,.05);text-align:left;color:inherit}.op-sec span{font-size:17px;font-weight:800}.op-sec small{flex:1;min-width:0;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-sec em{font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:var(--acc,#3b6cff);color:#fff}.op-sec em.hot{background:#ef4444}.op-sec i{font-style:normal;font-size:24px;line-height:1;color:var(--mut);transition:transform .15s}.op-sec.open i{transform:rotate(90deg)}\
-.op-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:16px 15px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.05);min-height:104px;gap:4px}\
+.op-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.op-sl{margin:2px 2px 10px;font-size:13px;font-weight:800;color:var(--mut)}.op-secbox{margin-bottom:6px}.op-secbox[hidden]{display:none}.op-sec{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 10px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:rgba(29,42,32,.05);text-align:left;color:inherit}.op-sec span{font-size:17px;font-weight:800}.op-secimg{width:30px;height:30px;flex:none;object-fit:contain}.op-sec small{flex:1;min-width:0;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-sec em{font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:var(--acc,#2f5d3a);color:#fff}.op-sec em.hot{background:#ef4444}.op-sec i{font-style:normal;font-size:24px;line-height:1;color:var(--mut);transition:transform .15s}.op-sec.open i{transform:rotate(90deg)}\
+.op-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:16px 15px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(29,42,32,.05);min-height:104px;gap:4px}\
 .op-tile i{font-style:normal;font-size:28px;line-height:1.1;margin-bottom:2px}.op-tile b{font-size:17px;font-weight:800}.op-tile small{color:var(--mut);font-size:13.5px;line-height:1.3}\
-.op-tile em{position:absolute;right:10px;top:10px;font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:#3b6cff;color:#ffffff}\
+.op-tile em{position:absolute;right:10px;top:10px;font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:#2f5d3a;color:#ffffff}\
 .op-tile em.hot{background:#ef4444;color:#fff}.op-tile em.z{display:none}\
 .op-tile.on{border-color:#7cc8ff;background:rgba(124,200,255,.12)}\
 .op-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 2px;border:0;border-bottom:1px solid var(--line);background:none}\
 .op-row>span{flex:1;min-width:0}.op-row b{display:block;font-size:15px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.op-row small{display:block;color:var(--mut);font-size:12.5px}\
-.op-row img{width:32px;height:32px;flex:none}.op-row .when{flex:none;font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(255,255,255,.08);white-space:nowrap}\
+.op-row img{width:32px;height:32px;flex:none}.op-row .when{flex:none;font-size:12.5px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(29,42,32,.08);white-space:nowrap}\
 .op-row .when.late{background:#ef4444;color:#fff}.op-row .when.soon{background:#eab308;color:#221a00}.op-row .when.ok{background:rgba(52,211,153,.22);color:#7ff0c2}\
-.op-row .go{flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.06);padding:7px 10px;font-weight:800;font-size:12.5px}\
-.op-tick{flex:none;width:44px;height:44px;border-radius:13px;border:2px solid var(--line);background:rgba(255,255,255,.04);font-size:22px;line-height:1;display:grid;place-items:center;color:transparent}\
-.op-tick[aria-pressed=true]{background:linear-gradient(135deg,#4f7cff,#2f5bea);border-color:transparent;color:#ffffff}\
-.op-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 2px}.op-bar i{display:block;height:100%;background:linear-gradient(90deg,#4f7cff,#2f5bea);width:0;transition:width .3s}\
-.op-note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(255,255,255,.04);font-size:13.5px}\
+.op-row .go{flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(29,42,32,.06);padding:7px 10px;font-weight:800;font-size:12.5px}\
+.op-tick{flex:none;width:44px;height:44px;border-radius:13px;border:2px solid var(--line);background:rgba(29,42,32,.04);font-size:22px;line-height:1;display:grid;place-items:center;color:transparent}\
+.op-tick[aria-pressed=true]{background:linear-gradient(135deg,#3a6e46,#2f5d3a);border-color:transparent;color:#ffffff}\
+.op-bar{height:8px;border-radius:8px;background:rgba(29,42,32,.1);overflow:hidden;margin:8px 0 2px}.op-bar i{display:block;height:100%;background:linear-gradient(90deg,#3a6e46,#2f5d3a);width:0;transition:width .3s}\
+.op-note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(29,42,32,.04);font-size:13.5px}\
 .op-note.warn{border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.08)}\
-.op-box{border:1px solid var(--line);border-radius:14px;padding:4px 10px 8px;margin:10px 0;background:rgba(255,255,255,.03)}\
+.op-box{border:1px solid var(--line);border-radius:14px;padding:4px 10px 8px;margin:10px 0;background:rgba(29,42,32,.03)}\
 .op-box h4{margin:8px 0 2px;font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)}\
 .op-mini{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;font-size:13.5px}\
 .op-mini:first-of-type{border-top:0}.op-mini span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.op-mini small{color:var(--mut);flex:none}\
-.dock button{position:relative}.dock .bdg{position:absolute;top:1px;left:calc(50% + 6px);min-width:17px;height:17px;line-height:17px;padding:0 5px;border-radius:9px;background:var(--acc,#3b6cff);color:#ffffff;font-size:10.5px;font-weight:800;font-style:normal}\
+.dock button{position:relative}.dock .bdg{position:absolute;top:1px;left:calc(50% + 6px);min-width:17px;height:17px;line-height:17px;padding:0 5px;border-radius:9px;background:var(--acc,#2f5d3a);color:#ffffff;font-size:10.5px;font-weight:800;font-style:normal}\
 .dock .bdg.hot{background:#ef4444;color:#fff}.dock .bdg.z{display:none}\
-.op-upd{position:fixed;left:10px;right:10px;top:calc(60px + env(safe-area-inset-top,0px));z-index:6;max-width:520px;margin:0 auto;border-radius:14px;padding:9px 10px 9px 14px;display:flex;align-items:center;gap:8px;font-size:13.5px;background:#1e40af;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45)}\
-.op-upd span{flex:1}.op-upd button{border:0;border-radius:10px;padding:7px 12px;font-weight:800;background:#fff;color:#ffffff}.op-upd .x2{background:rgba(255,255,255,.18);color:#fff}\
+.op-upd{position:fixed;left:10px;right:10px;top:calc(60px + env(safe-area-inset-top,0px));z-index:6;max-width:520px;margin:0 auto;border-radius:14px;padding:9px 10px 9px 14px;display:flex;align-items:center;gap:8px;font-size:13.5px;background:#2f5d3a;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45)}\
+.op-upd span{flex:1}.op-upd button{border:0;border-radius:10px;padding:7px 12px;font-weight:800;background:#fff;color:#2f5d3a}.op-upd .x2{background:rgba(255,255,255,.18);color:#fff}\
 .touring .op-upd,.placing .op-upd,.layering .op-upd{display:none}\
-.cardops{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.cardops button{flex:1 1 auto;padding:7px 8px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:12px;white-space:nowrap}\
+.cardops{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.cardops button{flex:1 1 auto;padding:7px 8px;border-radius:11px;border:1px solid var(--line);background:rgba(29,42,32,.06);font-weight:700;font-size:12px;white-space:nowrap}\
 .cardops button.hot{border-color:#ef4444;color:#ffb4ab}.cardops button.pool{border-color:rgba(34,211,238,.55);color:#a5f3fc}.cardops button.storm{border-color:#7cc8ff;color:#cfe9ff}\
 .op-scan{display:block;width:100%;max-height:38vh;object-fit:contain;border-radius:12px;margin:8px 0;background:#000}\
 #puPrint{position:fixed;inset:0;z-index:40;background:#e9edf2;color:#111827;overflow:auto;color-scheme:light;font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}\
-#puPrint .pbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#141c33;color:#fff}\
+#puPrint .pbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#2f5d3a;color:#fff}\
 #puPrint .pbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
 #puPrint .pbar button,#puPrint .pbar select{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:rgba(255,255,255,.16);color:#fff;font-size:13.5px}\
-#puPrint .pbar select option{color:#111}#puPrint .pbar .go{background:linear-gradient(135deg,#4f7cff,#2f5bea);color:#ffffff}\
+#puPrint .pbar select option{color:#111}#puPrint .pbar .go{background:linear-gradient(135deg,#3a6e46,#2f5d3a);color:#ffffff}\
 #puPrint .paper{background:#fff;max-width:8.5in;margin:14px auto;padding:.55in .6in;box-shadow:0 2px 14px rgba(0,0,0,.18)}\
 #puPrint h1{font-size:24px;margin:0 0 2px;letter-spacing:-.01em}#puPrint h2{font-size:15px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid #0b2238}\
 #puPrint .sub{color:#4b5563;margin:0 0 14px}#puPrint table{width:100%;border-collapse:collapse;font-size:12.5px}\
@@ -99,23 +99,22 @@
 #puPrint{position:static!important;overflow:visible!important;background:#fff!important}#puPrint .noprint{display:none!important}\
 #puPrint .paper{box-shadow:none;margin:0;max-width:none;padding:0}#puPrint .tagpage{box-shadow:none;margin:0;zoom:1!important}#puPrint .tag{outline:0}\
 #puPrint tr,#puPrint .fact,#puPrint .pair{break-inside:avoid}}';
-  /* Cobalt theme for the Work screen (v2.24.0): midnight navy with cobalt and silver, the same look as the map and Reports */
-  css += '#opSheet{--glass:rgba(11,16,34,.98);--glass2:#141c33;--line:#25304f;--ink:#eef2ff;--mut:#9aa6c8;--acc:#3b6cff;--acc2:#cfd6e4;color:var(--ink);background:var(--glass)}' +
-    '#opSheet .hd2 h3{font-weight:800}#opSheet .x{background:#141c33}#opSheet .flyl{background:#cfd6e4;color:#17203a}' +
-    '#opSheet .search{background:#141c33}#opSheet .chips button{background:#141c33}#opSheet .chips button[aria-pressed=true]{background:#3b6cff;color:#ffffff}' +
-    '#opSheet .op-tile{background:#141c33;border-color:#25304f}' +
-    '#opSheet .op-tile em{background:#3b6cff;color:#ffffff}#opSheet .op-tile em.hot{background:#ef4444;color:#ffffff}' +
-    '#opSheet .op-tile.on{border-color:#3b6cff;background:#16244f}' +
-    /* one calm color (v2.24.1): every tile the same navy, icons in a single silver tone */
-    '#opSheet .op-tile i{filter:grayscale(1) brightness(1.55);opacity:.9}' +
-    '#opSheet .op-row .go,#opSheet .op-note,#opSheet .op-box{background:#141c33}#opSheet .op-row .when{background:#25304f}' +
-    '#opSheet .op-row .when.soon{background:#3b6cff;color:#ffffff}#opSheet .op-row .when.ok{background:#13263a;color:#bcd3e6}' +
-    '#opSheet .op-tick{background:#141c33}#opSheet .op-tick[aria-pressed=true]{background:linear-gradient(135deg,#4f7cff,#2f5bea);color:#ffffff}' +
-    '#opSheet .op-bar{background:#25304f}#opSheet .op-bar i{background:linear-gradient(90deg,#4f7cff,#2f5bea)}' +
-    '#opSheet .op-note.warn{border-color:#4a5fa8;background:#16244f}' +
+  /* Sage light theme for the Work screen (v2.26.0): soft gray-green with forest green, the same look as the map and Reports */
+  css += '#opSheet{--glass:rgba(244,247,242,.98);--glass2:#ffffff;--line:#d6dfd3;--ink:#1d2a20;--mut:#5f6f62;--acc:#2f5d3a;--acc2:#2f5d3a;color:var(--ink);background:var(--glass)}' +
+    '#opSheet .hd2 h3{font-weight:800}#opSheet .x{background:#ffffff}#opSheet .flyl{background:#ffffff;color:#1d2a20;border:1px solid #d6dfd3}' +
+    '#opSheet .search{background:#ffffff}#opSheet .chips button{background:#ffffff}#opSheet .chips button[aria-pressed=true]{background:#2f5d3a;color:#ffffff}' +
+    '#opSheet .op-tile{background:#ffffff;border-color:#d6dfd3}' +
+    '#opSheet .op-tile em{background:#2f5d3a;color:#ffffff}#opSheet .op-tile em.hot{background:#ef4444;color:#ffffff}' +
+    '#opSheet .op-tile.on{border-color:#2f5d3a;background:#e3ece1}' +
+    /* plain white tiles (v2.26.0); icons3d.js swaps in picture icons */
+    '#opSheet .op-row .go,#opSheet .op-note,#opSheet .op-box{background:#ffffff}#opSheet .op-row .when{background:#d6dfd3}' +
+    '#opSheet .op-row .when.soon{background:#2f5d3a;color:#ffffff}#opSheet .op-row .when.ok{background:#e8eef2;color:#2f5d3a}' +
+    '#opSheet .op-tick{background:#ffffff}#opSheet .op-tick[aria-pressed=true]{background:linear-gradient(135deg,#3a6e46,#2f5d3a);color:#ffffff}' +
+    '#opSheet .op-bar{background:#d6dfd3}#opSheet .op-bar i{background:linear-gradient(90deg,#3a6e46,#2f5d3a)}' +
+    '#opSheet .op-note.warn{border-color:#e7b4a8;background:#e3ece1}' +
     /* borderless full screen (v2.21.0) */
     '#opSheet{top:0;bottom:0;left:0;right:0;max-height:none;max-width:none;width:auto;height:auto;margin:0;border:0;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}' +
-    '.dock .bdg{background:#3b6cff;color:#ffffff}';
+    '.dock .bdg{background:#2f5d3a;color:#ffffff}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   var shell = document.createElement("div");
   shell.innerHTML = '<div class="as-sheet glass" id="opSheet" hidden role="dialog" aria-label="Work"><div class="hd2"><button class="x" style="position:static" id="opBack" aria-label="Back" hidden>&larr;</button><h3 id="opT">Work</h3><button class="flyl" id="opAct" hidden></button><button class="x" style="position:static" id="opX" aria-label="Close">&#10005;</button></div><div class="as-body" id="opBody"></div></div>';
@@ -416,7 +415,7 @@
     var dn = list.filter(function (s) { return tk[s.key]; }).length; title(park);
     if (k === "storm") action("Map", function () { A.openLayer("snow", park); }); else if (KIND[k].pool) { if (POOL_ID[park]) action("PoolCommand", function () { location.href = "apps/pool-command.html#pool=" + POOL_ID[park][1]; }); } else action("Map", function () { A.openLayer("irrigation", park); });
     b.innerHTML = '<div class="op-note">' + KIND[k].e + " " + esc(run.label) + ' \u00b7 <b id="rpN"></b><div class="op-bar"><i id="rpBar"></i></div></div>' +
-      (endedStorm && !ro() ? (locked ? '<div class="op-note warn" style="display:flex;gap:10px;align-items:center"><span style="flex:1">This storm has ended, so its boxes are locked.</span><button class="go" id="rpEdit" style="flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.08);padding:8px 12px;font-weight:800">\u270f\ufe0f Edit boxes</button></div>'
+      (endedStorm && !ro() ? (locked ? '<div class="op-note warn" style="display:flex;gap:10px;align-items:center"><span style="flex:1">This storm has ended, so its boxes are locked.</span><button class="go" id="rpEdit" style="flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(29,42,32,.08);padding:8px 12px;font-weight:800">\u270f\ufe0f Edit boxes</button></div>'
         : '<div class="op-note warn">Editing an ended storm. Boxes you tick now are marked \u201cadded after the storm\u201d in the log.</div>') : "") +
       '<div id="rpRows"></div>' +
       (locked || !list.length ? "" : '<div class="as-act"><button class="p" id="rpAll">\u2713 All ' + KIND[k].verb + " here</button></div>") + (k === "storm" ? "" : '<div id="rpCov"></div>');
@@ -802,7 +801,7 @@
       var n = 0, hot = false; list.forEach(function (t) { n += +t[4] || 0; hot = hot || (t[4] && t[5]); });
       var h = document.createElement("button"), box = document.createElement("div"), isOpen = !!open[sc[0]];
       h.className = "op-sec" + (isOpen ? " open" : ""); h.setAttribute("aria-expanded", isOpen);
-      h.innerHTML = "<span></span><small></small>" + (n ? '<em class="' + (hot ? "hot" : "") + '">' + n + "</em>" : "") + "<i>\u203a</i>";
+      h.innerHTML = '<img class="i3d op-secimg" alt="" src="icons/3d/' + sc[3] + '.png">' + "<span></span><small></small>" + (n ? '<em class="' + (hot ? "hot" : "") + '">' + n + "</em>" : "") + "<i>\u203a</i>";
       h.querySelector("span").textContent = sc[1]; h.querySelector("small").textContent = list.length + " \u00b7 " + sc[2];
       box.className = "op-tiles op-secbox"; box.hidden = !isOpen; list.forEach(function (t) { box.appendChild(tileEl(t)); });
       h.onclick = function () { isOpen = !isOpen; open[sc[0]] = isOpen; LS.set("pu-sec-open", open); box.hidden = !isOpen; h.className = "op-sec" + (isOpen ? " open" : ""); h.setAttribute("aria-expanded", isOpen); };
@@ -810,7 +809,7 @@
     var signed = window.PUSync && PUSync.signedIn && PUSync.signedIn();
     $("hubWho").textContent = signed ? "Signed in as " + (who() || "your team account") + " \u00b7 work syncs to the team" + (ro() ? " \u00b7 view only" : "") : "Not signed in \u00b7 work stays on this phone until you sign in (Menu \u22ee \u2192 Team sync)";
   }
-  var SECS = [["today", "Today", "plan, tasks and reports"], ["field", "Field", "mapping, snow, irrigation, tags"], ["pools", "Pools", "checklists, readings, supplies"], ["office", "Office", "time, summaries, director"]];
+  var SECS = [["today", "Today", "plan, tasks and reports", "check"], ["field", "Field", "mapping, snow, irrigation, tags", "tree"], ["pools", "Pools", "checklists, readings, supplies", "swim"], ["office", "Office", "time, summaries, director", "page"]];
   var SEC_OF = { due: "today", tasks: "today", plan: "today", reports: "today", reports2: "today", recur: "today", wrapup: "today",
     fill: "field", storm: "field", irrigation: "field", scan: "field", tags: "field", offline: "field", parkvisits: "field", encounters: "field",
     pools: "pools", pooldata: "pools", supplies: "pools", timesheets: "office", summary: "office", impact: "office" };
