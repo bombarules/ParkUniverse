@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.24.1
+- Fewer colors: every Work tile is the same navy with silver icons, and the Reports count tiles are plain cards. Cobalt blue is kept for main buttons only; red still marks urgent badges.
+
 ## v2.24.0
 - **Cobalt redesign** on every screen: midnight navy, cobalt main buttons, silver Fly / Add buttons (replaces Graphite lime).
 - New font, **Manrope** (bundled in `fonts/`, works offline; SIL Open Font License), on the map, Work, Reports and Live screens.
