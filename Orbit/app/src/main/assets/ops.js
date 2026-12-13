@@ -113,6 +113,8 @@
     '#opSheet .op-tick{background:#29241f}#opSheet .op-tick[aria-pressed=true]{background:#9ddbb5;color:#13261b}' +
     '#opSheet .op-bar{background:#3d362e}#opSheet .op-bar i{background:#ffb86b}' +
     '#opSheet .op-note.warn{border-color:#8a5a1c;background:#3d2a14}' +
+    /* borderless full screen (v2.21.0) */
+    '#opSheet{top:0;bottom:0;left:0;right:0;max-height:none;max-width:none;width:auto;height:auto;margin:0;border:0;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}' +
     '.dock .bdg{background:#ffb86b;color:#3a2208}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   var shell = document.createElement("div");
