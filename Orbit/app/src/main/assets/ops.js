@@ -106,8 +106,8 @@
     '#opSheet .op-tile{background:#141c33;border-color:#25304f}' +
     '#opSheet .op-tile em{background:#3b6cff;color:#ffffff}#opSheet .op-tile em.hot{background:#ef4444;color:#ffffff}' +
     '#opSheet .op-tile.on{border-color:#3b6cff;background:#16244f}' +
-    '#hub_due,#hub_reports{background:#16244f!important;border-color:transparent!important}#hub_irrigation{background:#13263a!important;border-color:transparent!important}' +
-    '#hub_pools,#hub_pooldata{background:#102a33!important;border-color:transparent!important}#hub_encounters,#hub_reports2{background:#3a1a24!important;border-color:transparent!important}' +
+    /* one calm color (v2.24.1): every tile the same navy, icons in a single silver tone */
+    '#opSheet .op-tile i{filter:grayscale(1) brightness(1.55);opacity:.9}' +
     '#opSheet .op-row .go,#opSheet .op-note,#opSheet .op-box{background:#141c33}#opSheet .op-row .when{background:#25304f}' +
     '#opSheet .op-row .when.soon{background:#3b6cff;color:#ffffff}#opSheet .op-row .when.ok{background:#13263a;color:#bcd3e6}' +
     '#opSheet .op-tick{background:#141c33}#opSheet .op-tick[aria-pressed=true]{background:linear-gradient(135deg,#4f7cff,#2f5bea);color:#ffffff}' +
