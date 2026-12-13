@@ -76,7 +76,7 @@
 </head><body>
 <title>Reports</title><link rel="icon" type="image/svg+xml" href="../icons/pu.svg"><link rel="icon" type="image/png" sizes="32x32" href="../icons/pu-32.png"><link rel="apple-touch-icon" href="../icons/pu-180.png">
 <meta name="claude:viewport-fit-sides" content="cover">
-<meta name="theme-color" content="#c6f432">
+<meta name="theme-color" content="#0a0f1f">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Reports">
@@ -87,7 +87,7 @@
  --accent:#b4a5f0;--accent-ink:#2b2552;--accent-soft:#ece7fc;--accent-text:#5f4fc4;
  --warn:#c0513f;--warn-soft:#ffe1dc;--prog:#4d79a8;--prog-soft:#dcecfb;--open:#8a6414;--open-soft:#fff0c6;
  --shade:rgba(80,60,140,.10);
- --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+ --font:"Manrope",system-ui,"Segoe UI",Roboto,sans-serif;
  --tap:52px;--r:14px;--bar:64px;
 }
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
@@ -261,10 +261,11 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
 .barbtn,.themebar button,.pbtn,.tab[aria-current="page"],.thumb{color:var(--accent-text)}
 .p-Done{background:var(--done-soft);color:var(--done)}
 .today-card{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}.today-card b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text)}.today-card span{font-size:16px;line-height:1.35}.today-card .z{color:var(--muted)}
-/* Graphite lime theme v20: steel gray with electric lime (matches the map and the Work screen) */
-:root{--bg:#f4f5f6;--surface:#ffffff;--ink:#1c1f23;--muted:#5f6670;--line:#e1e4e8;--accent:#c6f432;--accent-ink:#1d2600;--accent-soft:#eefbc8;--accent-text:#4d6b00;--warn:#b42318;--warn-soft:#fde4e1;--prog:#2f5f86;--prog-soft:#e3edf5;--open:#6b5400;--open-soft:#f6f0d6;--done:#2f7a52;--done-soft:#dcf1e4;--t-open:#eefbc8;--t-prog:#e3edf5;--t-done:#dcf1e4;--t-env:#e6f2e9;--t-park:#e8ecf0;--t-safe:#fde4e1;--t-infra:#eceef0;--shade:rgba(20,24,28,.08)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121314;--surface:#222427;--ink:#f2f3f4;--muted:#9aa1a9;--line:#33363b;--accent:#c6f432;--accent-ink:#1d2600;--accent-soft:#2b3315;--accent-text:#c6f432;--warn:#ff8a80;--warn-soft:#3a1f1d;--prog:#bcd3e6;--prog-soft:#1d2a33;--open:#e4f59a;--open-soft:#2b3315;--done:#9ddbb5;--done-soft:#1c2a24;--t-open:#2b3315;--t-prog:#1d2a33;--t-done:#1c2a24;--t-env:#1c2a24;--t-park:#1f2c2c;--t-safe:#3a1f1d;--t-infra:#26282b;--shade:rgba(0,0,0,.45)}}
-:root[data-theme="dark"]{--bg:#121314;--surface:#222427;--ink:#f2f3f4;--muted:#9aa1a9;--line:#33363b;--accent:#c6f432;--accent-ink:#1d2600;--accent-soft:#2b3315;--accent-text:#c6f432;--warn:#ff8a80;--warn-soft:#3a1f1d;--prog:#bcd3e6;--prog-soft:#1d2a33;--open:#e4f59a;--open-soft:#2b3315;--done:#9ddbb5;--done-soft:#1c2a24;--t-open:#2b3315;--t-prog:#1d2a33;--t-done:#1c2a24;--t-env:#1c2a24;--t-park:#1f2c2c;--t-safe:#3a1f1d;--t-infra:#26282b;--shade:rgba(0,0,0,.45)}
+@font-face{font-family:"Manrope";src:url("../fonts/manrope.woff2") format("woff2");font-weight:200 800;font-style:normal;font-display:swap}
+/* Cobalt theme v21: midnight navy with cobalt and silver (matches the map and the Work screen) */
+:root{--bg:#f3f5fb;--surface:#ffffff;--ink:#141c33;--muted:#5d6788;--line:#dfe4f1;--accent:#3b6cff;--accent-ink:#ffffff;--accent-soft:#e3eaff;--accent-text:#2447c4;--warn:#b42340;--warn-soft:#fde4ea;--prog:#2f5f86;--prog-soft:#e3edf5;--open:#2447c4;--open-soft:#e3eaff;--done:#2f7a52;--done-soft:#dcf1e4;--t-open:#e3eaff;--t-prog:#e3edf5;--t-done:#dcf1e4;--t-env:#e4f2ea;--t-park:#e6ebf6;--t-safe:#fde4ea;--t-infra:#eceff6;--shade:rgba(20,30,70,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f1f;--surface:#141c33;--ink:#eef2ff;--muted:#9aa6c8;--line:#25304f;--accent:#3b6cff;--accent-ink:#ffffff;--accent-soft:#16244f;--accent-text:#9db4ff;--warn:#ff9aa8;--warn-soft:#3a1a24;--prog:#bcd3e6;--prog-soft:#13263a;--open:#9db4ff;--open-soft:#16244f;--done:#9ddbb5;--done-soft:#102a26;--t-open:#16244f;--t-prog:#13263a;--t-done:#102a26;--t-env:#102a26;--t-park:#102a33;--t-safe:#3a1a24;--t-infra:#1a2340;--shade:rgba(0,0,0,.45)}}
+:root[data-theme="dark"]{--bg:#0a0f1f;--surface:#141c33;--ink:#eef2ff;--muted:#9aa6c8;--line:#25304f;--accent:#3b6cff;--accent-ink:#ffffff;--accent-soft:#16244f;--accent-text:#9db4ff;--warn:#ff9aa8;--warn-soft:#3a1a24;--prog:#bcd3e6;--prog-soft:#13263a;--open:#9db4ff;--open-soft:#16244f;--done:#9ddbb5;--done-soft:#102a26;--t-open:#16244f;--t-prog:#13263a;--t-done:#102a26;--t-env:#102a26;--t-park:#102a33;--t-safe:#3a1a24;--t-infra:#1a2340;--shade:rgba(0,0,0,.45)}
 .tl li.s-Done::before{background:var(--accent)}.tl li.s-In::before{background:var(--prog)}.tl li.s-Open::before{background:var(--open)}
 .tl .when{font-size:13px;color:var(--muted)}
 .addup{padding:14px;display:flex;flex-direction:column;gap:10px;border-top:1px solid var(--line)}
@@ -314,10 +315,10 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
 .barbtn,.themebar button,.pbtn,.tab[aria-current="page"],.thumb{color:var(--accent-text)}
 .p-Done{background:var(--done-soft);color:var(--done)}
 .today-card{display:flex;flex-direction:column;gap:4px;margin-top:10px;padding:12px 16px;border:1px solid var(--line);border-radius:var(--r);background:var(--surface)}.today-card b{font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--accent-text)}.today-card span{font-size:16px;line-height:1.35}.today-card .z{color:var(--muted)}
-/* Graphite lime theme v20: steel gray with electric lime (matches the map and the Work screen) */
-:root{--bg:#f4f5f6;--surface:#ffffff;--ink:#1c1f23;--muted:#5f6670;--line:#e1e4e8;--accent:#c6f432;--accent-ink:#1d2600;--accent-soft:#eefbc8;--accent-text:#4d6b00;--warn:#b42318;--warn-soft:#fde4e1;--prog:#2f5f86;--prog-soft:#e3edf5;--open:#6b5400;--open-soft:#f6f0d6;--done:#2f7a52;--done-soft:#dcf1e4;--t-open:#eefbc8;--t-prog:#e3edf5;--t-done:#dcf1e4;--t-env:#e6f2e9;--t-park:#e8ecf0;--t-safe:#fde4e1;--t-infra:#eceef0;--shade:rgba(20,24,28,.08)}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#121314;--surface:#222427;--ink:#f2f3f4;--muted:#9aa1a9;--line:#33363b;--accent:#c6f432;--accent-ink:#1d2600;--accent-soft:#2b3315;--accent-text:#c6f432;--warn:#ff8a80;--warn-soft:#3a1f1d;--prog:#bcd3e6;--prog-soft:#1d2a33;--open:#e4f59a;--open-soft:#2b3315;--done:#9ddbb5;--done-soft:#1c2a24;--t-open:#2b3315;--t-prog:#1d2a33;--t-done:#1c2a24;--t-env:#1c2a24;--t-park:#1f2c2c;--t-safe:#3a1f1d;--t-infra:#26282b;--shade:rgba(0,0,0,.45)}}
-:root[data-theme="dark"]{--bg:#121314;--surface:#222427;--ink:#f2f3f4;--muted:#9aa1a9;--line:#33363b;--accent:#c6f432;--accent-ink:#1d2600;--accent-soft:#2b3315;--accent-text:#c6f432;--warn:#ff8a80;--warn-soft:#3a1f1d;--prog:#bcd3e6;--prog-soft:#1d2a33;--open:#e4f59a;--open-soft:#2b3315;--done:#9ddbb5;--done-soft:#1c2a24;--t-open:#2b3315;--t-prog:#1d2a33;--t-done:#1c2a24;--t-env:#1c2a24;--t-park:#1f2c2c;--t-safe:#3a1f1d;--t-infra:#26282b;--shade:rgba(0,0,0,.45)}
+/* Cobalt theme v21: midnight navy with cobalt and silver (matches the map and the Work screen) */
+:root{--bg:#f3f5fb;--surface:#ffffff;--ink:#141c33;--muted:#5d6788;--line:#dfe4f1;--accent:#3b6cff;--accent-ink:#ffffff;--accent-soft:#e3eaff;--accent-text:#2447c4;--warn:#b42340;--warn-soft:#fde4ea;--prog:#2f5f86;--prog-soft:#e3edf5;--open:#2447c4;--open-soft:#e3eaff;--done:#2f7a52;--done-soft:#dcf1e4;--t-open:#e3eaff;--t-prog:#e3edf5;--t-done:#dcf1e4;--t-env:#e4f2ea;--t-park:#e6ebf6;--t-safe:#fde4ea;--t-infra:#eceff6;--shade:rgba(20,30,70,.08)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0a0f1f;--surface:#141c33;--ink:#eef2ff;--muted:#9aa6c8;--line:#25304f;--accent:#3b6cff;--accent-ink:#ffffff;--accent-soft:#16244f;--accent-text:#9db4ff;--warn:#ff9aa8;--warn-soft:#3a1a24;--prog:#bcd3e6;--prog-soft:#13263a;--open:#9db4ff;--open-soft:#16244f;--done:#9ddbb5;--done-soft:#102a26;--t-open:#16244f;--t-prog:#13263a;--t-done:#102a26;--t-env:#102a26;--t-park:#102a33;--t-safe:#3a1a24;--t-infra:#1a2340;--shade:rgba(0,0,0,.45)}}
+:root[data-theme="dark"]{--bg:#0a0f1f;--surface:#141c33;--ink:#eef2ff;--muted:#9aa6c8;--line:#25304f;--accent:#3b6cff;--accent-ink:#ffffff;--accent-soft:#16244f;--accent-text:#9db4ff;--warn:#ff9aa8;--warn-soft:#3a1a24;--prog:#bcd3e6;--prog-soft:#13263a;--open:#9db4ff;--open-soft:#16244f;--done:#9ddbb5;--done-soft:#102a26;--t-open:#16244f;--t-prog:#13263a;--t-done:#102a26;--t-env:#102a26;--t-park:#102a33;--t-safe:#3a1a24;--t-infra:#1a2340;--shade:rgba(0,0,0,.45)}
 .tl li.s-Done::before{background:var(--done)}
 .chip[aria-pressed="true"]{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 #tOpen{background:var(--t-open)}#tProg{background:var(--t-prog)}#tDone{background:var(--t-done)}
