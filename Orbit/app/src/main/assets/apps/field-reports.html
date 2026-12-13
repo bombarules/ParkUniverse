@@ -838,6 +838,27 @@ go('home');
 })();
 </script>
 
+<style>
+/* picture icons on the Reports home (v2.27.0) */
+.tile,.today-card{position:relative}
+.tile .r3d{position:absolute;top:12px;right:12px;width:38px;height:38px;object-fit:contain;pointer-events:none}
+#goCrew .r3d{top:50%;transform:translateY(-50%);right:16px;width:42px;height:42px}
+#goCrew .l{padding-right:52px}
+.today-card .r3d{position:absolute;top:50%;right:14px;transform:translateY(-50%);width:40px;height:40px;object-fit:contain}
+.today-card{padding-right:62px}
+.cta .r3d{width:34px;height:34px;object-fit:contain;margin-right:12px;flex:none}.cta span{flex:1;text-align:left}
+</style>
+<script>
+(function(){
+ var D='../icons/3d/', TH={'Environment':'seedling','Parks and recreation':'slide','Safety and community':'shield','Infrastructure':'construction'};
+ function ic(el,n){ if(!el||!n||el.querySelector('.r3d')) return; var im=document.createElement('img'); im.className='r3d'; im.alt=''; im.src=D+n+'.png'; el.insertBefore(im,el.firstChild); }
+ function run(){ var g=function(id){return document.getElementById(id)};
+  ic(g('goAdd'),'memo'); ic(g('goCrew'),'pin'); ic(g('todayCard'),'sun');
+  ic(g('tHot'),'warning'); ic(g('tOpen'),'folder'); ic(g('tProg'),'hammer'); ic(g('tDone'),'done');
+  document.querySelectorAll('.tile[data-theme]').forEach(function(t){ ic(t,TH[t.getAttribute('data-theme')]); }); }
+ var q=false; run(); new MutationObserver(function(){ if(q) return; q=true; requestAnimationFrame(function(){ q=false; run(); }); }).observe(document.body,{childList:true,subtree:true});
+})();
+</script>
 </body><script>
 /* Check-in, inside Reports. Check-ins are the same synced records the map uses (type "checkin" in the phone store, sent
    to the team the next time the map syncs): props = { who, inAt, outAt, note, outBy }. Every property from the report
