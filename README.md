@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.24.0
+- **Cobalt redesign** on every screen: midnight navy, cobalt main buttons, silver Fly / Add buttons (replaces Graphite lime).
+- New font, **Manrope** (bundled in `fonts/`, works offline; SIL Open Font License), on the map, Work, Reports and Live screens.
+- Bigger, roomier panels: taller Places and Assets sheets with larger headings, bigger list rows, search and filter chips, a taller dock with bigger icons, bigger park-card buttons, larger Work tiles, larger app icons and menu rows.
+
 ## v2.23.0
 - **Graphite lime theme** replaces Orchid Dusk on every screen (map buttons and dock, Places, Assets, park card, Fly over, Apps, Work, Today's plan, Park visits, Reports, Live screens): steel gray, electric lime main buttons, steel Fly / Add buttons. High contrast for reading outdoors. Map markers keep their colors.
 
