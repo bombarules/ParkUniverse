@@ -310,7 +310,7 @@
     "#gate h2{font-size:19px;margin:0 0 4px}#gate .gc{background:rgba(10,18,30,.78);border:1px solid var(--line);border-radius:20px;padding:16px 16px 10px;box-shadow:0 10px 30px rgba(0,0,0,.4)}" +
     "#gate .as-f input{width:100%;box-sizing:border-box;padding:12px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink);font:inherit;font-size:16px}" +
     "#gate .as-f{display:flex;flex-direction:column;gap:5px;margin:10px 0}" +
-    "#gate .as-act button.p{background:linear-gradient(135deg,#c6f432,#a3e635);color:#1d2600;border:0;padding:13px 8px;font-size:15px}" +
+    "#gate .as-act button.p{background:linear-gradient(135deg,#4f7cff,#2f5bea);color:#ffffff;border:0;padding:13px 8px;font-size:15px}" +
     "#gate .gx{display:flex;gap:8px;margin-top:18px}#gate .gx button{flex:1;padding:11px 8px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-weight:700;font-size:13.5px;color:var(--ink)}" +
     "#gate .gf{color:var(--mut);font-size:12px;text-align:center;margin-top:16px}" +
     "body.gated .dock,body.gated .top{visibility:hidden}body.gated #drawer{z-index:16}";

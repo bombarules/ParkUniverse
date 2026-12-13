@@ -45,10 +45,10 @@
 
   /* ---------------- the Work sheet (one sheet, a stack of screens) ---------------- */
   var css = '\
-.op-tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px}\
-.op-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:12px 12px 11px;border-radius:14px;border:1px solid var(--line);background:rgba(255,255,255,.05);min-height:78px}\
-.op-tile i{font-style:normal;font-size:22px;line-height:1.1}.op-tile b{font-size:15px}.op-tile small{color:var(--mut);font-size:12.5px;line-height:1.25}\
-.op-tile em{position:absolute;right:10px;top:10px;font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:#c6f432;color:#1d2600}\
+.op-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}\
+.op-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:16px 15px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(255,255,255,.05);min-height:104px;gap:4px}\
+.op-tile i{font-style:normal;font-size:28px;line-height:1.1;margin-bottom:2px}.op-tile b{font-size:17px;font-weight:800}.op-tile small{color:var(--mut);font-size:13.5px;line-height:1.3}\
+.op-tile em{position:absolute;right:10px;top:10px;font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:#3b6cff;color:#ffffff}\
 .op-tile em.hot{background:#ef4444;color:#fff}.op-tile em.z{display:none}\
 .op-tile.on{border-color:#7cc8ff;background:rgba(124,200,255,.12)}\
 .op-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:10px 2px;border:0;border-bottom:1px solid var(--line);background:none}\
@@ -57,27 +57,27 @@
 .op-row .when.late{background:#ef4444;color:#fff}.op-row .when.soon{background:#eab308;color:#221a00}.op-row .when.ok{background:rgba(52,211,153,.22);color:#7ff0c2}\
 .op-row .go{flex:none;border:1px solid var(--line);border-radius:10px;background:rgba(255,255,255,.06);padding:7px 10px;font-weight:800;font-size:12.5px}\
 .op-tick{flex:none;width:44px;height:44px;border-radius:13px;border:2px solid var(--line);background:rgba(255,255,255,.04);font-size:22px;line-height:1;display:grid;place-items:center;color:transparent}\
-.op-tick[aria-pressed=true]{background:linear-gradient(135deg,#c6f432,#a3e635);border-color:transparent;color:#1d2600}\
-.op-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 2px}.op-bar i{display:block;height:100%;background:linear-gradient(90deg,#c6f432,#a3e635);width:0;transition:width .3s}\
+.op-tick[aria-pressed=true]{background:linear-gradient(135deg,#4f7cff,#2f5bea);border-color:transparent;color:#ffffff}\
+.op-bar{height:8px;border-radius:8px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 2px}.op-bar i{display:block;height:100%;background:linear-gradient(90deg,#4f7cff,#2f5bea);width:0;transition:width .3s}\
 .op-note{border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin:8px 0;background:rgba(255,255,255,.04);font-size:13.5px}\
 .op-note.warn{border-color:rgba(234,179,8,.5);background:rgba(234,179,8,.08)}\
 .op-box{border:1px solid var(--line);border-radius:14px;padding:4px 10px 8px;margin:10px 0;background:rgba(255,255,255,.03)}\
 .op-box h4{margin:8px 0 2px;font-size:12px;font-weight:800;letter-spacing:.6px;text-transform:uppercase;color:var(--mut)}\
 .op-mini{display:flex;gap:8px;align-items:center;width:100%;text-align:left;padding:8px 0;border:0;border-top:1px solid var(--line);background:none;font-size:13.5px}\
 .op-mini:first-of-type{border-top:0}.op-mini span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.op-mini small{color:var(--mut);flex:none}\
-.dock button{position:relative}.dock .bdg{position:absolute;top:1px;left:calc(50% + 6px);min-width:17px;height:17px;line-height:17px;padding:0 5px;border-radius:9px;background:var(--acc2,#c6f432);color:#1d2600;font-size:10.5px;font-weight:800;font-style:normal}\
+.dock button{position:relative}.dock .bdg{position:absolute;top:1px;left:calc(50% + 6px);min-width:17px;height:17px;line-height:17px;padding:0 5px;border-radius:9px;background:var(--acc,#3b6cff);color:#ffffff;font-size:10.5px;font-weight:800;font-style:normal}\
 .dock .bdg.hot{background:#ef4444;color:#fff}.dock .bdg.z{display:none}\
-.op-upd{position:fixed;left:10px;right:10px;top:calc(60px + env(safe-area-inset-top,0px));z-index:6;max-width:520px;margin:0 auto;border-radius:14px;padding:9px 10px 9px 14px;display:flex;align-items:center;gap:8px;font-size:13.5px;background:#3f6212;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45)}\
-.op-upd span{flex:1}.op-upd button{border:0;border-radius:10px;padding:7px 12px;font-weight:800;background:#fff;color:#1d2600}.op-upd .x2{background:rgba(255,255,255,.18);color:#fff}\
+.op-upd{position:fixed;left:10px;right:10px;top:calc(60px + env(safe-area-inset-top,0px));z-index:6;max-width:520px;margin:0 auto;border-radius:14px;padding:9px 10px 9px 14px;display:flex;align-items:center;gap:8px;font-size:13.5px;background:#1e40af;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45)}\
+.op-upd span{flex:1}.op-upd button{border:0;border-radius:10px;padding:7px 12px;font-weight:800;background:#fff;color:#ffffff}.op-upd .x2{background:rgba(255,255,255,.18);color:#fff}\
 .touring .op-upd,.placing .op-upd,.layering .op-upd{display:none}\
 .cardops{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.cardops button{flex:1 1 auto;padding:7px 8px;border-radius:11px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:12px;white-space:nowrap}\
 .cardops button.hot{border-color:#ef4444;color:#ffb4ab}.cardops button.pool{border-color:rgba(34,211,238,.55);color:#a5f3fc}.cardops button.storm{border-color:#7cc8ff;color:#cfe9ff}\
 .op-scan{display:block;width:100%;max-height:38vh;object-fit:contain;border-radius:12px;margin:8px 0;background:#000}\
 #puPrint{position:fixed;inset:0;z-index:40;background:#e9edf2;color:#111827;overflow:auto;color-scheme:light;font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}\
-#puPrint .pbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#222427;color:#fff}\
+#puPrint .pbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#141c33;color:#fff}\
 #puPrint .pbar b{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
 #puPrint .pbar button,#puPrint .pbar select{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:rgba(255,255,255,.16);color:#fff;font-size:13.5px}\
-#puPrint .pbar select option{color:#111}#puPrint .pbar .go{background:linear-gradient(135deg,#c6f432,#a3e635);color:#1d2600}\
+#puPrint .pbar select option{color:#111}#puPrint .pbar .go{background:linear-gradient(135deg,#4f7cff,#2f5bea);color:#ffffff}\
 #puPrint .paper{background:#fff;max-width:8.5in;margin:14px auto;padding:.55in .6in;box-shadow:0 2px 14px rgba(0,0,0,.18)}\
 #puPrint h1{font-size:24px;margin:0 0 2px;letter-spacing:-.01em}#puPrint h2{font-size:15px;margin:22px 0 8px;padding-bottom:4px;border-bottom:2px solid #0b2238}\
 #puPrint .sub{color:#4b5563;margin:0 0 14px}#puPrint table{width:100%;border-collapse:collapse;font-size:12.5px}\
@@ -99,23 +99,23 @@
 #puPrint{position:static!important;overflow:visible!important;background:#fff!important}#puPrint .noprint{display:none!important}\
 #puPrint .paper{box-shadow:none;margin:0;max-width:none;padding:0}#puPrint .tagpage{box-shadow:none;margin:0;zoom:1!important}#puPrint .tag{outline:0}\
 #puPrint tr,#puPrint .fact,#puPrint .pair{break-inside:avoid}}';
-  /* Graphite lime theme for the Work screen (v2.23.0): steel gray with electric lime, the same look as the map and Reports */
-  css += '#opSheet{--glass:rgba(22,23,24,.98);--glass2:#222427;--line:#33363b;--ink:#f2f3f4;--mut:#9aa1a9;--acc:#c6f432;--acc2:#c6f432;color:var(--ink);background:var(--glass)}' +
-    '#opSheet .hd2 h3{font-weight:800}#opSheet .x{background:#222427}#opSheet .flyl{background:#3a3d42;color:#e6e8eb}' +
-    '#opSheet .search{background:#222427}#opSheet .chips button{background:#222427}#opSheet .chips button[aria-pressed=true]{background:#c6f432;color:#1d2600}' +
-    '#opSheet .op-tile{background:#222427;border-color:#33363b}' +
-    '#opSheet .op-tile em{background:#c6f432;color:#1d2600}#opSheet .op-tile em.hot{background:#ef4444;color:#ffffff}' +
-    '#opSheet .op-tile.on{border-color:#c6f432;background:#2b3315}' +
-    '#hub_due,#hub_reports{background:#2b3315!important;border-color:transparent!important}#hub_irrigation{background:#1d2a33!important;border-color:transparent!important}' +
-    '#hub_pools,#hub_pooldata{background:#1f2c2c!important;border-color:transparent!important}#hub_encounters,#hub_reports2{background:#3a1f1d!important;border-color:transparent!important}' +
-    '#opSheet .op-row .go,#opSheet .op-note,#opSheet .op-box{background:#222427}#opSheet .op-row .when{background:#33363b}' +
-    '#opSheet .op-row .when.soon{background:#c6f432;color:#1d2600}#opSheet .op-row .when.ok{background:#1d2a33;color:#bcd3e6}' +
-    '#opSheet .op-tick{background:#222427}#opSheet .op-tick[aria-pressed=true]{background:linear-gradient(135deg,#c6f432,#a3e635);color:#1d2600}' +
-    '#opSheet .op-bar{background:#33363b}#opSheet .op-bar i{background:linear-gradient(90deg,#c6f432,#a3e635)}' +
-    '#opSheet .op-note.warn{border-color:#6b7d2a;background:#2b3315}' +
+  /* Cobalt theme for the Work screen (v2.24.0): midnight navy with cobalt and silver, the same look as the map and Reports */
+  css += '#opSheet{--glass:rgba(11,16,34,.98);--glass2:#141c33;--line:#25304f;--ink:#eef2ff;--mut:#9aa6c8;--acc:#3b6cff;--acc2:#cfd6e4;color:var(--ink);background:var(--glass)}' +
+    '#opSheet .hd2 h3{font-weight:800}#opSheet .x{background:#141c33}#opSheet .flyl{background:#cfd6e4;color:#17203a}' +
+    '#opSheet .search{background:#141c33}#opSheet .chips button{background:#141c33}#opSheet .chips button[aria-pressed=true]{background:#3b6cff;color:#ffffff}' +
+    '#opSheet .op-tile{background:#141c33;border-color:#25304f}' +
+    '#opSheet .op-tile em{background:#3b6cff;color:#ffffff}#opSheet .op-tile em.hot{background:#ef4444;color:#ffffff}' +
+    '#opSheet .op-tile.on{border-color:#3b6cff;background:#16244f}' +
+    '#hub_due,#hub_reports{background:#16244f!important;border-color:transparent!important}#hub_irrigation{background:#13263a!important;border-color:transparent!important}' +
+    '#hub_pools,#hub_pooldata{background:#102a33!important;border-color:transparent!important}#hub_encounters,#hub_reports2{background:#3a1a24!important;border-color:transparent!important}' +
+    '#opSheet .op-row .go,#opSheet .op-note,#opSheet .op-box{background:#141c33}#opSheet .op-row .when{background:#25304f}' +
+    '#opSheet .op-row .when.soon{background:#3b6cff;color:#ffffff}#opSheet .op-row .when.ok{background:#13263a;color:#bcd3e6}' +
+    '#opSheet .op-tick{background:#141c33}#opSheet .op-tick[aria-pressed=true]{background:linear-gradient(135deg,#4f7cff,#2f5bea);color:#ffffff}' +
+    '#opSheet .op-bar{background:#25304f}#opSheet .op-bar i{background:linear-gradient(90deg,#4f7cff,#2f5bea)}' +
+    '#opSheet .op-note.warn{border-color:#4a5fa8;background:#16244f}' +
     /* borderless full screen (v2.21.0) */
     '#opSheet{top:0;bottom:0;left:0;right:0;max-height:none;max-width:none;width:auto;height:auto;margin:0;border:0;border-radius:0;box-shadow:none;padding-top:env(safe-area-inset-top,0px)}' +
-    '.dock .bdg{background:#c6f432;color:#1d2600}';
+    '.dock .bdg{background:#3b6cff;color:#ffffff}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   var shell = document.createElement("div");
   shell.innerHTML = '<div class="as-sheet glass" id="opSheet" hidden role="dialog" aria-label="Work"><div class="hd2"><button class="x" style="position:static" id="opBack" aria-label="Back" hidden>&larr;</button><h3 id="opT">Work</h3><button class="flyl" id="opAct" hidden></button><button class="x" style="position:static" id="opX" aria-label="Close">&#10005;</button></div><div class="as-body" id="opBody"></div></div>';
