@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.25.0
+- **Work in sections.** Work opens to your **4 most-used tiles** (it learns from what you tap; starts with What's due, Today's plan, Tasks and Reports) and four headings: **Today, Field, Pools, Office**. Tap a heading to open or close it; the app remembers which are open. A heading shows the total count of its tiles and turns red if anything inside is urgent. An active snow storm always shows on top.
+
 ## v2.24.1
 - Fewer colors: every Work tile is the same navy with silver icons, and the Reports count tiles are plain cards. Cobalt blue is kept for main buttons only; red still marks urgent badges.
 
