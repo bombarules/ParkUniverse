@@ -242,6 +242,10 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.26.0
+- **Sage light theme** on every screen: soft gray-green background, white cards, forest green main buttons (replaces Cobalt). Reports stays light even when the phone is in dark mode. Easier to read in sun.
+- **Picture icons**: 3D icons (Microsoft Fluent Emoji 3D, MIT license, in `icons/3d/`) on the dock, the park-card layer buttons, every Work tile and the Work section headings, added by `icons3d.js`. Anything without a picture keeps its symbol.
+
 ## v2.25.0
 - **Work in sections.** Work opens to your **4 most-used tiles** (it learns from what you tap; starts with What's due, Today's plan, Tasks and Reports) and four headings: **Today, Field, Pools, Office**. Tap a heading to open or close it; the app remembers which are open. A heading shows the total count of its tiles and turns red if anything inside is urgent. An active snow storm always shows on top.
 
