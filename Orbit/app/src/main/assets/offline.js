@@ -20,7 +20,7 @@
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
   var css = '\
-.off-bar{height:10px;border-radius:99px;background:rgba(255,255,255,.1);overflow:hidden;margin:8px 0 4px}.off-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#4f7cff,#2f5bea);transition:width .3s}\
+.off-bar{height:10px;border-radius:99px;background:rgba(29,42,32,.1);overflow:hidden;margin:8px 0 4px}.off-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3a6e46,#2f5d3a);transition:width .3s}\
 .off-big{font-size:20px;font-weight:800;margin:6px 0 0}.off-st{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(52,211,153,.2);color:#7ff0c2}\
 .off-st.no{background:rgba(234,179,8,.22);color:#ffe08a}\
 #offPill{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));z-index:6;font-size:12.5px;font-weight:800;padding:6px 12px;border-radius:99px;\
