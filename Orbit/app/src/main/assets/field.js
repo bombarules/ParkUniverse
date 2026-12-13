@@ -27,13 +27,13 @@
 .fl-row{display:flex;gap:10px;align-items:center;width:100%;text-align:left;padding:11px 2px;border:0;border-bottom:1px solid var(--line);background:none}\
 .fl-row i{font-style:normal;font-size:24px;width:34px;text-align:center;flex:none}.fl-row span{flex:1;min-width:0}.fl-row b{display:block;font-size:15px}.fl-row small{display:block;color:var(--mut);font-size:12.5px;line-height:1.3}\
 .fl-ph{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}.fl-ph img{width:58px;height:58px;object-fit:cover;border-radius:10px;flex:none;background:#000}\
-.fl-ph span{flex:1;min-width:0;font-size:13px}.fl-ph b{display:block;font-size:13.5px}.fl-ph small{color:var(--mut)}.fl-ph select{max-width:46%;padding:7px;border-radius:10px;border:1px solid var(--line);background:rgba(255,255,255,.07);color:var(--ink)}\
+.fl-ph span{flex:1;min-width:0;font-size:13px}.fl-ph b{display:block;font-size:13.5px}.fl-ph small{color:var(--mut)}.fl-ph select{max-width:46%;padding:7px;border-radius:10px;border:1px solid var(--line);background:rgba(29,42,32,.07);color:var(--ink)}\
 .fl-ok{color:#7ff0c2}.fl-no{color:#ffb4ab}\
 .fl-bar{z-index:9}.fl-bar .fl-chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding:0 0 6px}\
-.fl-bar .fl-chips button{flex:none;border:1px solid var(--line);background:rgba(255,255,255,.05);border-radius:99px;padding:5px 11px;font-weight:700;font-size:12.5px}\
+.fl-bar .fl-chips button{flex:none;border:1px solid var(--line);background:rgba(29,42,32,.05);border-radius:99px;padding:5px 11px;font-weight:700;font-size:12.5px}\
 .fl-bar .fl-chips button[aria-pressed=true]{background:#7cc8ff;color:#06223a;border-color:transparent}\
 .fl-bar .ly-types button{min-width:78px;padding:9px 6px}.fl-bar .ly-types button:active{transform:scale(.94);background:rgba(52,211,153,.25)}\
-.fl-gps{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(255,255,255,.1)}.fl-gps.good{background:rgba(52,211,153,.25);color:#7ff0c2}.fl-gps.rough{background:rgba(234,179,8,.25);color:#ffe08a}.fl-gps.bad{background:rgba(239,68,68,.3);color:#ffb4ab}\
+.fl-gps{font-size:12px;font-weight:800;padding:2px 8px;border-radius:99px;background:rgba(29,42,32,.1)}.fl-gps.good{background:rgba(52,211,153,.25);color:#7ff0c2}.fl-gps.rough{background:rgba(234,179,8,.25);color:#ffe08a}.fl-gps.bad{background:rgba(239,68,68,.3);color:#ffb4ab}\
 body.walking .dock,body.walking .card,body.walking .ly-bar:not(.fl-bar),body.osmpick .dock,body.osmpick .card,body.osmpick .ly-bar:not(.fl-bar){display:none!important}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
 
