@@ -346,7 +346,7 @@
 .as-ph figcaption{position:absolute;left:4px;right:4px;bottom:4px;font-size:10.5px;background:rgba(0,0,0,.6);border-radius:6px;padding:1px 5px;text-align:center}\
 .as-hero{width:100%;max-height:42vh;object-fit:cover;border-radius:14px;display:block;margin-top:6px}\
 .as-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.as-act button{flex:1 1 40%;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-weight:700;font-size:13.5px}\
-.as-act .p{background:linear-gradient(135deg,#f0abfc,#a5b4fc);color:#1e0f33;border-color:transparent}.as-act .d{color:#ff8a80;border-color:rgba(255,138,128,.4)}\
+.as-act .p{background:linear-gradient(135deg,#c6f432,#a3e635);color:#1d2600;border-color:transparent}.as-act .d{color:#ff8a80;border-color:rgba(255,138,128,.4)}\
 .as-sum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.as-sum span{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:99px;padding:2px 9px 2px 3px}\
 .as-sum img{width:20px;height:20px}\
 .as-view{position:fixed;inset:0;background:#000;z-index:30;display:flex;align-items:center;justify-content:center}.as-view img{max-width:100%;max-height:100%}\
@@ -355,7 +355,7 @@
 .ly-bar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:7;border-radius:18px;padding:8px;max-width:640px;margin:0 auto}\
 .ly-top{display:flex;align-items:center;gap:8px;padding:2px 4px 8px}.ly-top b{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
 .ly-top button{border:1px solid var(--line);background:rgba(255,255,255,.07);border-radius:10px;padding:7px 11px;font-weight:800;font-size:13px}\
-.ly-top .ok{background:linear-gradient(135deg,#f0abfc,#a5b4fc);color:#1e0f33;border-color:transparent}\
+.ly-top .ok{background:linear-gradient(135deg,#c6f432,#a3e635);color:#1d2600;border-color:transparent}\
 .ly-types{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}\
 .ly-types button{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:70px;padding:6px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.05);font-size:11px;font-weight:700;line-height:1.15}\
 .ly-types button img{width:30px;height:30px}.ly-types button[aria-pressed=true]{border-color:#ffe066;background:rgba(255,224,102,.15)}\
@@ -363,11 +363,11 @@
 .dr-bar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:8;border-radius:18px;padding:10px;max-width:560px;margin:0 auto}\
 .dr-info{text-align:center;font-size:13.5px;margin-bottom:8px}.dr-info b{font-size:16px}\
 .dr-btns{display:flex;gap:6px}.dr-btns button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(255,255,255,.07);font-weight:800;font-size:13px;white-space:nowrap}\
-.dr-btns .p{background:linear-gradient(135deg,#f0abfc,#a5b4fc);color:#1e0f33;border-color:transparent}\
+.dr-btns .p{background:linear-gradient(135deg,#c6f432,#a3e635);color:#1d2600;border-color:transparent}\
 .dr-names{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.dr-names button{flex:none;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:rgba(255,255,255,.06);font-size:12.5px;font-weight:700}\
 .dr-names button[aria-pressed=true]{background:#fff;color:#08121c}\
 .lyv label{display:flex;align-items:center;gap:10px;padding:11px 4px;border-bottom:1px solid var(--line);font-size:15px}\
-.lyv input{width:22px;height:22px;accent-color:#f0abfc}.lyv small{color:var(--mut);margin-left:auto;font-size:12.5px}\
+.lyv input{width:22px;height:22px;accent-color:#c6f432}.lyv small{color:var(--mut);margin-left:auto;font-size:12.5px}\
 .layering .dock,.layering .card,.layering .top .brand{display:none!important}\
 .ly-top b{font-size:clamp(13px,3.6vw,15px)}.ly-types button{font-size:clamp(10px,2.8vw,11.5px)}';
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
