@@ -1,5 +1,5 @@
 /* Park Universe: picture icons (v2.26.0).
- * Swaps the plain symbols on the dock, the park card tabs and the Work tiles
+ * Swaps the plain symbols on the dock, the park card tabs, the Work tiles and the ⋮ menu
  * for 3D picture icons (Microsoft Fluent Emoji 3D, MIT license, see icons/3d/LICENSE-fluentui-emoji.txt).
  * Anything without a picture keeps its symbol. */
 (function () {
@@ -12,7 +12,9 @@
     "➕": "plus", "🧭": "compass", "🏕": "camping", "🔁": "repeat", "📨": "envelope",
     "📍": "pin", "🌳": "tree", "⚾": "baseball", "⬇": "down", "☑": "check"
   };
-  var BY_ID = { dPlaces: "map", dFly: "plane", dAssets: "pin", dApps: "toolbox", dLive: "antenna", dWork: "check", hub_pooldata: "wave" };
+  var BY_ID = { dPlaces: "map", dFly: "plane", dAssets: "pin", dApps: "toolbox", dLive: "antenna", dWork: "check", hub_pooldata: "wave",
+    mSat: "map", mLight: "moon", m3d: "tree", mSync: "cloud", mWork: "check", mLayers: "dividers", mDl: "down", mOff: "floppy",
+    mCopy: "clipboard", mHome: "house", mUpd: "up", mUsbGps: "satellite" };
   function key(t) { return String(t || "").replace(/[︎️\s]/g, ""); }
   function swap(i) {
     if (!i || i.getAttribute("data-3d")) return;
@@ -22,7 +24,7 @@
     i.innerHTML = '<img class="i3d" alt="" draggable="false" src="' + DIR + name + '.png">';
   }
   function scan(root) {
-    (root || document).querySelectorAll(".dock button > i, .lytabs button > i, .op-tile > i").forEach(swap);
+    (root || document).querySelectorAll(".dock button > i, .lytabs button > i, .op-tile > i, #menu > button > i").forEach(swap);
   }
   var css = document.createElement("style");
   css.textContent =
@@ -30,6 +32,7 @@
     ".i3d{display:block;object-fit:contain;pointer-events:none}" +
     ".dock i[data-3d] .i3d{width:28px;height:28px}" +
     ".lytabs i[data-3d] .i3d{width:26px;height:26px}" +
+    "#menu i[data-3d]{width:28px}#menu i[data-3d] .i3d{width:24px;height:24px}" +
     ".op-tile i[data-3d]{width:46px;height:46px;border-radius:14px;background:rgba(47,93,58,.08);margin-bottom:4px}" +
     ".op-tile i[data-3d] .i3d{width:34px;height:34px}";
   document.head.appendChild(css);
