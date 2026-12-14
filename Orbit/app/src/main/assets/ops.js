@@ -45,7 +45,7 @@
 
   /* ---------------- the Work sheet (one sheet, a stack of screens) ---------------- */
   var css = '\
-.op-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.op-sl{margin:2px 2px 10px;font-size:13px;font-weight:800;color:var(--mut)}.op-secbox{margin-bottom:6px}.op-secbox[hidden]{display:none}.op-sec{display:flex;align-items:center;gap:10px;width:100%;margin:14px 0 10px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:rgba(29,42,32,.05);text-align:left;color:inherit}.op-sec span{font-size:17px;font-weight:800}.op-secimg{width:30px;height:30px;flex:none;object-fit:contain}.op-sec small{flex:1;min-width:0;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-sec em{font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:var(--acc,#2f5d3a);color:#fff}.op-sec em.hot{background:#ef4444}.op-sec i{font-style:normal;font-size:24px;line-height:1;color:var(--mut);transition:transform .15s}.op-sec.open i{transform:rotate(90deg)}\
+.op-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.op-sl{margin:2px 2px 10px;font-size:13px;font-weight:800;color:var(--mut)}.op-secbox{margin-bottom:6px}.op-secbox[hidden]{display:none}.op-sec{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:rgba(29,42,32,.05);text-align:left;color:inherit}.op-sec span{font-size:17px;font-weight:800}.op-secimg{width:30px;height:30px;flex:none;object-fit:contain}.op-sec small{flex:1;min-width:0;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-sec em{font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:var(--acc,#2f5d3a);color:#fff}.op-sec em.hot{background:#ef4444}.op-sec i{font-style:normal;font-size:24px;line-height:1;color:var(--mut);transition:transform .15s}.op-sec.open i{transform:rotate(90deg)}\
 .op-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:16px 15px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(29,42,32,.05);min-height:104px;gap:4px}\
 .op-tile i{font-style:normal;font-size:28px;line-height:1.1;margin-bottom:2px}.op-tile b{font-size:17px;font-weight:800}.op-tile small{color:var(--mut);font-size:13.5px;line-height:1.3}\
 .op-tile em{position:absolute;right:10px;top:10px;font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:#2f5d3a;color:#ffffff}\
@@ -784,19 +784,16 @@
       ["summary", "\ud83d\udcc4", "Monthly summary", "One page for the board, as a PDF", 0],
       ["reports", "\ud83d\udcdd", "Reports", frOpenN ? frOpenN + " open" : "Report something you saw", frOpenN]];
     EXTRA.forEach(function (x) { if (x.show && !x.show()) return; var bd = x.badge ? x.badge() : 0, ai = x.after ? tiles.map(function (t) { return t[0]; }).indexOf(x.after) : -1; tiles.splice(ai >= 0 ? ai + 1 : x.at == null ? tiles.length : x.at, 0, [x.id, x.icon, typeof x.title === "function" ? x.title() : x.title, x.sub ? x.sub() : "", bd, x.hot ? x.hot() : false, x.on ? x.on() : false]); });
-    /* Work in sections (v2.25.0): your 4 most-used tiles on top, the rest grouped under Today, Field, Pools and Office (tap a heading to open or close it) */
-    var use = LS.get("pu-tile-use", {}) || {}, ids = tiles.map(function (t) { return t[0]; }),
-      top = ids.slice().filter(function (id) { return use[id]; }).sort(function (x, y) { return use[y] - use[x]; }).slice(0, 4);
-    ["due", "tasks", "plan", "reports"].forEach(function (id) { if (top.length < 4 && top.indexOf(id) < 0 && ids.indexOf(id) >= 0) top.push(id); });
-    tiles.forEach(function (t) { if (t[6] && top.indexOf(t[0]) < 0) top.unshift(t[0]); });   /* an active snow storm always shows on top */
+    /* Work in sections (v2.29.0): just the four headings at the top (Today, Field, Pools, Office); tap one to open it.
+       An active snow storm opens Field by itself. */
     var open = LS.get("pu-sec-open", {}) || {};
-    b.innerHTML = '<p class="op-sl">Most used</p><div class="op-tiles" id="hubTiles"></div><div id="hubSecs"></div><p class="src" id="hubWho"></p>';
+    tiles.forEach(function (t) { if (t[6] && SEC_OF[t[0]]) open[SEC_OF[t[0]]] = true; });
+    b.innerHTML = '<div id="hubSecs"></div><p class="src" id="hubWho"></p>';
     function tileEl(t) { var el = document.createElement("button"); el.className = "op-tile" + (t[6] ? " on" : ""); el.id = "hub_" + t[0];
       el.innerHTML = "<i>" + t[1] + "</i><b></b><small></small><em class=\"" + (t[4] ? (t[5] ? "hot" : "") : "z") + '">' + (t[4] || "") + "</em>"; el.querySelector("b").textContent = t[2]; el.querySelector("small").textContent = t[3];
-      el.onclick = function () { use[t[0]] = (use[t[0]] || 0) + 1; LS.set("pu-tile-use", use); go(t[0], true); }; return el; }
-    tiles.forEach(function (t) { if (top.indexOf(t[0]) >= 0) $("hubTiles").appendChild(tileEl(t)); });
+      el.onclick = function () { go(t[0], true); }; return el; }
     var groups = {};
-    tiles.forEach(function (t) { if (top.indexOf(t[0]) >= 0) return; var k = SEC_OF[t[0]] || "office"; (groups[k] = groups[k] || []).push(t); });
+    tiles.forEach(function (t) { var k = SEC_OF[t[0]] || "office"; (groups[k] = groups[k] || []).push(t); });
     SECS.forEach(function (sc) { var list = groups[sc[0]]; if (!list || !list.length) return;
       var n = 0, hot = false; list.forEach(function (t) { n += +t[4] || 0; hot = hot || (t[4] && t[5]); });
       var h = document.createElement("button"), box = document.createElement("div"), isOpen = !!open[sc[0]];
@@ -809,8 +806,8 @@
     var signed = window.PUSync && PUSync.signedIn && PUSync.signedIn();
     $("hubWho").textContent = signed ? "Signed in as " + (who() || "your team account") + " \u00b7 work syncs to the team" + (ro() ? " \u00b7 view only" : "") : "Not signed in \u00b7 work stays on this phone until you sign in (Menu \u22ee \u2192 Team sync)";
   }
-  var SECS = [["today", "Today", "plan, tasks and reports", "check"], ["field", "Field", "mapping, snow, irrigation, tags", "tree"], ["pools", "Pools", "checklists, readings, supplies", "swim"], ["office", "Office", "time, summaries, director", "page"]];
-  var SEC_OF = { due: "today", tasks: "today", plan: "today", reports: "today", reports2: "today", recur: "today", wrapup: "today",
+  var SECS = [["today", "Today", "plan, what\u2019s due, tasks", "check"], ["field", "Field", "mapping, snow, irrigation, tags", "tree"], ["pools", "Pools", "checklists, readings, supplies", "swim"], ["office", "Office", "reports, time, director", "page"]];
+  var SEC_OF = { plan: "today", due: "today", tasks: "today", recur: "today", wrapup: "today", reports: "office", reports2: "office",
     fill: "field", storm: "field", irrigation: "field", scan: "field", tags: "field", offline: "field", parkvisits: "field", encounters: "field",
     pools: "pools", pooldata: "pools", supplies: "pools", timesheets: "office", summary: "office", impact: "office" };
   var EXTRA = [];

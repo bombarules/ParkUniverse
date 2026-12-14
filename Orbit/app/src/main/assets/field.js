@@ -359,7 +359,7 @@ body.walking .dock,body.walking .card,body.walking .ly-bar:not(.fl-bar),body.osm
       var a = newItem("walk", mid[0], mid[1], { park: park, label: w.name, coords: w.coords, props: { method: "Shovel", priority: w.steps ? "1 – first" : "2", osm: w.id, src: "OpenStreetMap" },
         notes: "From OpenStreetMap (© OpenStreetMap contributors). Check it on the ground and delete it if your crew doesn’t clear it." });
       q = q.then(function () { return A.save(a); }).then(function () { n++; }, function () {}); });
-    q.then(function () { osmEnd(); PU.toast(plural(n, "sidewalk") + " added to " + park + "’s Snow tab. They’re in the next storm’s check-offs.", 5000); }); };
+    q.then(function () { osmEnd(); if (A.setEditLines) A.setEditLines(true); PU.toast(plural(n, "sidewalk") + " added to " + park + "’s Snow tab. \u270f\ufe0f Edit is on: tap any blue line to move its points or remove it.", 6000); }); };
 
   window.PUField = { open: function (w, park) { if (w === "hub") UI.start(screenFill); else open(w, park); }, walkStart: walkStart, walkEnd: walkEnd, readExif: readExif, parseFile: parseFile, parseCSV: parseCSV, matchType: matchType,
     _osmPreview: osmPreview, _batch: function () { return batch; }, _geoPhoto: geoPhoto, _geoDone: geoDone };
