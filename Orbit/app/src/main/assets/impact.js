@@ -77,7 +77,7 @@
       if (d.status === "Done" && (!done[d.reportId] || String(d.created) > String(done[d.reportId]))) done[d.reportId] = d.created; });
     return all.filter(function (a) { return a.type === "frrep"; }).map(function (a) { var d = (a.props || {}).doc || {}, rid = a.id.slice(3), st = last[rid] ? last[rid].status : "Open";
       return { id: rid, t: ms(d.created) || a.created || 0, title: String(d.title || a.label || "Report"), cat: d.cat || "", area: areaOf(d.cat || ""), place: d.loc || d.site || a.park || "",
-        pri: d.pri || "", status: st, doneAt: st === "Done" && done[rid] ? ms(done[rid]) : 0, photo: okPhoto(d.photo) }; }); }
+        pri: d.pri || "", status: st, doneAt: st === "Done" && done[rid] ? ms(done[rid]) : 0, photo: okPhoto(d.photo), star: !!d.star }; }); }
   function recsOf(type) { return A.all().filter(function (a) { return live(a) && a.type === type; }); }
   function isPool(name) { return /pool\b/i.test(String(name || "")); }
 
@@ -125,7 +125,7 @@
 
     AREAS.forEach(function (a) { var x = out[a.id]; if (x.headline == null) x.headline = x.n; if (!x.label) x.label = x.headline === 1 ? a.noun[0] : a.noun[1];
       x.list.sort(function (u, v) { return (v.status === "Done") - (u.status === "Done") || (v.pri === "Safety hazard" || v.pri === "High") - (u.pri === "Safety hazard" || u.pri === "High") || v.t - u.t; });
-      x.photos.sort(function (u, v) { return (v.status === "Done") - (u.status === "Done") || v.t - u.t; }); });
+      x.photos.sort(function (u, v) { return (v.star === true) - (u.star === true) || (v.status === "Done") - (u.status === "Done") || v.t - u.t; }); });  /* crews star their best shots on the phone (doc.star) */
     var tot = { photos: AREAS.reduce(function (n, a) { return n + out[a.id].photos.length; }, 0), hot: AREAS.reduce(function (n, a) { return n + out[a.id].hot; }, 0), reports: R.filter(function (r) { return inP(r.t); }).length, done: R.filter(function (r) { return r.doneAt && inP(r.doneAt); }).length, places: Object.keys(places).length, hours: Math.round(mins / 60) };
     return { p: p, lo: lo, hi: hi, areas: out, tot: tot, byId: R.reduce(function (m, r) { m[r.id] = r; return m; }, {}) };
   }
