@@ -580,12 +580,12 @@ async function answer(messages: { role: string; content: string }[]): Promise<st
 }
 
 // ---------------------------------------------------------------- speech clean-up and overheard chatter
-const ASCII: Record<string, string> = { "‐": "-", "‑": "-", "‒": "-", "–": "-", "—": ", ", "‘": "'", "’": "'",
-  "“": '"', "”": '"', " ": " ", " ": " ", " ": " ", "…": "..." };
+const ASCII: Record<string, string> = { "\u2010": "-", "\u2011": "-", "\u2012": "-", "\u2013": "-", "\u2014": ", ", "\u2018": "'", "\u2019": "'",
+  "\u201c": '"', "\u201d": '"', "\u00a0": " ", "\u202f": " ", "\u2009": " ", "\u2026": "..." };
 function forSpeech(t: string) {
-  t = t.replace(/\s*°\s*([FC])?\b/g, (_, u) => " degrees" + (u === "C" ? " Celsius" : ""));
-  t = t.replace(/[‐-—‘’“”   …]/g, (c) => ASCII[c] || c);
-  return t.replace(/[*_#`>|~•●▪]/g, "").replace(/https?:\/\/\S+/g, "");
+  t = t.replace(/\s*\u00b0\s*([FC])?\b/g, (_, u) => " degrees" + (u === "C" ? " Celsius" : ""));
+  t = t.replace(/[\u2010-\u2014\u2018\u2019\u201c\u201d\u00a0\u202f\u2009\u2026]/g, (c) => ASCII[c] || c);
+  return t.replace(/[*_#`>|~\u2022\u25cf\u25aa]/g, "").replace(/https?:\/\/\S+/g, "");
 }
 const KEYWORDS = new Set(`weather crew park parks pool pools task tasks log report reports remind reminder reminders storm snow briefing
 calendar search news who what when where how why which is are can could would will do does did tell say set add
@@ -597,7 +597,7 @@ function strayText(q: string) {
   q = q.trim();
   const words = (q.toLowerCase().match(/[a-z']+/g) || []).map((w) => w.split("'")[0]);
   if (words.some((w) => KEYWORDS.has(w))) return false;
-  return words.length < 3 || q.endsWith("...") || q.endsWith("…");
+  return words.length < 3 || q.endsWith("...") || q.endsWith("\u2026");
 }
 function isStray(m: { role: string; content: string }[]) {
   if (!m.length || m[m.length - 1].role !== "user") return false;
