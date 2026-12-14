@@ -1,0 +1,33 @@
+Environment variable NAMES the bambi-brain container gets today (no values here, ever).
+
+Set in keys.txt (docker-compose env_file: ./keys.txt):
+  ANTHROPIC_API_KEY
+  BAMBI_MODEL
+  BAMBI_EFFORT
+  BAMBI_PROXY_TOKEN
+  PU_MCP_URL
+  PU_MCP_KEY
+  BAMBI_WEB_SEARCH
+  LLM_API_KEY
+  NTFY_TOPIC
+  BACKUP_LLM_BASE_URL
+  BACKUP_LLM_MODEL
+  BACKUP_LLM_API_KEY
+  NGROK_AUTHTOKEN   (also in keys.txt, but used by the ngrok container, not the brain)
+  NGROK_DOMAIN      (same: ngrok only)
+
+Set in docker-compose.yml (environment:):
+  BAMBI_PROVIDER    (= free today, so free_llm.py / Groq path is live)
+  TZ
+
+Read by the code but NOT set today (code defaults apply):
+  LLM_BASE_URL, LLM_MODEL, LLM_FALLBACK_MODEL, LLM_EXTRA_MODELS,
+  CALENDAR_ICS_URL, CALENDAR_ICS_URL_2, WEB_LOOKUP, WEB_MODEL, NTFY_URL,
+  BAMBI_TZ, BAMBI_PERSONA, BAMBI_MAX_TOKENS, BAMBI_MAX_HISTORY, BAMBI_TOOL_CHARS,
+  BAMBI_HISTORY_TURNS, BAMBI_MAX_OUT_TOKENS, BAMBI_GROQ_EFFORT, BAMBI_GROQ_REASONING,
+  BAMBI_GEMINI_EFFORT, BAMBI_MAX_TOOL_ROUNDS, BAMBI_LLM_TIMEOUT, BACKUP_LLM_TIMEOUT,
+  BAMBI_MAX_SENTENCES, BAMBI_MAX_LIMIT_WAIT, BAMBI_ALERT_SECONDS, BAMBI_BRIEF_HOUR,
+  BAMBI_BRIEF_UNTIL, BAMBI_TOOL_DESC_CHARS, BAMBI_PARAM_DESC_CHARS,
+  PU_CACHE_FILE, PU_REFRESH_SECONDS, APP_UPDATES_DIR, LOG_LEVEL
+
+Note: Groq is reached with LLM_API_KEY (there is no GROQ_API_KEY variable).
