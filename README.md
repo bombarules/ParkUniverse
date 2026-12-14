@@ -242,6 +242,10 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.28.0
+- **Impact photo stars**: the ParkPoolCheck phone app lets crews star their best issue photo (`doc.star` on the Field Report). The Impact report now picks starred photos first for each area.
+- **Today's plan for the T-Deck**: opening Work › Today's plan saves its top 5 parks as one record (`plan-today`, new work type `plan`), which the T-Deck (v1.8) and the phone app read after syncing. The phone writes the same record after each sync.
+
 ## v2.27.0
 - **More picture icons**: every item in the ⋮ menu (map look, 3D models, team sync, Work, map layers, download, offline map, copy pins, USB GPS, home screen, update) and the Reports home (New report, Check-in history, Today, Safety and high, Open, In progress, Done, and each plan theme). 16 more 3D icons in `icons/3d/`.
 
