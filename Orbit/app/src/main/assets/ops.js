@@ -71,7 +71,7 @@
 .op-upd span{flex:1}.op-upd button{border:0;border-radius:10px;padding:7px 12px;font-weight:800;background:#fff;color:#2f5d3a}.op-upd .x2{background:rgba(255,255,255,.18);color:#fff}\
 .touring .op-upd,.placing .op-upd,.layering .op-upd{display:none}\
 .cardops{display:flex;gap:6px;flex-wrap:wrap;margin-top:7px}.cardops button{flex:1 1 auto;padding:7px 8px;border-radius:11px;border:1px solid var(--line);background:rgba(29,42,32,.06);font-weight:700;font-size:12px;white-space:nowrap}\
-.cardops button.hot{border-color:#ef4444;color:#ffb4ab}.cardops button.pool{border-color:rgba(34,211,238,.55);color:#a5f3fc}.cardops button.storm{border-color:#7cc8ff;color:#cfe9ff}\
+.cardops button.hot{border-color:#ef4444;color:#b42323}.cardops button.pool{border-color:#9fd3dc;background:#eef8f9;color:#0e5a66}.cardops button.storm{border-color:#7cc8ff;color:#cfe9ff}\
 .op-scan{display:block;width:100%;max-height:38vh;object-fit:contain;border-radius:12px;margin:8px 0;background:#000}\
 #puPrint{position:fixed;inset:0;z-index:40;background:#e9edf2;color:#111827;overflow:auto;color-scheme:light;font:14px/1.45 system-ui,"Segoe UI",Roboto,sans-serif}\
 #puPrint .pbar{position:sticky;top:0;z-index:2;display:flex;gap:8px;align-items:center;padding:calc(10px + env(safe-area-inset-top,0px)) 12px 10px;background:#2f5d3a;color:#fff}\

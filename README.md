@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.29.1
+- Readable on the light theme: the pool buttons on a pool's card (Plant 3D, PoolCommand, Aquatics Tech) were pale cyan on white; now dark teal on light blue. Also fixed pale leftovers from the dark themes: the red urgent card button, walk GPS and saved / not saved labels, offline status chips, the team-sync request note, and the USB GPS panel (now a light sheet).
+
 ## v2.29.0
 - **Edit lines on any property.** The park layer bar has a **✏️ Edit** switch: with it on, tap any line or outline (for example sidewalks from OpenStreetMap) to edit it right on the map. Drag a point to move it, drag a small midpoint dot to bend the line, tap a point then **Delete point**, or **Remove line**. Undo steps back through every change. Edit turns on by itself after adding sidewalks from OpenStreetMap. The same point dragging works in Edit shape for every line and outline.
 - **Work screen**: opens to just the four headings (Today, Field, Pools, Office), no Most used row. Today's plan is under Today; Reports and Resident reports moved to Office. An active snow storm opens Field by itself.
