@@ -35,14 +35,16 @@
     var p = pendingCount();
     if (!online) return "Offline \u00b7 " + p + " change" + (p === 1 ? "" : "s") + " waiting";
     if (lastErr) return "Sync problem: " + lastErr;
-    return "Synced " + ago(lastSync) + (p && canWrite() ? " \u00b7 " + p + " waiting" : "") + (role() === "viewer" ? " \u00b7 view only" : "");
+    var nb = Object.keys(LS.get("pu-sync-bad", {}) || {}).length;
+    return "Synced " + ago(lastSync) + (p && canWrite() ? " \u00b7 " + p + " waiting" : "") + (nb ? " \u00b7 " + nb + " couldn\u2019t upload (tries again in 6 h or when edited)" : "") + (role() === "viewer" ? " \u00b7 view only" : "");
   }
   var statusCbs = [];
   function emit() { var t = statusText(); statusCbs.forEach(function (f) { try { f(t); } catch (e) {} }); var el = $("syStatus"); if (el) el.textContent = t; }
 
   /* ---------------- rows <-> items ---------------- */
-  function toRow(a) { var s = A(); return { id: a.id, layer: s.layerOf(a), type: a.type, park: a.park || null, lng: a.lng == null ? null : a.lng, lat: a.lat == null ? null : a.lat, acc: a.acc == null ? null : a.acc,
-    coords: a.coords || null, cond: a.cond || null, label: a.label || null, notes: a.notes || null, props: a.props || {}, photo_count: a.photoCount || 0,
+  function num(v) { return typeof v === "number" && isFinite(v) ? v : null; }
+  function toRow(a) { var s = A(); return { id: a.id, layer: s.layerOf(a) || "assets", type: a.type || "other", park: a.park || null, lng: num(a.lng), lat: num(a.lat), acc: num(a.acc),
+    coords: a.coords || null, cond: a.cond || null, label: a.label || null, notes: a.notes || null, props: a.props || {}, photo_count: Math.max(0, Math.round(+a.photoCount || 0)),
     last_photo: a.lastPhoto ? new Date(a.lastPhoto).toISOString() : null, deleted: false, created_at: new Date(a.created || Date.now()).toISOString() }; }
   function fromRow(r) { return { id: r.id, type: r.type, park: r.park || "", lng: r.lng, lat: r.lat, acc: r.acc, coords: r.coords || undefined, cond: r.cond || undefined, label: r.label || "", notes: r.notes || "",
     props: r.props || {}, photoCount: r.photo_count || 0, lastPhoto: r.last_photo ? Date.parse(r.last_photo) : null, created: Date.parse(r.created_at), updated: Date.parse(r.updated_at), dirty: false, synced: true }; }
@@ -68,17 +70,34 @@
     var s = A(), dirty = s.all().filter(function (x) { return x.dirty !== false; }), stamps = {};
     dirty.forEach(function (x) { stamps[x.id] = x.updated; });
     var seq = Promise.resolve();
-    sizeChunks(dirty).forEach(function (part) { seq = seq.then(function () { return sb.from("items").upsert(part.map(toRow)).then(function (r) { if (r.error) throw r.error;
+    /* v2.29.0: if the server turns a batch down, send its records one by one so a single bad record can't hold up the rest
+       (it used to fail the whole batch, retry every minute, and leave its photos with nothing to attach to) */
+    var bad = LS.get("pu-sync-bad", {}) || {}, now = Date.now();
+    dirty = dirty.filter(function (x) { var b = bad[x.id]; return !b || b.u !== x.updated || now - b.t > 6 * 3600000; });
+    var one = function (x) { return sb.from("items").upsert(toRow(x)).then(function (r) {
+      if (r.error) { if (/^(4|5)\d\d$/.test(String(r.status)) && r.status !== 401 && r.status !== 403 && r.status < 500) { bad[x.id] = { t: Date.now(), u: x.updated, m: String(r.error.message || r.error.code || "").slice(0, 120) }; LS.set("pu-sync-bad", bad); return; } throw r.error; }
+      if (bad[x.id]) { delete bad[x.id]; LS.set("pu-sync-bad", bad); } return s.markClean(x.id, stamps[x.id]); }); };
+    sizeChunks(dirty).forEach(function (part) { seq = seq.then(function () { return sb.from("items").upsert(part.map(toRow)).then(function (r) {
+      if (r.error) { if (r.status === 401 || r.status === 403 || r.status >= 500 || !r.status) throw r.error;
+        var q = Promise.resolve(); part.forEach(function (x) { q = q.then(function () { return one(x); }); }); return q; }
       return Promise.all(part.map(function (x) { return s.markClean(x.id, stamps[x.id]); })); }); }); });
     seq = seq.then(function () { var del = LS.get("pu-del", []); if (!del.length) return;
-      return sb.from("items").upsert(del.map(function (d) { return { id: d.id, layer: d.layer, type: d.type, deleted: true }; })).then(function (r) { if (r.error) throw r.error;
-        var now = LS.get("pu-del", []); LS.set("pu-del", now.slice(del.length)); }); });
+      var row = function (d) { return { id: d.id, layer: d.layer || "assets", type: d.type || "other", deleted: true }; };
+      var drop = function () { var now = LS.get("pu-del", []); LS.set("pu-del", now.slice(del.length)); };
+      return sb.from("items").upsert(del.map(row)).then(function (r) { if (!r.error) return drop();
+        if (r.status === 401 || r.status === 403 || r.status >= 500 || !r.status) throw r.error;
+        /* one at a time; a delete the server can't take (nothing there to delete) is dropped instead of retried forever */
+        var q = Promise.resolve(); del.forEach(function (d) { q = q.then(function () { return sb.from("items").upsert(row(d)); }); }); return q.then(drop); }); });
     seq = seq.then(function () { return s.photos(); }).then(function (ps) {
+      var items = {}; s.all().forEach(function (x) { items[x.id] = x; });
       var todo = ps.filter(function (p) { return p.synced === false || (p.synced == null && p.blob); }), q = Promise.resolve();
-      todo.forEach(function (p) { q = q.then(function () { var path = p.asset + "/" + p.id + ".jpg";
+      todo.forEach(function (p) { var it = items[p.asset];
+        if (!it) { p.synced = true; p.orphan = true; q = q.then(function () { return s.putPhoto(p); }); return; }   /* its item was deleted: nothing to attach to */
+        if (it.dirty !== false) return;                                                                         /* wait until the item itself is on the server */
+        q = q.then(function () { var path = p.asset + "/" + p.id + ".jpg";
         return sb.storage.from("pu-photos").upload(path, p.blob, { contentType: "image/jpeg", upsert: true }).then(function (r) { if (r.error) throw r.error;
           return sb.from("photos").upsert({ id: p.id, item_id: p.asset, path: path, taken_at: new Date(p.date).toISOString(), lat: p.lat, lng: p.lng, acc: p.acc }); })
-          .then(function (r) { if (r.error) throw r.error; p.synced = true; p.path = path; return s.putPhoto(p); }); }); });
+          .then(function (r) { if (r.error) { if (r.error.code === "23503") return; throw r.error; } p.synced = true; p.path = path; return s.putPhoto(p); }); }); });
       return q; });
     return seq;
   }

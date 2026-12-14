@@ -239,9 +239,11 @@
     var hitPoint = function (e) { if (dragging || draw || armed) return; var f = e.features && e.features[0]; if (!f) return; if (e.originalEvent) e.originalEvent._asset = true; openAsset(f.properties.id, true); };
     map.on("click", "as-icons", hitPoint);
     var hitGeo = function (e) { if (dragging || draw || armed) return; var f = e.features && e.features[0]; if (!f) return; if (e.originalEvent && e.originalEvent._asset) return;
-      if (e.originalEvent) e.originalEvent._asset = true; openAsset(f.properties.id, false); };
+      if (e.originalEvent) e.originalEvent._asset = true;
+      if (editLines && !RO) { var a = byId(f.properties.id); if (a && a.coords && a.coords.length) { startDraw(a.type, { coords: a.coords, edit: a, park: a.park, quick: true }); if (draw) { draw.noClick = true; setTimeout(function () { if (draw) draw.noClick = false; }, 400); } return; } }
+      openAsset(f.properties.id, false); };
     ["as-line", "as-line-d", "as-fill"].forEach(function (id) { map.on("click", id, hitGeo); });
-    map.on("click", function (e) { if (draw) { addVertex([e.lngLat.lng, e.lngLat.lat]); if (e.originalEvent) e.originalEvent._asset = true; return; }
+    map.on("click", function (e) { if (draw) { if (draw.noClick) { draw.noClick = false; return; } addVertex([e.lngLat.lng, e.lngLat.lat]); if (e.originalEvent) e.originalEvent._asset = true; return; }
       if (armed) { dropArmed([e.lngLat.lng, e.lngLat.lat], null); if (e.originalEvent) e.originalEvent._asset = true; } });
     ["mouseenter"].forEach(function (ev) { ["as-icons", "as-line", "as-fill"].forEach(function (id) { map.on(ev, id, function () { map.getCanvas().style.cursor = "pointer"; }); map.on("mouseleave", id, function () { map.getCanvas().style.cursor = ""; }); }); });
     /* press and hold a point, then drag it */
@@ -253,6 +255,20 @@
     var up = function () { clearTimeout(holdT); start = null; if (!dragging) return; var a = dragging; a.lng = +a.lng.toFixed(7); a.lat = +a.lat.toFixed(7); a.acc = null;
       map.dragPan.enable(); setTimeout(function () { dragging = null; }, 50); saveAsset(a).then(function () { PU.toast(tOf(a).name + " moved"); }); };
     map.on("touchstart", "as-icons", down); map.on("mousedown", "as-icons", down);
+    /* line editing (v2.29.0): drag a point to move it, drag a small midpoint dot to bend the line, tap a point to pick it for Delete point */
+    var vd = null;
+    var vDown = function (e) { if (!draw) return; var f = e.features && e.features[0]; if (!f) return; var p = f.properties, i = +p.i;
+      if (e.preventDefault) e.preventDefault(); draw.noClick = true;
+      if (p.mid) { pushHist(); draw.coords.splice(i + 1, 0, [e.lngLat.lng, e.lngLat.lat]); i = i + 1; draw.sel = null; drawLayers(); drawInfo(); }
+      vd = { i: i, x: e.point.x, y: e.point.y, moved: !!p.mid, mid: !!p.mid }; map.dragPan.disable(); };
+    var vMove = function (e) { if (!vd || !draw) return; if (!vd.moved && Math.hypot(e.point.x - vd.x, e.point.y - vd.y) < 6) return;
+      if (!vd.moved && !vd.mid) pushHist(); vd.moved = true; draw.coords[vd.i] = [+e.lngLat.lng.toFixed(7), +e.lngLat.lat.toFixed(7)];
+      var src = map.getSource("dr"); if (src) src.setData(drawGJ()); if (e.preventDefault) e.preventDefault(); };
+    var vUp = function () { if (!vd) return; var d = vd; vd = null; map.dragPan.enable(); if (!draw) return;
+      if (!d.moved) draw.sel = draw.sel === d.i ? null : d.i; else draw.sel = null;
+      drawLayers(); drawInfo(); setTimeout(function () { if (draw) draw.noClick = false; }, 350); };
+    ["dr-pt", "dr-mid"].forEach(function (id) { map.on("touchstart", id, vDown); map.on("mousedown", id, vDown); });
+    map.on("touchmove", vMove); map.on("mousemove", vMove); map.on("touchend", vUp); map.on("mouseup", vUp); map.on("touchcancel", vUp);
     map.on("touchmove", move); map.on("mousemove", move); map.on("touchend", up); map.on("mouseup", up); map.on("touchcancel", up);
   }
   var dragging = null;
@@ -354,7 +370,7 @@
 .as-view p{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;color:#ddd;font-size:13px;margin:0}\
 .ly-bar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:7;border-radius:18px;padding:8px;max-width:640px;margin:0 auto}\
 .ly-top{display:flex;align-items:center;gap:8px;padding:2px 4px 8px}.ly-top b{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
-.ly-top button{border:1px solid var(--line);background:rgba(29,42,32,.07);border-radius:10px;padding:7px 11px;font-weight:800;font-size:13px}\
+.ly-top button{border:1px solid var(--line);background:rgba(29,42,32,.07);border-radius:10px;padding:7px 11px;font-weight:800;font-size:13px}.ly-top #lyEdit[aria-pressed=true]{background:var(--acc,#2f5d3a);color:#fff;border-color:transparent}\
 .ly-top .ok{background:linear-gradient(135deg,#3a6e46,#2f5d3a);color:#ffffff;border-color:transparent}\
 .ly-types{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}\
 .ly-types button{flex:none;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:70px;padding:6px 6px;border-radius:12px;border:1px solid var(--line);background:rgba(29,42,32,.05);font-size:11px;font-weight:700;line-height:1.15}\
@@ -362,7 +378,7 @@
 .ly-types small{color:var(--mut);font-weight:600}\
 .dr-bar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:8;border-radius:18px;padding:10px;max-width:560px;margin:0 auto}\
 .dr-info{text-align:center;font-size:13.5px;margin-bottom:8px}.dr-info b{font-size:16px}\
-.dr-btns{display:flex;gap:6px}.dr-btns button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(29,42,32,.07);font-weight:800;font-size:13px;white-space:nowrap}\
+.dr-btns{display:flex;gap:6px}.dr-ed{margin-bottom:6px}.dr-ed[hidden]{display:none}.dr-btns .d{color:#b42323;border-color:#e7b4a8}.dr-btns button{flex:1;padding:10px 4px;border-radius:12px;border:1px solid var(--line);background:rgba(29,42,32,.07);font-weight:800;font-size:13px;white-space:nowrap}\
 .dr-btns .p{background:linear-gradient(135deg,#3a6e46,#2f5d3a);color:#ffffff;border-color:transparent}\
 .dr-names{display:flex;gap:6px;overflow-x:auto;margin-bottom:8px}.dr-names button{flex:none;padding:6px 10px;border-radius:99px;border:1px solid var(--line);background:rgba(29,42,32,.06);font-size:12.5px;font-weight:700}\
 .dr-names button[aria-pressed=true]{background:#fff;color:#08121c}\
@@ -377,8 +393,8 @@
     '<div class="as-body"><input class="search" id="asQ" type="search" placeholder="Search names, species, notes" autocomplete="off"><div class="chips" id="asChips" style="margin:8px 0"></div><div class="as-sum" id="asSum"></div><div id="asRows"></div>' +
     '<div class="as-act"><button id="asCsv">Export spreadsheet (CSV)</button><button id="asGeo">Export map file (GeoJSON)</button></div></div></div>' +
     '<div class="as-sheet glass" id="asSheet" hidden role="dialog" aria-label="Details"><div class="hd2"><button class="x" style="position:static" id="asBack" aria-label="Back">&larr;</button><h3 id="asT"></h3><button class="x" style="position:static" id="asX" aria-label="Close">&#10005;</button></div><div class="as-body" id="asBody"></div></div>' +
-    '<div class="ly-bar glass" id="lyBar" hidden><div class="ly-top"><b id="lyT"></b><button id="lyRules" hidden>Rules</button><button id="lyList">List</button><button id="lyDl">\u2b07</button><button class="ok" id="lyDone">Done</button></div><div class="ly-types" id="lyTypes"></div></div>' +
-    '<div class="dr-bar glass" id="drBar" hidden><div class="dr-names" id="drNames" hidden></div><div class="dr-info" id="drInfo"></div><div class="dr-btns"><button id="drUndo">\u21b6 Undo</button><button id="drPt">\uff0b Point at +</button><button id="drSat">Satellite</button><button class="p" id="drOk">Finish</button><button id="drX">\u2715</button></div></div>' +
+    '<div class="ly-bar glass" id="lyBar" hidden><div class="ly-top"><b id="lyT"></b><button id="lyRules" hidden>Rules</button><button id="lyEdit" aria-pressed="false" title="Edit lines and outlines">\u270f\ufe0f Edit</button><button id="lyList">List</button><button id="lyDl">\u2b07</button><button class="ok" id="lyDone">Done</button></div><div class="ly-types" id="lyTypes"></div></div>' +
+    '<div class="dr-bar glass" id="drBar" hidden><div class="dr-names" id="drNames" hidden></div><div class="dr-info" id="drInfo"></div><div class="dr-btns dr-ed" id="drEd" hidden><button id="drDelPt" hidden>\ud83d\uddd1 Delete point</button><button class="d" id="drDelLine" hidden>\ud83d\uddd1 Remove line</button></div><div class="dr-btns"><button id="drUndo">\u21b6 Undo</button><button id="drPt">\uff0b Point at +</button><button id="drSat">Satellite</button><button class="p" id="drOk">Finish</button><button id="drX">\u2715</button></div></div>' +
     '<datalist id="asSpecies">' + SPECIES.map(function (s) { return '<option value="' + esc(s) + '">'; }).join("") + '</datalist>';
   document.body.appendChild(shell);
 
@@ -490,7 +506,7 @@
     if (map) map.flyTo({ center: c || map.getCenter(), zoom: z, pitch: 0, bearing: 0, duration: 1200, essential: true, padding: { top: 20, bottom: 150, left: 10, right: 10 } });
   }
   var wsKeep = null;
-  function closeLayer() { disarm(); focusLayer = null; focusPark = null; $("lyBar").hidden = true; document.body.classList.remove("layering"); wsKeep = null; applyVis();
+  function closeLayer() { editLines = false; if ($("lyEdit")) $("lyEdit").setAttribute("aria-pressed", "false"); disarm(); focusLayer = null; focusPark = null; $("lyBar").hidden = true; document.body.classList.remove("layering"); wsKeep = null; applyVis();
     var map = PU.map(); if (map) map.easeTo({ pitch: 58, duration: 900 }); }
   function drawLayerBar() {
     var l = L[focusLayer]; if (!l) return;
@@ -524,7 +540,11 @@
     var props = armed === "head" ? { size: lastSize } : {};
     create({ type: armed, park: focusPark || nearestPark(ll) }, ll[0], ll[1], null, props, true).then(function (a) { PU.toast(tOf(a).name + " added \u00b7 tap it to edit", 1400); });
   }
-  $("lyDone").onclick = closeLayer;
+  var editLines = false;
+  function setEditLines(on) { editLines = !!on && !RO; var b = $("lyEdit"); if (b) { b.setAttribute("aria-pressed", editLines); b.hidden = RO; }
+    if (editLines) { disarm(); PU.toast("\u270f\ufe0f Edit is on: tap any line or outline to move its points or remove it. Add new ones with the buttons below.", 4500); } }
+  $("lyEdit").onclick = function () { setEditLines(!editLines); };
+  $("lyDone").onclick = function () { setEditLines(false); closeLayer(); };
   $("lyRules").onclick = function () { disarm(); var i = PU.PL.map(function (p) { return p.n; }).indexOf(focusPark); if (i >= 0 && PU.openSnowRules) PU.openSnowRules(i); };
   $("lyList").onclick = function () { disarm(); openList({ park: focusPark, layer: focusLayer }); };
   $("lyDl").onclick = function () { disarm(); openExport(focusPark, focusLayer); };
@@ -534,7 +554,7 @@
   function startDraw(type, o) {
     o = o || {}; var t = T[type]; if (!t) return;
     if (o.sat && PU.look() !== "sat" && PU.setTempLook) PU.setTempLook("sat");
-    draw = { type: type, coords: (o.coords || []).slice(), park: o.park, edit: o.edit || null, label: o.edit ? o.edit.label : "", chain: !!o.chain, props: o.props || null, after: o.after || null };
+    draw = { type: type, coords: (o.coords || []).map(function (c) { return c.slice(); }), hist: [], sel: null, quick: !!o.quick, park: o.park, edit: o.edit || null, label: o.edit ? o.edit.label : "", chain: !!o.chain, props: o.props || null, after: o.after || null };
     $("drBar").hidden = false; $("xhair").hidden = false; document.body.classList.add("placing");
     if ($("lyBar")) $("lyBar").hidden = true;
     var names = $("drNames"); names.innerHTML = ""; names.hidden = type !== "ballfield" && type !== "cage";
@@ -543,11 +563,13 @@
     $("drSat").textContent = PU.look() === "sat" ? "Street map" : "Satellite";
     var map = PU.map(); if (map) { if (draw.coords.length) map.flyTo({ center: centroid(draw.coords), zoom: Math.max(map.getZoom(), 18.3), pitch: 0, bearing: 0, duration: 800 }); else map.easeTo({ pitch: 0, bearing: 0, zoom: Math.max(map.getZoom(), 18), duration: 700 }); }
     drawLayers(); drawInfo();
-    PU.toast(t.geom === "line" ? "Tap along the " + t.name.toLowerCase() + " to add points, or line up the + and tap \uff0b Point." : "Tap each corner of the outline. Add more points on curves.", 4200);
+    PU.toast(draw.edit ? "Drag a point to move it \u00b7 drag a small dot to bend the line \u00b7 tap a point, then Delete point" : t.geom === "line" ? "Tap along the " + t.name.toLowerCase() + " to add points, or line up the + and tap \uff0b Point." : "Tap each corner of the outline. Add more points on curves.", 4200);
   }
   function drawGJ() { var c = draw ? draw.coords : [], t = draw ? T[draw.type] : null, f = [];
     if (c.length > 1) f.push({ type: "Feature", geometry: t.geom === "polygon" && c.length > 2 ? { type: "Polygon", coordinates: [c.concat([c[0]])] } : { type: "LineString", coordinates: c }, properties: {} });
-    c.forEach(function (p, i) { f.push({ type: "Feature", geometry: { type: "Point", coordinates: p }, properties: { last: i === c.length - 1 ? 1 : 0 } }); });
+    c.forEach(function (p, i) { f.push({ type: "Feature", geometry: { type: "Point", coordinates: p }, properties: { i: i, last: i === c.length - 1 && !draw.edit ? 1 : 0, sel: draw.sel === i ? 1 : 0 } }); });
+    if (c.length > 1) { var n = t.geom === "polygon" && c.length > 2 ? c.length : c.length - 1;
+      for (var k = 0; k < n; k++) { var a = c[k], b2 = c[(k + 1) % c.length]; f.push({ type: "Feature", geometry: { type: "Point", coordinates: [(a[0] + b2[0]) / 2, (a[1] + b2[1]) / 2] }, properties: { i: k, mid: 1 } }); } }
     return { type: "FeatureCollection", features: f }; }
   function drawLayers() {
     var map = PU.map(); if (!map || !draw) return; var col = T[draw.type].c;
@@ -555,26 +577,36 @@
     var slot = PU.std() ? { slot: "top" } : {};
     if (!map.getLayer("dr-fill")) map.addLayer(Object.assign({ id: "dr-fill", type: "fill", source: "dr", filter: ["==", ["geometry-type"], "Polygon"], paint: { "fill-color": col, "fill-opacity": .25 } }, slot));
     if (!map.getLayer("dr-line")) map.addLayer(Object.assign({ id: "dr-line", type: "line", source: "dr", filter: ["!=", ["geometry-type"], "Point"], paint: { "line-color": col, "line-width": 3, "line-dasharray": [2, 1] } }, slot));
-    if (!map.getLayer("dr-pt")) map.addLayer(Object.assign({ id: "dr-pt", type: "circle", source: "dr", filter: ["==", ["geometry-type"], "Point"], paint: { "circle-radius": ["case", ["==", ["get", "last"], 1], 7, 5], "circle-color": "#fff", "circle-stroke-color": col, "circle-stroke-width": 3 } }, slot));
+    if (!map.getLayer("dr-mid")) map.addLayer(Object.assign({ id: "dr-mid", type: "circle", source: "dr", filter: ["all", ["==", ["geometry-type"], "Point"], ["has", "mid"]], paint: { "circle-radius": 5, "circle-color": "#fff", "circle-opacity": .85, "circle-stroke-color": col, "circle-stroke-width": 1.5, "circle-stroke-opacity": .8 } }, slot));
+    if (!map.getLayer("dr-pt")) map.addLayer(Object.assign({ id: "dr-pt", type: "circle", source: "dr", filter: ["all", ["==", ["geometry-type"], "Point"], ["!", ["has", "mid"]]], paint: { "circle-radius": ["case", ["==", ["get", "sel"], 1], 11, ["==", ["get", "last"], 1], 8, 7], "circle-color": ["case", ["==", ["get", "sel"], 1], "#b42323", "#fff"], "circle-stroke-color": col, "circle-stroke-width": 3 } }, slot));
     ["dr-fill", "dr-line"].forEach(function (id) { map.setPaintProperty(id, id === "dr-fill" ? "fill-color" : "line-color", col); }); map.setPaintProperty("dr-pt", "circle-stroke-color", col);
   }
-  function clearDrawLayers() { var map = PU.map(); if (!map) return; ["dr-pt", "dr-line", "dr-fill"].forEach(function (id) { if (map.getLayer(id)) map.removeLayer(id); }); if (map.getSource("dr")) map.removeSource("dr"); }
+  function clearDrawLayers() { var map = PU.map(); if (!map) return; ["dr-pt", "dr-mid", "dr-line", "dr-fill"].forEach(function (id) { if (map.getLayer(id)) map.removeLayer(id); }); if (map.getSource("dr")) map.removeSource("dr"); }
   function drawInfo() { if (!draw) return; var t = T[draw.type], c = draw.coords, s;
     if (t.geom === "line") s = "<b>" + (c.length > 1 ? fmtLen(lineLen(c)) : "0 ft") + "</b> \u00b7 " + c.length + " point" + (c.length === 1 ? "" : "s");
     else s = "<b>" + (c.length > 2 ? fmtArea(polyArea(c)) : "\u2014") + "</b> \u00b7 " + c.length + " corner" + (c.length === 1 ? "" : "s") + (c.length > 2 ? " \u00b7 edge " + fmtLen(lineLen(c.concat([c[0]]))) : "");
     $("drInfo").innerHTML = esc((draw.label ? draw.label + " \u00b7 " : "") + t.name) + "<br>" + s;
-    var need = t.geom === "line" ? 2 : 3; $("drOk").disabled = c.length < need; }
-  function addVertex(ll) { if (!draw) return; draw.coords.push([+ll[0].toFixed(7), +ll[1].toFixed(7)]); drawLayers(); drawInfo(); }
+    var need = t.geom === "line" ? 2 : 3; $("drOk").disabled = c.length < need;
+    $("drDelPt").hidden = draw.sel == null; $("drDelLine").hidden = !draw.edit; $("drEd").hidden = $("drDelPt").hidden && $("drDelLine").hidden;
+    $("drDelLine").textContent = "\ud83d\uddd1 Remove " + (t.geom === "line" ? "line" : "outline"); $("drUndo").disabled = !draw.hist.length && !(c.length && !draw.edit); }
+  function pushHist() { if (!draw) return; draw.hist.push(draw.coords.map(function (c) { return c.slice(); })); if (draw.hist.length > 60) draw.hist.shift(); }
+  function addVertex(ll) { if (!draw) return; pushHist(); draw.sel = null; draw.coords.push([+ll[0].toFixed(7), +ll[1].toFixed(7)]); drawLayers(); drawInfo(); }
   function endDraw(keepLook) { draw = null; clearDrawLayers(); $("drBar").hidden = true; $("xhair").hidden = true; document.body.classList.remove("placing"); if (!keepLook && PU.restoreLook) PU.restoreLook(); if (focusLayer) $("lyBar").hidden = false; }
-  $("drUndo").onclick = function () { if (draw && draw.coords.length) { draw.coords.pop(); drawLayers(); drawInfo(); } };
+  $("drUndo").onclick = function () { if (!draw) return; if (draw.hist.length) draw.coords = draw.hist.pop(); else if (draw.coords.length && !draw.edit) draw.coords.pop(); draw.sel = null; drawLayers(); drawInfo(); };
+  $("drDelPt").onclick = function () { if (!draw || draw.sel == null) return; var t = T[draw.type], need = t.geom === "line" ? 2 : 3;
+    if (draw.edit && draw.coords.length <= need) { PU.toast("A " + (t.geom === "line" ? "line" : "outline") + " needs at least " + need + " points. Use Remove to delete all of it."); return; }
+    pushHist(); draw.coords.splice(draw.sel, 1); draw.sel = null; drawLayers(); drawInfo(); };
+  $("drDelLine").onclick = function () { if (!draw || !draw.edit || RO) return; var a = draw.edit, t = T[a.type];
+    if (!confirm("Remove this " + t.name.toLowerCase() + (a.label ? " (" + a.label + ")" : "") + " from the map?")) return;
+    endDraw(); delAsset(a).then(function () { PU.toast(t.name + " removed"); }); };
   $("drPt").onclick = function () { var c = PU.map().getCenter(); addVertex([c.lng, c.lat]); };
   $("drSat").onclick = function () { var map = PU.map(), cam = { center: map.getCenter(), zoom: map.getZoom() }; if (PU.look() === "sat") { PU.restoreLook(); this.textContent = "Satellite"; } else { PU.setTempLook("sat"); this.textContent = "Street map"; } map.jumpTo(cam); };
-  $("drX").onclick = function () { var e = draw && draw.edit; endDraw(); if (e) openAsset(e.id, false); };
+  $("drX").onclick = function () { var e = draw && draw.edit, q = draw && draw.quick; endDraw(); if (e && !q) openAsset(e.id, false); };
   $("drOk").onclick = function () {
     if (!draw) return; var d = draw, t = T[d.type], c = d.coords.slice(); if (c.length < (t.geom === "line" ? 2 : 3)) return;
     var rep = t.geom === "polygon" ? centroid(c) : c[Math.floor(c.length / 2)];
     endDraw(d.chain);
-    if (d.edit) { var a = d.edit; a.coords = c; a.lng = rep[0]; a.lat = rep[1]; if (d.label) a.label = d.label; saveAsset(a).then(function () { PU.toast("Shape saved \u00b7 " + measure(a)); openAsset(a.id, false); }); }
+    if (d.edit) { var a = d.edit; a.coords = c; a.lng = rep[0]; a.lat = rep[1]; if (d.label) a.label = d.label; saveAsset(a).then(function () { PU.toast("Shape saved \u00b7 " + measure(a)); if (!d.quick) openAsset(a.id, false); }); }
     else create({ type: d.type, park: d.park || nearestPark(rep), coords: c, label: d.label }, rep[0], rep[1], null, d.props ? JSON.parse(JSON.stringify(d.props)) : {}, d.chain).then(function (a) {
       if (d.after) try { d.after(a); } catch (e) {}
       if (d.chain) { PU.toast(t.name + " saved \u00b7 " + measure(a) + ". Trace the next one, or \u2715 to stop.", 3200); startDraw(d.type, { park: d.park, chain: true, props: d.props, after: d.after }); }
@@ -778,7 +810,9 @@
       } catch (e) { PU.toast("Couldn't make the image: " + (e.message || e)); }
       VIS = keepVis; saveVis(); focusLayer = keepFocus; applyVis(); lb.hidden = lbWas; document.body.classList.remove("placing");
     };
-    var go = function () { map.once("idle", function () { setTimeout(finish, 400); }); setTimeout(finish, 6000); map.triggerRepaint(); };
+    /* grab the picture during a render, while the frame is still in the buffer (the map no longer keeps a copy of every frame, which made it slower) */
+    var snap = function () { if (done) return; map.once("render", finish); map.triggerRepaint(); };
+    var go = function () { map.once("idle", function () { setTimeout(snap, 400); }); setTimeout(snap, 6000); map.triggerRepaint(); };
     if (pts.length > 1) { var w = 180, e = -180, s = 90, n = -90; pts.forEach(function (p) { w = Math.min(w, p[0]); e = Math.max(e, p[0]); s = Math.min(s, p[1]); n = Math.max(n, p[1]); });
       var padLL = .00012, cw = map.getCanvas().clientWidth || 400; map.fitBounds([[w - padLL, s - padLL], [e + padLL, n + padLL]], { pitch: 0, bearing: 0, padding: { top: 20, bottom: 50, left: 20, right: Math.round(Math.min(200, cw * .3)) }, maxZoom: 19.5, duration: 0 }); }
     else if (c) map.jumpTo({ center: c, zoom: 18, pitch: 0, bearing: 0 });
@@ -806,7 +840,7 @@
   try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
 
   window.PUAssets = { TYPES: TYPES, T: T, LAYERS: LAYERS, addLayers: addLayers, openList: openList, startAdd: startAdd, openAsset: openAsset, locateMe: locateMe, counts: counts, layerCount: layerCount, iconURL: iconURL,
-    openLayer: openLayer, closeLayer: closeLayer, openLayersPanel: openLayersPanel, openExport: openExport, startDraw: startDraw, vis: function () { return VIS; }, focus: function () { return focusLayer; },
+    openLayer: openLayer, closeLayer: closeLayer, openLayersPanel: openLayersPanel, openExport: openExport, startDraw: startDraw, setEditLines: function (on) { setEditLines(on); }, vis: function () { return VIS; }, focus: function () { return focusLayer; },
     close: function () { closeAll(); if (draw) endDraw(); }, ready: ready, me: function () { return me; }, startGPS: function () { return startGPS(); }, list: function () { return ASSETS.filter(function (a) { return !isPlace(a) && !isRec(a); }); },
     layerErrors: function () { return LAYER_ERR.slice(); },
     places: function () { return ASSETS.filter(function (a) { return a.type === "property"; }); },
