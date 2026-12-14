@@ -9,21 +9,21 @@
 import PERSONA from "./persona.ts";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
-const VERSION = "pu-1";
+const VERSION = "pu-2";
 const SUPABASE_URL = env("SUPABASE_URL");
 const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
-const PROXY_TOKEN = env("BAMBI_PROXY_TOKEN");
+let PROXY_TOKEN = env("BAMBI_PROXY_TOKEN");
 const LLM_URL = env("LLM_BASE_URL", "https://api.groq.com/openai/v1").replace(/\/+$/, "");
-const LLM_KEY = env("LLM_API_KEY");
+let LLM_KEY = env("LLM_API_KEY");
 const LLM_MODEL = env("LLM_MODEL", "openai/gpt-oss-120b");
 const LLM_FALLBACK_MODEL = env("LLM_FALLBACK_MODEL", "openai/gpt-oss-20b");
 const LLM_EXTRA_MODELS = env("LLM_EXTRA_MODELS", "qwen/qwen3.8-27b").split(",").map((s) => s.trim()).filter(Boolean);
-const BACKUP_URL = env("BACKUP_LLM_BASE_URL", "https://api.cerebras.ai/v1").replace(/\/+$/, "");
-const BACKUP_KEY = env("BACKUP_LLM_API_KEY");
-const BACKUP_MODEL = env("BACKUP_LLM_MODEL", "gpt-oss-120b");
-const PU_MCP_URL = env("PU_MCP_URL", SUPABASE_URL ? SUPABASE_URL + "/functions/v1/pu-mcp" : "");
-const PU_MCP_KEY = env("PU_MCP_KEY");
-const NTFY_TOPIC = env("NTFY_TOPIC");
+let BACKUP_URL = env("BACKUP_LLM_BASE_URL", "https://api.cerebras.ai/v1").replace(/\/+$/, "");
+let BACKUP_KEY = env("BACKUP_LLM_API_KEY");
+let BACKUP_MODEL = env("BACKUP_LLM_MODEL", "gpt-oss-120b");
+let PU_MCP_URL = env("PU_MCP_URL", SUPABASE_URL ? SUPABASE_URL + "/functions/v1/pu-mcp" : "");
+let PU_MCP_KEY = env("PU_MCP_KEY");
+let NTFY_TOPIC = env("NTFY_TOPIC");
 const NTFY_URL = env("NTFY_URL", "https://ntfy.sh").replace(/\/+$/, "");
 const TZ = env("BAMBI_TZ", "America/Denver");
 const TOOL_CHARS = +env("BAMBI_TOOL_CHARS", "1800");
@@ -58,6 +58,37 @@ async function kvGet(key: string): Promise<any> {
 async function kvPut(key: string, value: unknown) {
   await db("bambi_kv?on_conflict=key", { method: "POST", headers: { Prefer: "resolution=merge-duplicates,return=minimal" },
     body: JSON.stringify({ key, value, updated_at: new Date().toISOString() }) });
+}
+
+// ---------------------------------------------------------------- keys
+// Keys come from the function's secrets; any that are not set there are read once from the private
+// bambi_kv row "config", which the PC fills one time through /setup (a one-time code, then it's gone).
+const KEY_NAMES = ["BAMBI_PROXY_TOKEN", "LLM_API_KEY", "PU_MCP_URL", "PU_MCP_KEY", "BACKUP_LLM_BASE_URL", "BACKUP_LLM_MODEL", "BACKUP_LLM_API_KEY", "NTFY_TOPIC"];
+let configAt = 0;
+async function loadConfig(force = false) {
+  if (!force && Date.now() - configAt < 300000) return;
+  configAt = Date.now();
+  let c: Record<string, string> = {};
+  try { c = (await kvGet("config")) || {}; } catch (_) { return; }
+  const pick = (k: string, cur: string) => Deno.env.get(k) || c[k] || cur;
+  PROXY_TOKEN = pick("BAMBI_PROXY_TOKEN", PROXY_TOKEN); LLM_KEY = pick("LLM_API_KEY", LLM_KEY);
+  PU_MCP_URL = pick("PU_MCP_URL", PU_MCP_URL); PU_MCP_KEY = pick("PU_MCP_KEY", PU_MCP_KEY);
+  BACKUP_URL = pick("BACKUP_LLM_BASE_URL", BACKUP_URL).replace(/\/+$/, ""); BACKUP_MODEL = pick("BACKUP_LLM_MODEL", BACKUP_MODEL);
+  BACKUP_KEY = pick("BACKUP_LLM_API_KEY", BACKUP_KEY); NTFY_TOPIC = pick("NTFY_TOPIC", NTFY_TOPIC);
+}
+async function sha256(t: string) {
+  return Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(t)))).map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function setup(req: Request): Promise<Response> {
+  const b = await req.json().catch(() => ({}));
+  const want = await kvGet("setup_hash");
+  if (!want?.hash || Date.now() > want.exp || !b.code || (await sha256(String(b.code))) !== want.hash) return json({ detail: "no setup waiting" }, 403);
+  const old = (await kvGet("config")) || {};
+  const keys: Record<string, string> = { ...old };
+  for (const k of KEY_NAMES) if (typeof b.keys?.[k] === "string" && b.keys[k].trim()) keys[k] = b.keys[k].trim();
+  await kvPut("config", keys); await kvPut("setup_hash", null);
+  toolsCache = null; await loadConfig(true);
+  return json({ saved: KEY_NAMES.filter((k) => keys[k]) });
 }
 
 // ---------------------------------------------------------------- time in Denver
@@ -652,6 +683,8 @@ Deno.serve(async (req) => {
   const url = new URL(req.url);
   const path = url.pathname.replace(/^.*?\/bambi(?=\/|$)/, "") || "/";
   try {
+    await loadConfig();
+    if (path === "/setup" && req.method === "POST") return await setup(req);
     if (path === "/" || path === "/health")
       return json({ ok: true, version: VERSION, provider: "free", model: LLM_MODEL, home: "park-universe",
         park_universe: !!(PU_MCP_URL && PU_MCP_KEY), llm_key: !!LLM_KEY, token_set: !!PROXY_TOKEN, persona_chars: PERSONA.length });
