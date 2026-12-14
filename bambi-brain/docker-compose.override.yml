@@ -1,0 +1,24 @@
+﻿services:
+  bambi-brain:
+    volumes:
+      - ./brain-cache:/app/cache
+      - C:/Users/you4g/xiaozhi-server/app-updates:/app/app-updates:ro
+  bambi-gate:
+    image: nginx:alpine
+    restart: always
+    volumes:
+      - ./gate.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./gate-home:/etc/nginx/home:ro
+    depends_on:
+      - xiaozhi-esp32-server
+  ngrok:
+    image: ngrok/ngrok:latest
+    restart: always
+    env_file:
+      - ./keys.txt
+    # Serves the domain on both http (speaker, ws://) and https (phone app)
+    volumes:
+      - ./ngrok-endpoints.yml:/etc/ngrok-endpoints.yml:ro
+    command: ["start", "--all", "--config", "/etc/ngrok-endpoints.yml"]
+    depends_on:
+      - bambi-gate
