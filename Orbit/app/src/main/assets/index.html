@@ -346,7 +346,7 @@ function setSel(i){sel=i;window.PU3D&&PU3D.setSel(i);if(map&&map.getLayer("pu-se
 if(window.mapboxgl){
   mapboxgl.accessToken=TOKEN;
   try{
-    map=new mapboxgl.Map({container:"map",style:styleFor(),preserveDrawingBuffer:true,center:HOME.center,zoom:11.2,pitch:0,bearing:0,antialias:true,attributionControl:true,
+    map=new mapboxgl.Map({container:"map",style:styleFor(),preserveDrawingBuffer:false,center:HOME.center,zoom:11.2,pitch:0,bearing:0,antialias:true,attributionControl:true,
       config:{basemap:{lightPreset:preset(),showPointOfInterestLabels:true}}});
   }catch(e){note("3D maps need WebGL, which this device or browser doesn't support.")}
 }else note("The map couldn't load. Check your internet connection, then reopen Park Universe.");

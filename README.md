@@ -242,6 +242,13 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.29.0
+- **Edit lines on any property.** The park layer bar has a **✏️ Edit** switch: with it on, tap any line or outline (for example sidewalks from OpenStreetMap) to edit it right on the map. Drag a point to move it, drag a small midpoint dot to bend the line, tap a point then **Delete point**, or **Remove line**. Undo steps back through every change. Edit turns on by itself after adding sidewalks from OpenStreetMap. The same point dragging works in Edit shape for every line and outline.
+- **Work screen**: opens to just the four headings (Today, Field, Pools, Office), no Most used row. Today's plan is under Today; Reports and Resident reports moved to Office. An active snow storm opens Field by itself.
+- **Faster map**: the map no longer keeps a copy of every frame (it was only needed for the Download map picture, which is now taken at the moment of drawing). Smoother panning, especially with 3D models.
+- **Sync fix**: if the server turns down one record, the rest of the batch still uploads (before, one bad record failed the whole batch every minute and left its photos with nothing to attach to). Records it can't take are set aside, retried after 6 hours or when edited, and shown in Team sync. Photos wait until their item is uploaded.
+- Bomba's server (pu-mcp 1.6.1) remembers a checked key for 10 minutes, so voice answers skip a database trip.
+
 ## v2.28.0
 - **Impact photo stars**: the ParkPoolCheck phone app lets crews star their best issue photo (`doc.star` on the Field Report). The Impact report now picks starred photos first for each area.
 - **Today's plan for the T-Deck**: opening Work › Today's plan saves its top 5 parks as one record (`plan-today`, new work type `plan`), which the T-Deck (v1.8) and the phone app read after syncing. The phone writes the same record after each sync.
