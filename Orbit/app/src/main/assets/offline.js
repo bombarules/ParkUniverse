@@ -21,8 +21,8 @@
 
   var css = '\
 .off-bar{height:10px;border-radius:99px;background:rgba(29,42,32,.1);overflow:hidden;margin:8px 0 4px}.off-bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,#3a6e46,#2f5d3a);transition:width .3s}\
-.off-big{font-size:20px;font-weight:800;margin:6px 0 0}.off-st{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:rgba(52,211,153,.2);color:#7ff0c2}\
-.off-st.no{background:rgba(234,179,8,.22);color:#ffe08a}\
+.off-big{font-size:20px;font-weight:800;margin:6px 0 0}.off-st{display:inline-block;font-size:12px;font-weight:800;padding:3px 9px;border-radius:99px;background:#dcf1e4;color:#2f7a52}\
+.off-st.no{background:#fbf0d4;color:#8a5a00}\
 #offPill{position:fixed;left:50%;transform:translateX(-50%);top:calc(14px + env(safe-area-inset-top,0px));z-index:6;font-size:12.5px;font-weight:800;padding:6px 12px;border-radius:99px;\
 background:rgba(10,18,30,.88);border:1px solid rgba(234,179,8,.5);color:#ffe08a;box-shadow:0 4px 14px rgba(0,0,0,.4);white-space:nowrap;max-width:calc(100vw - 140px);overflow:hidden;text-overflow:ellipsis}\
 .gated #offPill,.touring #offPill{display:none}';

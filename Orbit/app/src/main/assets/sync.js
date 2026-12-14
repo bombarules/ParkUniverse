@@ -260,7 +260,7 @@
   function renderForgot() {
     setTitle("Forgot password");
     bodyEl().innerHTML = '<p class="mut" style="margin:0 0 6px">Enter your email. Your admin will see the request in Team sync, set a new password and tell you what it is.</p>' +
-      field("syFEmail", "Email", "email", "you@mca80238.com") + '<div class="sy-err" id="syErr" hidden></div><p class="mut" id="syFDone" hidden style="color:#4ee1a0">Request sent. Ask your admin to check Team sync \u2192 People.</p>' +
+      field("syFEmail", "Email", "email", "you@mca80238.com") + '<div class="sy-err" id="syErr" hidden></div><p class="mut" id="syFDone" hidden style="color:#2f7a52">Request sent. Ask your admin to check Team sync \u2192 People.</p>' +
       '<div class="as-act"><button class="p" id="syFGo">Ask an admin for a new password</button><button id="syFBack">Back</button></div>' +
       '<p class="src">Are you an owner (dchagolla@mca80238.com or bombarules@gmail.com)? Use <b>Owner setup or new password</b> with the setup code to set a new password yourself.</p>';
     $("syFBack").onclick = render;
