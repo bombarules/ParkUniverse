@@ -81,8 +81,18 @@
     css(); UI.title("Today’s plan"); var b = UI.body(); b.innerHTML = ""; b.appendChild(note("Loading…"));
     var p = window.PUParkVisits && PUParkVisits.load ? PUParkVisits.load() : Promise.resolve();
     p.then(function () { if (UI.isOpen()) draw(); }, function () { if (UI.isOpen()) draw(); }); }
+  /* Keep today's top 5 as one small record ("plan-today", type "plan") so the T-Deck can show it after its sync.
+     The ParkPoolCheck phone app writes the same record after it syncs. Notes: "score|park|why ;; score|park|why ..." */
+  function share(list) {
+    try { if ((U.ro && U.ro()) || !A.save) return; var day = U.ymd(), top = list.filter(function (x) { return x.score >= NEED; }).slice(0, 5), old = A.byId && A.byId("plan-today");
+      var sig = top.map(function (x) { return x.p.n + ":" + x.score; }).join("|"); if (old && old.props && old.props.day === day && old.props.sig === sig) return;
+      var clean = function (t) { return String(t).replace(/[|;"\n\r,]+/g, " ").trim(); };
+      A.save({ id: "plan-today", type: "plan", created: old ? old.created : Date.now(), photoCount: 0, park: "", cond: "", label: "Today’s plan " + day,
+        notes: top.map(function (x) { return x.score + "|" + clean(x.p.n) + "|" + clean(x.why.slice(0, 2).join(" / ")); }).join(" ;; "),
+        props: { day: day, sig: sig, at: Date.now(), by: U.who ? U.who() : "", src: "web", top: top.map(function (x) { return { park: x.p.n, score: x.score, why: x.why }; }) } }).catch(function () {}); } catch (e) {} }
   function draw() {
     var b = UI.body(); b.innerHTML = ""; var list = compute(), me = A.me && A.me(), start = me ? [me.lng, me.lat] : null;
+    share(list);
     var pick = list.filter(function (x) { return x.score >= NEED; }).slice(0, nStops), r = route(pick, start), done = r.filter(function (x) { return x.today; }).length;
     var total = 0, prev = start; r.forEach(function (x) { if (prev) total += km(prev, x.p.ll); prev = x.p.ll; });
     b.appendChild(note("Parks scored from the last 30 days: open problems, days since the crew was there, and visits from the park signs compared with crew time. Check-ins tick stops off."));
