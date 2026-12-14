@@ -157,7 +157,8 @@
   function parseKey(v) { var m = /^(\d{4})(?:-(\d{2}))?$/.exec(v || ""); if (!m) return null; return m[2] ? { kind: "month", y: +m[1], m: +m[2] - 1 } : { kind: "year", y: +m[1] }; }
   function defaultPeriod() { var n = new Date(); /* early in a month, the month that just ended is the one people ask for */
     return n.getDate() <= 7 ? { kind: "month", y: n.getMonth() ? n.getFullYear() : n.getFullYear() - 1, m: n.getMonth() ? n.getMonth() - 1 : 11 } : { kind: "month", y: n.getFullYear(), m: n.getMonth() }; }
-  function shareURL(p) { var base = location.href.split("#")[0].split("?")[0]; if (!/^https?:/.test(base)) base = "https://bombarules.github.io/ParkUniverse/"; return base + "#impact=" + keyOf(p); }
+  /* always the public web map: inside the phone app the page runs at a private address (/park-universe/) that only exists on the phone (v2.27.1) */
+  function shareURL(p) { return "https://bombarules.github.io/ParkUniverse/#impact=" + keyOf(p); }
   var MO = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
   /* ---------- Testimonials: what residents, visitors and staff said, kept as "testimonial" records so they sync ---------- */
