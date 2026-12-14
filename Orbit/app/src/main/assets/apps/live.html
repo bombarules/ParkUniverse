@@ -158,7 +158,7 @@ $("codeSave").onclick=()=>{const v=$("codeIn").value.toUpperCase().replace(/[^A-
 $("codeNew").onclick=()=>{code=newCode();store.set("bomba-live-code",code);showCode();restartAll()};
 $("codeCopy").onclick=()=>{try{navigator.clipboard.writeText(code)}catch(e){}};
 if(/^https?:/.test(location.protocol)){$("linkCopy").hidden=false;$("linkNote").hidden=false;
-  $("linkCopy").onclick=()=>{const u=location.origin+location.pathname+"#code="+code;try{navigator.clipboard.writeText(u)}catch(e){}$("linkCopy").textContent="Link copied";setTimeout(()=>$("linkCopy").textContent="Copy invite link",2000)}}
+  $("linkCopy").onclick=()=>{const u="https://bombarules.github.io/ParkUniverse/apps/live.html#code="+code;try{navigator.clipboard.writeText(u)}catch(e){}$("linkCopy").textContent="Link copied";setTimeout(()=>$("linkCopy").textContent="Copy invite link",2000)}}
 
 /* ---------- watch ---------- */
 let viewer=null,dummy=null,tiles={},retry=null;
