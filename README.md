@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.32.1
+- Fix: the Reports screen could get stuck with its bottom bar halfway up and blank space below (Android sometimes misses the "keyboard closed" resize). The page now measures the real screen height on every change, when you come back to the app, and on the first tap; the Android app also tells the system to resize pages for the keyboard (`adjustResize`).
+
 ## v2.32.0
 - **🔔 Waiting on you** (new bell at the top right of the map): one number for everything that needs someone, and one list saying what each thing is, where, and how long it has waited. Tap a line to go straight to it: field reports not Done, overdue dates (tasks, backflow tests, meter reads, trees), open Safety tasks, resident reports to review, low supplies, changes that couldn't upload. Colors: green new, amber 3+ days, red a week+ or safety. `waiting.js`.
 - Work tiles: the **Reports** tile names the oldest open report and its age ("2 open · oldest: Bathroom hook · The Cube · 11 days"); its badge is green, amber or red by age; tap a badge to go straight to what it counts (one report opens directly).
