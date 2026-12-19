@@ -242,8 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.30.3
+- Slides say just **Facilities** (was Central Park Facilities in v2.30.2).
+
 ## v2.30.2
-- Facilities Monthly Impact slides say **Central Park Facilities** (title slide, the footer on every slide, and the file's author and company) instead of Central Park MCA.
+- Facilities Monthly Impact slides say **Facilities** (title slide, the footer on every slide, and the file's author and company) instead of Central Park MCA.
 
 ## v2.30.1
 - The director's report is now **Facilities Monthly Impact** everywhere in the app too (Work tile, page heading, browser tab, PDF and PowerPoint names, title slide), matching the web page at `/facilities-impact/`. The `#impact` link still works.
