@@ -104,7 +104,7 @@
     '#opSheet .hd2 h3{font-weight:800}#opSheet .x{background:#ffffff}#opSheet .flyl{background:#ffffff;color:#1d2a20;border:1px solid #d6dfd3}' +
     '#opSheet .search{background:#ffffff}#opSheet .chips button{background:#ffffff}#opSheet .chips button[aria-pressed=true]{background:#2f5d3a;color:#ffffff}' +
     '#opSheet .op-tile{background:#ffffff;border-color:#d6dfd3}' +
-    '#opSheet .op-tile em{background:#2f5d3a;color:#ffffff}#opSheet .op-tile em.hot{background:#ef4444;color:#ffffff}' +
+    '#opSheet .op-tile em{background:#2f5d3a;color:#ffffff}#opSheet .op-tile em.hot{background:#ef4444;color:#ffffff}#opSheet .op-tile em.amber{background:#c77d0a;color:#fff}#opSheet .op-tile em:not(.z){cursor:pointer}' +
     '#opSheet .op-tile.on{border-color:#2f5d3a;background:#e3ece1}' +
     /* plain white tiles (v2.26.0); icons3d.js swaps in picture icons */
     '#opSheet .op-row .go,#opSheet .op-note,#opSheet .op-box{background:#ffffff}#opSheet .op-row .when{background:#d6dfd3}' +
@@ -782,7 +782,10 @@
       ["scan", "\ud83d\udcf7", "Scan a tag", "Take a picture of an item\u2019s QR tag", 0],
       ["tags", "\ud83c\udff7", "Print QR tags", "Stickers for benches, backflows, trees\u2026", 0],
       ["summary", "\ud83d\udcc4", "Monthly summary", "One page for the board, as a PDF", 0],
-      ["reports", "\ud83d\udcdd", "Reports", frOpenN ? frOpenN + " open" : "Report something you saw", frOpenN]];
+      (function () { /* v2.32.0: say which report is waiting and for how long; the badge color shows its age */
+        var W = window.PUWaiting ? PUWaiting.openReports() : [], o = W[0], n = W.length || frOpenN;
+        var sub = !n ? "Report something you saw" : o ? (n === 1 ? "1 open: " : n + " open \u00b7 oldest: ") + o.title + (o.where ? " \u00b7 " + o.where : "") + " \u00b7 " + PUWaiting.ageTxt(o.age) : n + " open";
+        return ["reports", "\ud83d\udcdd", "Reports", sub, n, W.some(function (x) { return x.hot; }), false, o ? o.age : null, n === 1 && o ? o : null]; })()];
     EXTRA.forEach(function (x) { if (x.show && !x.show()) return; var bd = x.badge ? x.badge() : 0, ai = x.after ? tiles.map(function (t) { return t[0]; }).indexOf(x.after) : -1; tiles.splice(ai >= 0 ? ai + 1 : x.at == null ? tiles.length : x.at, 0, [x.id, x.icon, typeof x.title === "function" ? x.title() : x.title, x.sub ? x.sub() : "", bd, x.hot ? x.hot() : false, x.on ? x.on() : false]); });
     /* Work in sections (v2.29.0): just the four headings at the top (Today, Field, Pools, Office); tap one to open it.
        An active snow storm opens Field by itself. */
@@ -790,7 +793,9 @@
     tiles.forEach(function (t) { if (t[6] && SEC_OF[t[0]]) open[SEC_OF[t[0]]] = true; });
     b.innerHTML = '<div id="hubSecs"></div><p class="src" id="hubWho"></p>';
     function tileEl(t) { var el = document.createElement("button"); el.className = "op-tile" + (t[6] ? " on" : ""); el.id = "hub_" + t[0];
-      el.innerHTML = "<i>" + t[1] + "</i><b></b><small></small><em class=\"" + (t[4] ? (t[5] ? "hot" : "") : "z") + '">' + (t[4] || "") + "</em>"; el.querySelector("b").textContent = t[2]; el.querySelector("small").textContent = t[3];
+      var ag = t[7] == null ? "" : t[7] >= 7 ? "hot" : t[7] >= 3 ? "amber" : "";
+      el.innerHTML = "<i>" + t[1] + "</i><b></b><small></small><em class=\"" + (t[4] ? (t[5] ? "hot" : ag) : "z") + '" title="Tap to open what this counts">' + (t[4] || "") + "</em>"; el.querySelector("b").textContent = t[2]; el.querySelector("small").textContent = t[3];
+      el.querySelector("em").onclick = function (e) { if (!t[4]) return; e.stopPropagation(); if (t[8] && t[8].go) t[8].go(); else go(t[0], true); };   /* one item: open it straight away */
       el.onclick = function () { go(t[0], true); }; return el; }
     var groups = {};
     tiles.forEach(function (t) { var k = SEC_OF[t[0]] || "office"; (groups[k] = groups[k] || []).push(t); });
