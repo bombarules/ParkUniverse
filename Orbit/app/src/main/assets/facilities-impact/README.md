@@ -18,8 +18,8 @@ Everything is read from the Park Universe team database (Supabase): field report
 
 ## Where it's online
 
-It lives in the ParkUniverse repository, in `Orbit/app/src/main/assets/mca-impact/`, and is published with the Park Universe web map at
-**https://bombarules.github.io/ParkUniverse/mca-impact/**. Every change to `main` republishes it (the `web` job in `.github/workflows/build.yml`).
+It lives in the ParkUniverse repository, in `Orbit/app/src/main/assets/facilities-impact/`, and is published with the Park Universe web map at
+**https://bombarules.github.io/ParkUniverse/facilities-impact/**. Every change to `main` republishes it (the `web` job in `.github/workflows/build.yml`).
 
 ## Files
 
