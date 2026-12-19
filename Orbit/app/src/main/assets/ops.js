@@ -199,7 +199,7 @@
     return A.save(t).then(function () { refreshAll(); return t; }); }
   /* marking an item "Needs repair" (or worse) opens its repair task by itself */
   A.onCond(function (a, was, now) {
-    if (ro() || A.isRec(a)) return; var layer = A.layerOf(a), list = A.condList(a), bad = list.indexOf(now) >= 2, wasBad = list.indexOf(was) >= 2;
+    if (ro() || A.isRec(a) || a.type === "supply" || A.bulkCond) return; var layer = A.layerOf(a), list = A.condList(a), bad = list.indexOf(now) >= 2, wasBad = list.indexOf(was) >= 2;
     var wants = layer === "assets" || layer === "irrigation" || layer === "fields" || (layer === "trees" && now === "Dead");
     if (bad && !wasBad && wants && now !== "Off") { if (tasksFor(a.id).some(isOpen)) return;
       var urgent = /out of service|leaking|dead|missing/i.test(now);
