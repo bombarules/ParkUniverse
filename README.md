@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.33.0
+- **Remove a park from the map.** A park or pool card has a 🗑 button (editors and admins): it takes that place off the map, the Places list, Fly over, Today's plan and every park list, for the whole team. Its mapped items, reports and history stay. **Places › Removed places** (at the bottom of the list) puts it back. Places you added yourself are still deleted with ✎ Edit.
+
 ## v2.32.1
 - Fix: the Reports screen could get stuck with its bottom bar halfway up and blank space below (Android sometimes misses the "keyboard closed" resize). The page now measures the real screen height on every change, when you come back to the app, and on the first tap; the Android app also tells the system to resize pages for the keyboard (`adjustResize`).
 
