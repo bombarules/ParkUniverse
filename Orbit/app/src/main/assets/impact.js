@@ -180,16 +180,16 @@
   function slides(p) {
     var D = crunch(p), P = crunch(prevOf(p)), st = stories(keyOf(p)), tms = tmIn(p), pm = p.kind === "year" ? perMonth(p.y) : null, who = U.who();
     return U.lib("vendor/pptxgen.bundle.js", function () { return !!window.PptxGenJS; }).then(function () {
-      var X = new PptxGenJS(); X.layout = "LAYOUT_WIDE"; X.author = who || "Central Park MCA"; X.company = "Central Park MCA"; X.title = "Facilities Monthly Impact — " + nameOf(p);
+      var X = new PptxGenJS(); X.layout = "LAYOUT_WIDE"; X.author = who || "Central Park Facilities"; X.company = "Central Park Facilities"; X.title = "Facilities Monthly Impact — " + nameOf(p);
       var INK = "1D1A17", ORG = "F59E0B", MUT = "6B5E50", PAPER = "FFFFFF", FONT = "Calibri";
-      var foot = function (s, n) { s.addText("Central Park MCA · " + nameOf(p), { x: 0.5, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: MUT, fontFace: FONT });
+      var foot = function (s, n) { s.addText("Central Park Facilities · " + nameOf(p), { x: 0.5, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: MUT, fontFace: FONT });
         s.addText(String(n), { x: 12.3, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: MUT, align: "right", fontFace: FONT }); };
       var img = function (r) { var d = r && r.photo; if (!d) return null; return d.replace(/^data:/, ""); };
       var n = 1, t = X.addSlide(); t.background = { color: INK };
       t.addShape(X.ShapeType.rect, { x: 0.6, y: 2.2, w: 0.12, h: 2.2, fill: { color: ORG }, line: { color: ORG } });
       t.addText("Facilities Monthly Impact", { x: 0.95, y: 2.0, w: 11, h: 1.0, fontSize: 44, bold: true, color: "FFFFFF", fontFace: FONT });
       t.addText(nameOf(p), { x: 0.95, y: 2.95, w: 11, h: 0.8, fontSize: 30, color: "FFB86B", fontFace: FONT });
-      t.addText("Central Park MCA · parks, pools and public spaces", { x: 0.95, y: 3.75, w: 11, h: 0.5, fontSize: 18, color: "D6CCBF", fontFace: FONT });
+      t.addText("Central Park Facilities · parks, pools and public spaces", { x: 0.95, y: 3.75, w: 11, h: 0.5, fontSize: 18, color: "D6CCBF", fontFace: FONT });
       t.addText("Prepared " + new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" }) + (who ? " by " + who : ""), { x: 0.95, y: 6.4, w: 11, h: 0.4, fontSize: 12, color: "B8AA98", fontFace: FONT });
       var g = X.addSlide(); g.background = { color: PAPER }; n++;
       g.addText("At a glance", { x: 0.5, y: 0.4, w: 12, h: 0.8, fontSize: 32, bold: true, color: INK, fontFace: FONT });
