@@ -242,6 +242,13 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.30.0
+- **Record history.** The database now logs every add, edit and removal of an item (who, when, what changed: condition, name, notes, park, moved, shape, photos and form fields), from every phone, T-Deck and Bomba (table `pu_item_history`, trigger `items_history`; you see history only for items you can see). **🕘 History** on each item's card.
+- **Activity** (Work › Office): the team's latest changes, filter by range, person, park or kind of change, tap one to open the item, **CSV** export.
+- **Photo stamps.** New photos get the date, time, park, item and GPS burned into the bottom. Switch on each item's card (on by default).
+- **Bulk edits.** Assets list › **Select**: tick items (or Select all), then set their condition, move them to another park, or remove them together.
+- The Mapbox logo and credits button moved from behind the dock to the top left (they must stay on the map).
+
 ## v2.29.1
 - Readable on the light theme: the pool buttons on a pool's card (Plant 3D, PoolCommand, Aquatics Tech) were pale cyan on white; now dark teal on light blue. Also fixed pale leftovers from the dark themes: the red urgent card button, walk GPS and saved / not saved labels, offline status chips, the team-sync request note, and the USB GPS panel (now a light sheet).
 

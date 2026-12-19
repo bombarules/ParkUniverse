@@ -10,7 +10,7 @@
     "📷": "camera", "🏷": "label", "📄": "page", "📝": "memo", "🕑": "stopwatch",
     "🌇": "sunset", "📦": "package", "💾": "floppy", "🌟": "star", "📈": "chart",
     "➕": "plus", "🧭": "compass", "🏕": "camping", "🔁": "repeat", "📨": "envelope",
-    "📍": "pin", "🌳": "tree", "⚾": "baseball", "⬇": "down", "☑": "check"
+    "📍": "pin", "🌳": "tree", "⚾": "baseball", "⬇": "down", "☑": "check", "🕘": "clock"
   };
   var BY_ID = { dPlaces: "map", dFly: "plane", dAssets: "pin", dApps: "toolbox", dLive: "antenna", dWork: "check", hub_pooldata: "wave",
     mSat: "map", mLight: "moon", m3d: "tree", mSync: "cloud", mWork: "check", mLayers: "dividers", mDl: "down", mOff: "floppy",

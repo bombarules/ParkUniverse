@@ -807,7 +807,7 @@
     $("hubWho").textContent = signed ? "Signed in as " + (who() || "your team account") + " \u00b7 work syncs to the team" + (ro() ? " \u00b7 view only" : "") : "Not signed in \u00b7 work stays on this phone until you sign in (Menu \u22ee \u2192 Team sync)";
   }
   var SECS = [["today", "Today", "plan, what\u2019s due, tasks", "check"], ["field", "Field", "mapping, snow, irrigation, tags", "tree"], ["pools", "Pools", "checklists, readings, supplies", "swim"], ["office", "Office", "reports, time, director", "page"]];
-  var SEC_OF = { plan: "today", due: "today", tasks: "today", recur: "today", wrapup: "today", reports: "office", reports2: "office",
+  var SEC_OF = { plan: "today", due: "today", tasks: "today", recur: "today", wrapup: "today", reports: "office", reports2: "office", activity: "office",
     fill: "field", storm: "field", irrigation: "field", scan: "field", tags: "field", offline: "field", parkvisits: "field", encounters: "field",
     pools: "pools", pooldata: "pools", supplies: "pools", timesheets: "office", summary: "office", impact: "office" };
   var EXTRA = [];
