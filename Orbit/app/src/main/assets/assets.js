@@ -488,8 +488,10 @@
     ["bkCond", "bkPark", "bkDel"].forEach(function (id) { $(id).disabled = !n; });
     var run = function (fn, msg) { var q = Promise.resolve(); items.forEach(function (a) { q = q.then(function () { return fn(a); }); });
       return q.then(function () { PU.toast(msg); sel = {}; refresh && refresh(); drawList(); }); };
-    $("bkCond").onchange = function () { var c = this.value; if (!c) return; var ok = items.filter(function (a) { return condList(a).indexOf(c) >= 0; });
-      var q = Promise.resolve(); ok.forEach(function (a) { q = q.then(function () { var was = a.cond || condList(a)[0]; a.cond = c; return saveAsset(a).then(function () { condCbs.forEach(function (f) { try { f(a, was, c); } catch (e) {} }); }); }); });
+    $("bkCond").onchange = function () { var c = this.value; if (!c) return; var ok = items.filter(function (a) { return condList(a).indexOf(c) >= 0 && a.type !== "supply"; });
+      /* v2.31.1: a bulk change never opens a pile of repair tasks by itself; ask once (supplies never get them) */
+      var bad = ok.some(function (a) { return condList(a).indexOf(c) >= 2; }), tasks = bad && confirm("Also open a repair task for each of the " + plural(ok.length, "item") + "?");
+      var q = Promise.resolve(); ok.forEach(function (a) { q = q.then(function () { var was = a.cond || condList(a)[0]; a.cond = c; return saveAsset(a).then(function () { if (!tasks) window.PUAssets.bulkCond = true; condCbs.forEach(function (f) { try { f(a, was, c); } catch (e) {} }); window.PUAssets.bulkCond = false; }); }); });
       q.then(function () { PU.toast(plural(ok.length, "item") + " set to " + c + (ok.length < n ? " (" + (n - ok.length) + " don\u2019t use that condition)" : "")); sel = {}; drawList(); }); };
     $("bkPark").onchange = function () { var p = this.value; if (!p) return; if (!confirm("Move " + plural(n, "item") + " to " + p + "? They keep their spot on the map; only the park they belong to changes.")) { this.value = ""; return; }
       run(function (a) { a.park = p; return saveAsset(a); }, plural(n, "item") + " moved to " + p); };
