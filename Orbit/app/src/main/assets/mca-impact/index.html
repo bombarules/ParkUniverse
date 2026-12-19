@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#c2410c">
+<title>MCA Monthly Impact</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🌟</text></svg>">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="bar noprint" id="bar" hidden>
+  <button id="prev" type="button" aria-label="Previous period">‹</button>
+  <select id="period" aria-label="Report period"></select>
+  <button id="next" type="button" aria-label="Next period">›</button>
+  <button id="print" type="button" class="primary" aria-label="Print or save as PDF"><span class="wide">Print / PDF</span><span class="narrow">🖨 PDF</span></button>
+  <button id="menu" type="button" aria-label="More">⋯</button>
+  <div id="menuBox" class="menu" hidden>
+    <div id="whoami"></div>
+    <button id="copy" type="button">Copy link to this page</button>
+    <button id="reload" type="button">Refresh data</button>
+    <button id="signout" type="button">Sign out</button>
+  </div>
+</header>
+
+<main id="signin" class="signin" hidden>
+  <div class="card">
+    <div class="logo">🌟</div>
+    <h1>MCA Monthly Impact</h1>
+    <p>Sign in with your Park Universe account.</p>
+    <form id="form">
+      <label>Email<input id="email" type="email" autocomplete="username" required></label>
+      <label>Password<input id="pass" type="password" autocomplete="current-password" required></label>
+      <button type="submit" class="primary big">Sign in</button>
+      <p id="err" class="err" role="alert"></p>
+    </form>
+    <p class="hint">Forgot your password, or don't have an account? Ask the Park Universe admin. A Viewer account is all you need.</p>
+  </div>
+</main>
+
+<main id="report" class="paper" hidden></main>
+<p id="loading" class="loading">Loading…</p>
+
+<script src="vendor/supabase.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
