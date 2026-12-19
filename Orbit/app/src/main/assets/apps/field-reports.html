@@ -73,6 +73,14 @@
 <!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Reports">
+<script>/* v2.32.1: keep the page exactly as tall as the screen. Android's web view sometimes misses the "keyboard closed"
+   resize and left the bottom bar stuck halfway up; measure the real height on every change and when coming back to the app */
+(function(){var r=document.documentElement;function fit(){var h=window.innerHeight;if(h>0)r.style.setProperty('--app-h',h+'px')}
+function soon(){fit();setTimeout(fit,250);setTimeout(fit,700)}
+['resize','orientationchange','pageshow','focusout','focusin'].forEach(function(e){addEventListener(e,soon)});
+if(window.visualViewport)visualViewport.addEventListener('resize',soon);
+document.addEventListener('visibilitychange',function(){if(!document.hidden)soon()});
+addEventListener('touchstart',function(){if(Math.abs(r.getBoundingClientRect().height-innerHeight)>2||document.body.getBoundingClientRect().height!==innerHeight)fit()},{passive:true});fit();})();</script>
 </head><body>
 <title>Reports</title><link rel="icon" type="image/svg+xml" href="../icons/pu.svg"><link rel="icon" type="image/png" sizes="32x32" href="../icons/pu-32.png"><link rel="apple-touch-icon" href="../icons/pu-180.png">
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -246,8 +254,8 @@ details .inner{padding:0 14px 2px}
 @keyframes sh{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* app shell v12: bottom bars are normal layout, not position:fixed; only main scrolls */
-html,body{height:100%}
-body{display:flex;flex-direction:column;overflow:hidden}
+html{height:100%}
+body{height:var(--app-h,100%);display:flex;flex-direction:column;overflow:hidden}
 header{position:static;flex:0 0 auto}
 main{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-block:4px 28px}
 .tabbar,.actionbar{position:static;flex:0 0 auto;padding-bottom:0}
@@ -298,8 +306,8 @@ h1,h2,.large,.sect,.section,.sub{text-align:center}
 @keyframes sh{to{background-position:-200% 0}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
 /* app shell v12: bottom bars are normal layout, not position:fixed; only main scrolls */
-html,body{height:100%}
-body{display:flex;flex-direction:column;overflow:hidden}
+html{height:100%}
+body{height:var(--app-h,100%);display:flex;flex-direction:column;overflow:hidden}
 header{position:static;flex:0 0 auto}
 main{flex:1 1 auto;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-block:4px 28px}
 .tabbar,.actionbar{position:static;flex:0 0 auto;padding-bottom:0}
