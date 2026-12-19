@@ -1,4 +1,4 @@
-/* MCA Monthly Impact: the executive director's monthly report, on its own page.
+/* Facilities Monthly Impact: the executive director's monthly report, on its own page.
  *
  * Reads the Park Universe team data (Supabase project "ParkUniverse", table `items`) after sign-in. Any Park Universe
  * account with the Viewer, Editor or Admin role can read it; Editors and Admins can also write each area's
@@ -190,9 +190,9 @@
     cur = p; var key = keyOf(p), D = crunch(p), P = crunch(prevOf(p)), st = impact[key] || {}, edit = canEdit(), pm = p.kind === "year" ? perMonth(p.y) : null, want = [];
     picker(p);
     if (location.hash !== "#" + key) try { history.replaceState(null, "", "#" + key); } catch (e) {}
-    document.title = "MCA Monthly Impact " + key;
+    document.title = "Facilities Monthly Impact " + key;
     var fact = function (n, l) { return '<div class="fact"><b>' + n + "</b><span>" + esc(l) + "</span></div>"; };
-    var h = "<h1>MCA Monthly Impact — " + esc(nameOf(p)) + '</h1><p class="sub">Parks, pools and public spaces · prepared ' +
+    var h = "<h1>Facilities Monthly Impact — " + esc(nameOf(p)) + '</h1><p class="sub">Parks, pools and public spaces · prepared ' +
       esc(new Date().toLocaleDateString(undefined, { month: "long", day: "numeric", year: "numeric" })) + "</p>" +
       '<div class="facts">' + fact(D.tot.reports, "reports logged") + fact(D.tot.done, "finished") + (D.tot.hot ? fact(D.tot.hot, "safety and high priority") : fact(D.tot.places || "—", D.tot.places === 1 ? "place served" : "places served")) + fact(D.tot.hours || "—", "crew hours on site") + "</div>";
     AREAS.forEach(function (a) {
