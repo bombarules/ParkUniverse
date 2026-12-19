@@ -169,6 +169,7 @@ h2,h3,b,.brand{letter-spacing:-.01em}
 .menu{border-radius:20px;padding:8px}.menu button{padding:13px 14px;font-size:15.5px;border-radius:12px}
 .toast{font-size:14.5px;padding:12px 18px}
 @media (min-width:900px){.sheet{width:440px}}
+.row.rm b,.row.rm-h b{color:var(--mut)}.row.rm-h{border-top:1px dashed var(--line);margin-top:6px}
 </style>
 <script src="vendor/mapbox-gl.js"></script>
 <script src="vendor/three.min.js"></script>
@@ -281,7 +282,7 @@ POOLS.forEach(function(q,k){
   var near=PL.filter(function(x){return x.n===q[4]})[0],base=near?near.ll:[-104.8895,39.7735];
   PL.push({n:q[0],cat:"pool",am:q[1],addr:q[2],mca:q[3],ll:[base[0]+.0014*Math.cos(k*1.7+.6),base[1]+.0010*Math.sin(k*1.7+.6)],src:0,pool:true});
 });
-var BASE=PL.length;
+var BASE=PL.length,MASTER=PL.slice();   /* MASTER: every built-in park and pool, also the ones removed from the map (v2.33.0) */
 var GEO=LS.get("geo2",{}),OVR=LS.get("pins_ll2",{}),FAV=LS.get("fav5",{});
 var ROT=LS.get("pu-rot",{}),FLD=LS.get("pu-field",{});
 PL.forEach(function(p){if(!KML[p.n]&&GEO[p.n]){p.ll=GEO[p.n];p.src=1}if(OVR[p.n]){p.ll=OVR[p.n];p.src=2}if(ROT[p.n]!=null)p.rot=ROT[p.n];if(FLD[p.n])p.field=FLD[p.n]});
@@ -409,7 +410,7 @@ function showCard(i){var p=PL[i],c=catOf(p),q=p.addr||(p.n+", Central Park, Denv
   el.innerHTML='<button class="x" id="cX" aria-label="Close">&#10005;</button><h2></h2><span class="cat"><span class="dot" style="--c:'+c[1]+'"></span><span id="cC"></span></span>'+
    '<p class="addr" id="cA"></p><div class="am" id="cAm"></div><div class="btns">'+
    '<a class="p" target="_blank" rel="noopener" id="cDir">Directions</a><a target="_blank" rel="noopener" id="cMca">MCA page</a>'+
-   '<button class="ic fv" id="cFv" aria-label="Save place"></button><button class="ic" id="cSn" aria-label="Snow removal">&#10052;</button><button class="ic" id="cMv" aria-label="Move or turn this park">&#128205;</button><button class="ic" id="cEd" aria-label="Edit this property" hidden>&#9998;</button></div><div class="lytabs" id="cTabs"></div><p class="src" id="cSrc" hidden></p>';
+   '<button class="ic fv" id="cFv" aria-label="Save place"></button><button class="ic" id="cSn" aria-label="Snow removal">&#10052;</button><button class="ic" id="cMv" aria-label="Move or turn this park">&#128205;</button><button class="ic" id="cEd" aria-label="Edit this property" hidden>&#9998;</button><button class="ic" id="cHide" aria-label="Remove this place from the map" hidden>&#128465;</button></div><div class="lytabs" id="cTabs"></div><p class="src" id="cSrc" hidden></p>';
   el.querySelector("h2").textContent=p.n;
   $("cC").textContent=c[0]+(EST[p.n]?" \u00b7 Est. "+EST[p.n]:"");
   $("cA").textContent=(p.addr||"").replace(/^R42G\+JG, /,"Plus code R42G+JG, ");
@@ -425,6 +426,7 @@ function showCard(i){var p=PL[i],c=catOf(p),q=p.addr||(p.n+", Central Park, Denv
     var by=PUAssets.counts(p.n,"assets"),tot=Object.keys(by).length;
     if(tot){var sm=document.createElement("div");sm.className="am";Object.keys(by).forEach(function(k){var sp=document.createElement("span");sp.innerHTML='<img alt="" src="'+PUAssets.iconURL(k)+'" style="width:15px;height:15px;vertical-align:-3px"> '+by[k]+" "+PUAssets.T[k].name.toLowerCase();sm.appendChild(sp)});$("cSrc").parentNode.insertBefore(sm,$("cSrc"))}}$("cMv").onclick=function(){startMove(i)};$("cX").onclick=closeCard;
   if(p.custom){$("cEd").hidden=false;$("cEd").onclick=function(){propForm(p)}}
+  else if(window.PUAssets&&PUAssets.saveFix&&!(window.PUOps&&PUOps.util&&PUOps.util.ro())){$("cHide").hidden=false;$("cHide").onclick=function(){hidePlace(p.n)}}
   $("cSrc").textContent=p.custom?(p.geo==="approx"||p.geo==="todo"?"Pin: approximate \u2014 tap \ud83d\udccd to place it exactly":p.geo==="exact"?"Pin: exact location \u00b7 tap \u270e to edit":"Added property \u00b7 tap \u270e to edit"):p.src===2?"Pin: exact location":p.src===1?"Pin: from the street address":"Pin: approximate \u2014 tap \ud83d\udccd to place it exactly";
   if(window.PUOps)try{PUOps.decorateCard(p,i,el)}catch(e){}
   el.hidden=false;dockH();
@@ -484,7 +486,15 @@ function drawList(){var l=$("list"),a=shown();l.innerHTML="";
   a.forEach(function(i){var p=PL[i],c=catOf(p),b=document.createElement("button");b.className="row";
     b.innerHTML='<span class="dot" style="--c:'+c[1]+'"></span><span><b></b><small></small></span>';
     b.querySelector("b").textContent=p.n+(FAV[p.n]?" \u2605":"");b.querySelector("small").textContent=c[0]+" \u00b7 "+p.am;
-    b.onclick=function(){closeSheet();if(tour)tourStop();pick(i)};l.appendChild(b)})}
+    b.onclick=function(){closeSheet();if(tour)tourStop();pick(i)};l.appendChild(b)});
+  var gone=MASTER.filter(function(m){return m.hidden});if(!gone.length)return;
+  var h=document.createElement("button");h.className="row rm-h";h.innerHTML='<span class="dot" style="--c:#b9c2b6"></span><span><b></b><small></small></span>';
+  h.querySelector("b").textContent="Removed places ("+gone.length+")";h.querySelector("small").textContent=listRm?"Tap one to put it back on the map":"Tap to see them";
+  h.onclick=function(){listRm=!listRm;drawList()};l.appendChild(h);if(!listRm)return;
+  gone.sort(function(x,y){return x.n.localeCompare(y.n)}).forEach(function(m){var b=document.createElement("button");b.className="row rm";
+    b.innerHTML='<span class="dot" style="--c:#d6dfd3"></span><span><b></b><small>Removed \u00b7 tap to put back</small></span>';b.querySelector("b").textContent=m.n;
+    b.onclick=function(){if(confirm("Put "+m.n+" back on the map?"))showPlace(m.n)};l.appendChild(b)})}
+var listRm=false;
 function openSheet(){closeAll();$("scrim").hidden=false;$("sheet").hidden=false;drawChips();drawList();$("dPlaces").classList.add("on")}
 function closeSheet(){$("sheet").hidden=true;$("scrim").hidden=true;$("dPlaces").classList.remove("on")}
 $("q").oninput=drawList;$("sheetX").onclick=closeSheet;$("scrim").onclick=closeSheet;$("dPlaces").onclick=function(){$("sheet").hidden?openSheet():closeSheet()};
@@ -597,12 +607,19 @@ function closeAll(){closeMenu();closeSheet();closeApps();$("snow").hidden=true;w
 window.bombaHome=function(){closeAll();endMove();if(tour)tourStop();closeCard();map&&map.flyTo(Object.assign({},HOME,{duration:1800,essential:true}))};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(tour)tourStop();else closeAll()}});
 setInterval(function(){if(map&&look==="real"&&light==="auto"&&map.isStyleLoaded())try{map.setConfigProperty("basemap","lightPreset",preset());window.PU3D&&PU3D.setLight(preset())}catch(e){}},300000);
-function mergePlaces(){if(!window.PUAssets)return;var selId=sel>=BASE&&PL[sel]?PL[sel].custom:null;PL.length=BASE;
-  if(PUAssets.fixes)PUAssets.fixes().forEach(function(f){for(var k=0;k<BASE;k++)if(PL[k].n===f.label){if(f.lng!=null){PL[k].ll=[f.lng,f.lat];PL[k].src=2}if(f.props&&f.props.rot!=null)PL[k].rot=+f.props.rot;if(f.props&&f.props.field)PL[k].field=f.props.field;break}});
+function mergePlaces(){if(!window.PUAssets)return;var selId=PL[sel]?PL[sel].custom:null,selName=PL[sel]&&!PL[sel].custom?PL[sel].n:null,n0=PL.length;
+  MASTER.forEach(function(m){m.hidden=false});
+  if(PUAssets.fixes)PUAssets.fixes().forEach(function(f){for(var k=0;k<BASE;k++)if(MASTER[k].n===f.label){if(f.props&&f.props.hidden)MASTER[k].hidden=true;if(f.lng!=null){MASTER[k].ll=[f.lng,f.lat];MASTER[k].src=2}if(f.props&&f.props.rot!=null)MASTER[k].rot=+f.props.rot;if(f.props&&f.props.field)MASTER[k].field=f.props.field;break}});
+  PL.length=0;MASTER.forEach(function(m){if(!m.hidden)PL.push(m)});
   PUAssets.places().filter(function(a){return a.lng!=null}).sort(function(a,b){return (a.created||0)-(b.created||0)}).forEach(function(a){var pr=a.props||{},c=CAT[pr.cat]?pr.cat:"other";
     PL.push({n:a.label||"New property",cat:c,am:pr.am||"",addr:pr.addr||"",mca:pr.mca||"",ll:[a.lng,a.lat],src:2,pool:c==="pool",custom:a.id,geo:pr.geo||"",rot:pr.rot!=null&&pr.rot!==""?+pr.rot:undefined,field:pr.field||undefined})});
   $("sub").textContent="Central Park \u00b7 "+PL.length+" places";refresh();if(!$("sheet").hidden)drawList();
-  if(selId){var j=PL.map(function(x){return x.custom}).indexOf(selId);if(j<0)closeCard();else{sel=j;if(!$("card").hidden)showCard(j)}}else if(sel>=PL.length)closeCard()}
+  if(selId||selName){var j=PL.map(function(x){return selId?x.custom:(x.custom?null:x.n)}).indexOf(selId||selName);if(j<0)closeCard();else{sel=j;if(!$("card").hidden)showCard(j)}}else if(sel>=PL.length)closeCard();
+  if(tour&&PL.length!==n0)tourStop()}
+/* remove a built-in park or pool from the map for the whole team (its items, reports and history stay); bring it back from Places */
+function hidePlace(n){if(!confirm("Remove "+n+" from the map for the whole team?\n\nIts mapped items, reports and history stay. You can put it back any time: Places \u2192 Removed places."))return;
+  PUAssets.saveFix(n,null,null,{hidden:true}).then(function(){closeCard();toast(n+" removed from the map. Places \u2192 Removed places puts it back.",4200)},function(){})}
+function showPlace(n){PUAssets.saveFix(n,null,null,{hidden:false}).then(function(){toast(n+" is back on the map.");if(!$("sheet").hidden)drawList()},function(){})}
 function uniqueName(n,except){n=String(n||"").trim();return !PL.some(function(p){return p.n.toLowerCase()===n.toLowerCase()&&p.custom!==except})}
 /* add / edit a property */
 function propForm(p){closeAll();closeCard();var editing=!!(p&&p.custom),d=document.getElementById("propSheet");
