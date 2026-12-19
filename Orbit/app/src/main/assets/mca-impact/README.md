@@ -1,4 +1,4 @@
-# MCA Monthly Impact
+# Facilities Monthly Impact
 
 The executive director's monthly impact report, as a small web page that opens on a phone.
 
@@ -10,7 +10,7 @@ The executive director's monthly impact report, as a small web page that opens o
 ## Who can open it
 
 Anyone with a Park Universe account that has the **Viewer**, **Editor** or **Admin** role. Sign in with the same email and password as Park Universe.
-Editors and Admins also see **✎ Who it helped** (write a sentence for each area) and 📷 next to each highlight (use that report's photo for the area). These are saved with the team's Park Universe data, so the report inside Park Universe (Work > MCA Monthly Impact) shows the same sentences and photos.
+Editors and Admins also see **✎ Who it helped** (write a sentence for each area) and 📷 next to each highlight (use that report's photo for the area). These are saved with the team's Park Universe data, so the report inside Park Universe (Work > Facilities Monthly Impact) shows the same sentences and photos.
 
 ## Where the numbers come from
 
