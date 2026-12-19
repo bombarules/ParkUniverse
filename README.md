@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.30.1
+- The director's report is now **Facilities Monthly Impact** everywhere in the app too (Work tile, page heading, browser tab, PDF and PowerPoint names, title slide), matching the web page at `/facilities-impact/`. The `#impact` link still works.
+
 ## v2.30.0
 - **Record history.** The database now logs every add, edit and removal of an item (who, when, what changed: condition, name, notes, park, moved, shape, photos and form fields), from every phone, T-Deck and Bomba (table `pu_item_history`, trigger `items_history`; you see history only for items you can see). **🕘 History** on each item's card.
 - **Activity** (Work › Office): the team's latest changes, filter by range, person, park or kind of change, tap one to open the item, **CSV** export.
