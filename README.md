@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.31.0
+- **Fly over is a mini pill** at the top, between the planet and globe buttons, instead of a big card: pause / play (the ring around it fills as the tour goes), the place name, count (14/85) and up to four **picture icons** for its amenities (bench, playground, splash pad, shade, dog bags, trail...), next and close. Tap the pill for Back, speed and the place's details in words. 20 more amenity icons in `icons/3d/`; `window.PU_amIcons` maps amenity words to icons for reuse.
+
 ## v2.30.3
 - Slides say just **Facilities** (was Central Park Facilities in v2.30.2).
 
