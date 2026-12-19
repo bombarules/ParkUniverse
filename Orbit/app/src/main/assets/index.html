@@ -66,7 +66,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .empty{padding:28px 16px;color:var(--mut);text-align:center}
 .scrim{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:7}
 /* tour */
-.tour{position:fixed;left:10px;right:10px;top:calc(64px + env(safe-area-inset-top,0px));max-width:520px;margin:0 auto;border-radius:18px;padding:10px 12px;z-index:6;display:flex;align-items:center;gap:10px}
+.tour{position:fixed;left:68px;right:68px;top:calc(10px + env(safe-area-inset-top,0px));max-width:420px;margin:0 auto;border-radius:99px;padding:5px 6px 5px 5px;z-index:6;display:flex;align-items:center;gap:7px}
 .tour .tt{flex:1;min-width:0}
 .tour .tt small{display:block;color:var(--acc2);font-weight:800;font-size:11.5px;letter-spacing:.6px;text-transform:uppercase}
 .tour .tt b{display:block;font-size:18px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -154,7 +154,15 @@ h2,h3,b,.brand{letter-spacing:-.01em}
 .search{padding:13px 15px;border-radius:14px;font-size:16px}
 .chips{gap:8px}.chips button{padding:8px 16px;font-size:14px}
 .row{padding:15px 18px;gap:14px}.row b{font-size:17px;font-weight:700}.row small{font-size:14px;margin-top:2px}.row .dot{width:12px;height:12px;margin-top:7px}
-.tour{border-radius:22px;padding:14px 16px}.tour .tt b{font-size:21px}.tour .tt span{font-size:14px}.tc button{width:44px;height:44px;border-radius:14px}
+/* v2.31.0 fly-over as a mini pill: pause with a progress ring, name, count and amenity icons, next and close; tap the pill for Back, speed and details */
+.tour .tt{cursor:pointer}.tour .tt b{font-size:15px;font-weight:800;line-height:1.15}
+.tour .tic{display:flex;align-items:center;gap:3px;margin-top:2px;min-width:0;overflow:hidden}.tour .tic small{font-size:11px;font-weight:800;color:var(--mut);margin-right:3px;white-space:nowrap}
+.tour .tic img{width:19px;height:19px;object-fit:contain;flex:none}.tour .tic em{font-style:normal;font-size:10.5px;font-weight:800;color:var(--mut)}
+.tring{flex:none;width:42px;height:42px;border-radius:50%;border:0;padding:4px;background:conic-gradient(var(--acc) 0 var(--p,0%),rgba(29,42,32,.12) var(--p,0%) 100%)}
+.tring span{display:flex;width:34px;height:34px;border-radius:50%;background:var(--acc);color:#fff;align-items:center;justify-content:center;font-size:12px}
+.tsm{flex:none;width:32px;height:32px;border-radius:50%;border:1px solid var(--line);background:rgba(29,42,32,.06);font-size:12px;padding:0;color:inherit}
+.tmore{position:fixed;left:68px;right:68px;top:calc(62px + env(safe-area-inset-top,0px));max-width:420px;margin:0 auto;border-radius:16px;padding:9px 11px;z-index:6}
+.tmore p{margin:0 0 8px;font-size:13px;color:var(--mut);line-height:1.35}.tmb{display:flex;gap:6px}.tmb button{flex:1;padding:8px;border-radius:12px;border:1px solid var(--line);background:rgba(29,42,32,.06);font-weight:800;font-size:13.5px;color:inherit}
 .drawer .search{font-size:16px}.dsec{font-size:13px}
 .grid{grid-template-columns:repeat(auto-fill,minmax(88px,1fr));gap:18px 8px}
 .app{font-size:13.5px;gap:8px}.app img,.app .ai{width:62px;height:62px;border-radius:19px}
@@ -196,16 +204,13 @@ h2,h3,b,.brand{letter-spacing:-.01em}
 </div>
 
 <div class="tour glass" id="tour" hidden aria-live="polite">
-  <div class="tt"><small id="tTag">Fly-over</small><b id="tName"></b><span id="tSub"></span></div>
-  <div class="tc">
-    <button id="tPrev" aria-label="Previous place">&#9198;</button>
-    <button id="tPlay" class="pl" aria-label="Pause">&#10074;&#10074;</button>
-    <button id="tNext" aria-label="Next place">&#9197;</button>
-    <button id="tSpd" aria-label="Tour speed">1&times;</button>
-    <button id="tStop" aria-label="End fly-over">&#10005;</button>
-  </div>
-  <div class="bar"><i id="tBar"></i></div>
+  <button id="tPlay" class="tring" aria-label="Pause"><span>&#10074;&#10074;</span></button>
+  <div class="tt" id="tMain" role="button" tabindex="0" aria-label="More fly-over controls" aria-expanded="false"><b id="tName"></b><div class="tic"><small id="tTag"></small><span id="tIcons"></span></div></div>
+  <button id="tNext" class="tsm" aria-label="Next place">&#9197;</button>
+  <button id="tStop" class="tsm" aria-label="End fly-over">&#10005;</button>
+  <div class="bar" hidden><i id="tBar"></i></div>
 </div>
+<div class="tmore glass" id="tMore" hidden><p id="tSub"></p><div class="tmb"><button id="tPrev" aria-label="Previous place">&#9198; Back</button><button id="tSpd" aria-label="Tour speed">1&times;</button></div></div>
 
 <div class="moving" id="moving" hidden><span id="movT"></span><button id="movX">Cancel</button></div>
 <div class="xhair" id="xhair" hidden aria-hidden="true"><i></i><b></b></div>
@@ -502,11 +507,22 @@ function tourStart(only){
   tour={order:route(list),k:0,paused:false};window.PU3D&&PU3D.setAnimate(true);document.body.classList.add("touring");$("tour").hidden=false;
   toast("Fly-over of "+tour.order.length+" places. Drag the map any time to pause.",3000);tourGo();
 }
-function tourUI(){var i=tour.order[tour.k],p=PL[i];
-  $("tTag").textContent=(tour.paused?"Paused":"Flying to")+" \u00b7 "+(tour.k+1)+" of "+tour.order.length;
-  $("tName").textContent=p.n;$("tSub").textContent=catOf(p)[0]+" \u00b7 "+p.am;
-  $("tPlay").innerHTML=tour.paused?"&#9654;":"&#10074;&#10074;";$("tPlay").setAttribute("aria-label",tour.paused?"Play":"Pause");
-  $("tBar").style.width=((tour.k+1)/tour.order.length*100)+"%"}
+/* amenity words -> picture icons (icons/3d); words with no picture are left out of the pill but stay in the details */
+var AMI=[[/lap|swim|program|lesson/i,"swim"],[/diving/i,"diving"],[/splash|water feature/i,"wave"],[/fountain/i,"fountain"],[/shade|umbrella/i,"shade"],[/playground|play area|play structure|slide|room to play/i,"slide"],
+  [/climb|balance|rock/i,"climbing"],[/bench/i,"bench"],[/picnic|table/i,"picnic"],[/pergola|trellis|pavilion|shelter|gazebo/i,"pergola"],[/dog/i,"dog"],[/trash/i,"trash"],[/trail|path/i,"trail"],
+  [/pickleball|tennis/i,"pickleball"],[/basketball/i,"basketball"],[/volleyball/i,"volleyball"],[/baseball|batting/i,"baseball"],[/sport field|soccer|field/i,"sport"],[/amphitheater|stage/i,"amphitheater"],
+  [/fitness/i,"fitness"],[/pizza/i,"pizza"],[/grill|fire pit|bbq/i,"grill"],[/garden/i,"garden"],[/party|event/i,"party"],[/green ?space|open space|acres/i,"tree"]];
+function amIcons(am){var out=[];String(am||"").split(",").forEach(function(w){w=w.trim();if(!w)return;for(var k=0;k<AMI.length;k++)if(AMI[k][0].test(w)){if(!out.some(function(o){return o[0]===AMI[k][1]}))out.push([AMI[k][1],w]);return}});return out}
+window.PU_amIcons=amIcons;
+function tourUI(){var i=tour.order[tour.k],p=PL[i],n=tour.order.length;
+  $("tTag").textContent=(tour.paused?"Paused \u00b7 ":"")+(tour.k+1)+"/"+n;
+  $("tName").textContent=p.n;$("tSub").textContent=catOf(p)[0]+(p.am?" \u00b7 "+p.am:"");
+  var ic=amIcons(p.am),box=$("tIcons");box.innerHTML="";ic.slice(0,4).forEach(function(x){var im=document.createElement("img");im.src="icons/3d/"+x[0]+".png";im.alt=x[1];im.title=x[1];box.appendChild(im)});
+  if(ic.length>4){var e=document.createElement("em");e.textContent="+"+(ic.length-4);box.appendChild(e)}
+  $("tPlay").innerHTML="<span>"+(tour.paused?"&#9654;":"&#10074;&#10074;")+"</span>";$("tPlay").setAttribute("aria-label",tour.paused?"Play":"Pause");
+  $("tPlay").style.setProperty("--p",((tour.k+1)/n*100).toFixed(1)+"%");$("tBar").style.width=((tour.k+1)/n*100)+"%"}
+function tourMore(on){var m=$("tMore");m.hidden=on==null?!m.hidden:!on;$("tMain").setAttribute("aria-expanded",!m.hidden)}
+$("tMain").onclick=function(){tourMore()};$("tMain").onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();tourMore()}};
 function tourGo(){
   if(!tour)return;var id=++tid,i=tour.order[tour.k],p=PL[i],s=SPEEDS[spd];setSel(i);tourUI();if(tour.paused)return;
   var c=map.getCenter(),from=[c.lng,c.lat],dist=dkm(from,p.ll),b=dist>.05?bearingTo(from,p.ll):map.getBearing()+40;
@@ -519,7 +535,7 @@ function tourGo(){
 function tourPause(byUser){if(!tour)return;tour.paused=true;tid++;map.stop();tourUI();if(byUser)toast("Fly-over paused. Tap \u25b6 to keep going.")}
 function tourResume(){if(!tour)return;tour.paused=false;tourGo()}
 function tourStep(d){if(!tour)return;tour.k=(tour.k+d+tour.order.length)%tour.order.length;tid++;map.stop();tourGo()}
-function tourStop(){if(!tour)return;[].forEach.call(document.querySelectorAll(".toast"),function(o){o.remove()});var i=tour.order[tour.k];tour=null;window.PU3D&&PU3D.setAnimate(false);tid++;map&&map.stop();document.body.classList.remove("touring");$("tour").hidden=true;if(i!=null)showCard(i)}
+function tourStop(){if(!tour)return;[].forEach.call(document.querySelectorAll(".toast"),function(o){o.remove()});var i=tour.order[tour.k];tour=null;window.PU3D&&PU3D.setAnimate(false);tid++;map&&map.stop();document.body.classList.remove("touring");$("tour").hidden=true;$("tMore").hidden=true;$("tMain").setAttribute("aria-expanded","false");if(i!=null)showCard(i)}
 $("dFly").onclick=function(){tourStart(false)};$("flyList").onclick=function(){tourStart(true)};$("tPlay").onclick=function(){tour&&(tour.paused?tourResume():tourPause())};
 $("tPrev").onclick=function(){tourStep(-1)};$("tNext").onclick=function(){tourStep(1)};$("tStop").onclick=tourStop;
 $("tSpd").onclick=function(){spd=(spd+1)%SPEEDS.length;this.innerHTML=["1&times;","2&times;","&frac12;&times;"][spd];this.setAttribute("aria-label",["Normal speed","Fast","Slow"][spd]);if(tour&&!tour.paused){tid++;map.stop();tourGo()}};
