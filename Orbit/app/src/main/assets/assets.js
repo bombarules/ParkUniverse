@@ -314,17 +314,31 @@
   function locateMe() { follow = true; if (me) { follow = false; PU.map().flyTo({ center: [me.lng, me.lat], zoom: 18.2, pitch: 60, duration: 1400 }); } startGPS(); }
 
   /* ---------------- photos ---------------- */
-  function compress(file) {
+  /* v2.30.0: date, time and place burned into the bottom of each photo (on unless turned off on an item's card) */
+  var LS = { get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } }, set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} } };
+  function stampOn() { return LS.get("pu-photo-stamp", true) !== false; }
+  function stamp(c, st) { if (!st) return; var g = c.getContext("2d"), W = c.width, H = c.height, fs = Math.max(14, Math.round(Math.min(W, H) * .032)), pad = Math.round(fs * .6);
+    var lines = [st.l1, st.l2].filter(Boolean), bh = lines.length * fs * 1.3 + pad * 1.4;
+    g.fillStyle = "rgba(0,0,0,.55)"; g.fillRect(0, H - bh, W, bh);
+    g.fillStyle = "#fff"; g.textBaseline = "top"; g.shadowColor = "rgba(0,0,0,.6)"; g.shadowBlur = 2;
+    lines.forEach(function (t, i) { g.font = (i ? "600 " : "800 ") + Math.round(i ? fs * .86 : fs) + "px Manrope, system-ui, sans-serif"; g.fillText(t, pad, H - bh + pad * .7 + i * fs * 1.3, W - pad * 2); }); }
+  function stampText(asset, file, gps) { var t = file && file.lastModified && Math.abs(Date.now() - file.lastModified) < 3e10 ? file.lastModified : Date.now(), d = new Date(t);
+    var T0 = T[asset.type], what = (asset.label ? asset.label + " \u00b7 " : "") + (T0 ? T0.name : "");
+    var at = gps && gps.lat != null ? gps : asset.lat != null ? { lat: asset.lat, lng: asset.lng } : null;
+    return { l1: d.toLocaleDateString([], { year: "numeric", month: "short", day: "numeric" }) + "  " + d.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (asset.park ? "  \u00b7  " + asset.park : ""),
+      l2: [what, at ? (+at.lat).toFixed(5) + ", " + (+at.lng).toFixed(5) + (gps && gps.acc ? " \u00b1" + Math.round(gps.acc) + " m" : "") : ""].filter(Boolean).join("  \u00b7  ") }; }
+  function compress(file, st) {
     return new Promise(function (res, rej) {
       var url = URL.createObjectURL(file), img = new Image();
       img.onload = function () { var M = 1600, w = img.naturalWidth, h = img.naturalHeight, k = Math.min(1, M / Math.max(w, h)), c = document.createElement("canvas");
-        c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+        c.width = Math.round(w * k); c.height = Math.round(h * k); c.getContext("2d").drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url); stamp(c, st);
         c.toBlob(function (b) { b ? res(b) : rej(new Error("photo")); }, "image/jpeg", .82); };
       img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("photo")); }; img.src = url;
     });
   }
   function addPhoto(asset, file) {
-    return compress(file).then(function (blob) {
+    var fresh = me && Date.now() - (me.t || Date.now()) < 120000 && file && Math.abs(Date.now() - (file.lastModified || 0)) < 600000;
+    return compress(file, stampOn() ? stampText(asset, file, fresh ? me : null) : null).then(function (blob) {
       var ph = { id: uid(), asset: asset.id, date: Date.now(), blob: blob, lat: me ? me.lat : null, lng: me ? me.lng : null, acc: me ? me.acc : null, synced: false };
       return tx("photos", "readwrite", function (s) { s.put(ph); }).then(function () { asset.photoCount = (asset.photoCount || 0) + 1; asset.lastPhoto = ph.date; return saveAsset(asset); }).then(function () { return ph; });
     });
@@ -335,6 +349,10 @@
   /* ---------------- UI ---------------- */
   var css = '\
 .as-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;border-radius:28px 28px 0 0;z-index:11;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);max-width:640px;margin:0 auto}\
+.as-row .ck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;color:#fff}.as-row.sel{background:rgba(47,93,58,.08)}.as-row.sel .ck{background:var(--acc,#2f5d3a);border-color:transparent}\
+.as-bulk{border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.98)}.as-bulk[hidden]{display:none}.bk-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.bk-top button{border:0;background:none;color:var(--acc,#2f5d3a);font-weight:800;font-size:14px}\
+.bk-act{display:flex;gap:8px}.bk-act select{flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:inherit}.bk-act .d{padding:10px 14px;border-radius:12px;border:1px solid #e7b4a8;background:#fff;color:#b42323;font-weight:800}\
+.as-stamp{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut);margin:2px 2px 8px}.as-stamp input{width:18px;height:18px;accent-color:var(--acc,#2f5d3a)}\
 .as-sheet .hd2{padding:16px 18px 12px;display:flex;align-items:center;gap:8px;border-bottom:1px solid var(--line)}\
 .as-sheet .hd2 h3{margin:0;flex:1;font-size:21px;font-weight:800;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
 .as-body{overflow:auto;padding:14px 18px 20px;overscroll-behavior:contain}\
@@ -389,7 +407,7 @@
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   var shell = document.createElement("div");
   shell.innerHTML = '<div class="scrim" id="asScrim" hidden></div>' +
-    '<div class="as-sheet glass" id="asList" hidden role="dialog" aria-label="List"><div class="hd2"><h3 id="asListT">Assets</h3><button class="flyl" id="asAddBtn">\uff0b Add</button><button class="x" style="position:static" id="asListX" aria-label="Close">&#10005;</button></div>' +
+    '<div class="as-sheet glass" id="asList" hidden role="dialog" aria-label="List"><div class="hd2"><h3 id="asListT">Assets</h3><button class="flyl" id="asSelBtn" aria-pressed="false">Select</button><button class="flyl" id="asAddBtn">\uff0b Add</button><button class="x" style="position:static" id="asListX" aria-label="Close">&#10005;</button></div>' +
     '<div class="as-body"><input class="search" id="asQ" type="search" placeholder="Search names, species, notes" autocomplete="off"><div class="chips" id="asChips" style="margin:8px 0"></div><div class="as-sum" id="asSum"></div><div id="asRows"></div>' +
     '<div class="as-act"><button id="asCsv">Export spreadsheet (CSV)</button><button id="asGeo">Export map file (GeoJSON)</button></div></div></div>' +
     '<div class="as-sheet glass" id="asSheet" hidden role="dialog" aria-label="Details"><div class="hd2"><button class="x" style="position:static" id="asBack" aria-label="Back">&larr;</button><h3 id="asT"></h3><button class="x" style="position:static" id="asX" aria-label="Close">&#10005;</button></div><div class="as-body" id="asBody"></div></div>' +
@@ -399,7 +417,7 @@
   document.body.appendChild(shell);
 
   function showSheet(id) { ["asList", "asSheet"].forEach(function (k) { $(k).hidden = k !== id; }); $("asScrim").hidden = !id; }
-  var closeCbs = [], cardCbs = [], condCbs = [];
+  var closeCbs = [], cardCbs = [], condCbs = [], openCbs = [];
   var backFn = null;
   function closeAll() { backFn = null; showSheet(null); setSel(null); stopGPSWait(); closeCbs.forEach(function (f) { try { f(); } catch (e) {} }); }
   $("asScrim").onclick = closeAll; $("asListX").onclick = closeAll; $("asX").onclick = closeAll;
@@ -408,7 +426,7 @@
   /* --- list --- */
   var listCtx = {}, fType = "all", fSrc = "";   /* fSrc: "", "@td" (from a T-Deck), "@review" (T-Deck, not reviewed yet), "by:<name>" */
   function inCtx(a) { return !isPlace(a) && !isRec(a) && (!listCtx.park || a.park === listCtx.park) && (!listCtx.layer || layerOf(a) === listCtx.layer); }
-  function openList(ctx) { if (PU.closeAll && !focusLayer) PU.closeAll(); listCtx = ctx || {}; listCtx.fromList = true; fType = listCtx.type || "all"; fSrc = ""; $("asQ").value = ""; showSheet("asList"); drawList(); }
+  function openList(ctx) { if (PU.closeAll && !focusLayer) PU.closeAll(); selMode = false; sel = {}; if ($("asSelBtn")) { $("asSelBtn").setAttribute("aria-pressed", "false"); $("asSelBtn").textContent = "Select"; } listCtx = ctx || {}; listCtx.fromList = true; fType = listCtx.type || "all"; fSrc = ""; $("asQ").value = ""; showSheet("asList"); drawList(); }
   function drawList() {
     var chips = $("asChips"); chips.innerHTML = "";
     var types = TYPES.filter(function (t) { return !listCtx.layer || t[2] === listCtx.layer; });
@@ -445,10 +463,40 @@
       b.querySelector("small").textContent = (isTD(a) ? "\ud83d\udcdf " + ((a.props || {}).by || "T-Deck") + ((a.props || {}).reviewedAt ? " \u2713" : "") + " \u00b7 " : "") + (listCtx.park ? "" : a.park + " \u00b7 ") + (sm ? sm + " \u00b7 " : "") + (a.cond || condList(a)[0]) + " \u00b7 " + (a.photoCount || 0) + " photo" + ((a.photoCount || 0) === 1 ? "" : "s") + (near && a.lng != null ? " \u00b7 " + Math.round(dkm(near, [a.lng, a.lat]) * 1000) + " m away" : "");
       if (isBad(a)) b.querySelector("small").style.color = COND_COL[Math.max(2, condList(a).indexOf(a.cond))];
       if (a.lastPhoto) photosOf(a.id).then(function (ph) { if (ph[0]) blobOf(ph[0]).then(function (bl) { if (!bl) return; var im = document.createElement("img"); im.className = "th"; im.alt = ""; im.src = URL.createObjectURL(bl); b.appendChild(im); }); });
-      b.onclick = function () { openAsset(a.id, true); }; rows.appendChild(b); });
+      if (selMode) { b.classList.toggle("sel", !!sel[a.id]); b.insertAdjacentHTML("afterbegin", '<i class="ck" aria-hidden="true">' + (sel[a.id] ? "\u2713" : "") + "</i>"); }
+      b.onclick = function () { if (selMode) { if (sel[a.id]) delete sel[a.id]; else sel[a.id] = a; drawList(); return; } openAsset(a.id, true); }; rows.appendChild(b); });
+    shownList = list; drawBulk();
   }
   $("asQ").oninput = drawList;
-  function setRO(on) { RO = !!on; $("asAddBtn").hidden = RO; if (focusLayer) drawLayerBar(); }
+  /* v2.30.0: bulk edits. Select, tick several items, then set their condition, move them to another park, or remove them together */
+  var selMode = false, sel = {}, shownList = [];
+  function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
+  function setSel(on) { selMode = !!on && !RO; sel = {}; $("asSelBtn").setAttribute("aria-pressed", selMode); $("asSelBtn").textContent = selMode ? "Done" : "Select"; drawList(); }
+  $("asSelBtn").onclick = function () { setSel(!selMode); };
+  function drawBulk() { var bar = $("asBulk");
+    if (!bar) { bar = document.createElement("div"); bar.id = "asBulk"; bar.className = "as-bulk"; $("asList").appendChild(bar); }
+    bar.hidden = !selMode; if (!selMode) return;
+    var ids = Object.keys(sel), items = ids.map(function (k) { return sel[k]; }), n = ids.length;
+    var conds = []; items.forEach(function (a) { condList(a).forEach(function (c) { if (conds.indexOf(c) < 0) conds.push(c); }); });
+    bar.innerHTML = '<div class="bk-top"><b></b><button id="bkAll"></button></div><div class="bk-act"><select id="bkCond"><option value="">Set condition\u2026</option></select><select id="bkPark"><option value="">Move to park\u2026</option></select><button class="d" id="bkDel">Remove</button></div>';
+    bar.querySelector("b").textContent = n ? n + " selected" : "Tap items to select them";
+    var all = shownList.length && shownList.every(function (a) { return sel[a.id]; });
+    $("bkAll").textContent = all ? "Clear" : "Select all " + shownList.length;
+    $("bkAll").onclick = function () { if (all) sel = {}; else shownList.forEach(function (a) { sel[a.id] = a; }); drawList(); };
+    conds.forEach(function (c) { var o = document.createElement("option"); o.value = o.textContent = c; $("bkCond").appendChild(o); });
+    ((PU.PL || []).map(function (p) { return p.n; }).sort()).forEach(function (p) { var o = document.createElement("option"); o.value = o.textContent = p; $("bkPark").appendChild(o); });
+    ["bkCond", "bkPark", "bkDel"].forEach(function (id) { $(id).disabled = !n; });
+    var run = function (fn, msg) { var q = Promise.resolve(); items.forEach(function (a) { q = q.then(function () { return fn(a); }); });
+      return q.then(function () { PU.toast(msg); sel = {}; refresh && refresh(); drawList(); }); };
+    $("bkCond").onchange = function () { var c = this.value; if (!c) return; var ok = items.filter(function (a) { return condList(a).indexOf(c) >= 0; });
+      var q = Promise.resolve(); ok.forEach(function (a) { q = q.then(function () { var was = a.cond || condList(a)[0]; a.cond = c; return saveAsset(a).then(function () { condCbs.forEach(function (f) { try { f(a, was, c); } catch (e) {} }); }); }); });
+      q.then(function () { PU.toast(plural(ok.length, "item") + " set to " + c + (ok.length < n ? " (" + (n - ok.length) + " don\u2019t use that condition)" : "")); sel = {}; drawList(); }); };
+    $("bkPark").onchange = function () { var p = this.value; if (!p) return; if (!confirm("Move " + plural(n, "item") + " to " + p + "? They keep their spot on the map; only the park they belong to changes.")) { this.value = ""; return; }
+      run(function (a) { a.park = p; return saveAsset(a); }, plural(n, "item") + " moved to " + p); };
+    $("bkDel").onclick = function () { if (!confirm("Remove " + plural(n, "item") + " and their photos from the map? This can\u2019t be undone.")) return;
+      run(function (a) { return delAsset(a); }, plural(n, "item") + " removed"); };
+  }
+  function setRO(on) { RO = !!on; $("asAddBtn").hidden = RO; $("asSelBtn").hidden = RO; if (RO && selMode) setSel(false); if (focusLayer) drawLayerBar(); }
   $("asAddBtn").onclick = function () { if (listCtx.layer && listCtx.layer !== "assets") { showSheet(null); openLayer(listCtx.layer, listCtx.park); return; } startAdd({ park: listCtx.park, type: fType !== "all" ? fType : null, layer: listCtx.layer }); };
 
   /* --- add a point (type -> GPS or + crosshair) --- */
@@ -658,6 +706,7 @@
       '<span class="as-pill" style="--c:' + COND_COL[Math.max(0, conds.indexOf(a.cond))] + '"><i></i>' + esc(a.cond || conds[0]) + '</span></div>' +
       '<div id="asSrc"></div><div id="asHeroBox"></div>' +
       '<div class="as-act"><button class="p" id="asCam">\ud83d\udcf7 Take new photo</button><button id="asGal">\ud83d\uddbc Add from gallery</button></div>' +
+      '<label class="as-stamp"><input type="checkbox" id="asStamp"> Stamp date, time and place on new photos</label>' +
       '<div class="as-ph" id="asPh"></div><div id="asWork"></div>' +
       '<div class="as-f"><label>' + (layerOf(a) === "trees" ? "Health" : "Condition") + '</label><div class="as-seg" id="asCond"></div></div>' +
       '<div class="as-f"><label for="asLabel">' + (a.type === "ballfield" || a.type === "cage" ? "Field name" : "Name or ID tag") + '</label><input id="asLabel" maxlength="60" placeholder="' + (a.type === "ballfield" ? "e.g. West field" : a.type === "tree" ? "e.g. Tree 14" : "e.g. Bench 3, north path") + '"' + (a.type === "ballfield" ? ' list="asFieldNames"' : "") + '></div>' +
@@ -682,6 +731,7 @@
     ps.onchange = function () { a.park = this.value; saveAsset(a); };
     $("asLoc").textContent = (geom === "point" ? "GPS " + a.lat.toFixed(6) + ", " + a.lng.toFixed(6) + " \u00b7 " + fmtAcc(a.acc) : (a.coords ? a.coords.length : 0) + " points") + " \u00b7 added " + fmtDate(a.created) + (a.updated && a.updated - a.created > 60000 ? " \u00b7 updated " + fmtDate(a.updated) : "");
     $("asCam").onclick = function () { startGPS(); pickPhoto(true, function (f) { addPhoto(a, f).then(function () { PU.toast("Photo saved."); openAsset(a.id, false); }, function () { PU.toast("Couldn't read that photo."); }); }); };
+    $("asStamp").checked = stampOn(); $("asStamp").onchange = function () { LS.set("pu-photo-stamp", this.checked); };
     $("asGal").onclick = function () { pickPhoto(false, function (f) { addPhoto(a, f).then(function () { PU.toast("Photo saved."); openAsset(a.id, false); }, function () { PU.toast("Couldn't read that photo."); }); }); };
     if ($("asTurn")) { var curRot = function () { var r = a.props && a.props.rot; return r != null && r !== "" ? +r : (window.PU3D && PU3D.defaultAssetRot ? PU3D.defaultAssetRot(a.id) : 0); };
       $("asDeg").textContent = curRot() + "\u00b0";
@@ -699,6 +749,7 @@
     }
     $("asNav").onclick = function () { location.href = "https://www.google.com/maps/dir/?api=1&destination=" + a.lat + "," + a.lng; };
     $("asDel").onclick = function () { if (confirm("Delete this " + t.name.toLowerCase() + " and all its photos?")) delAsset(a).then(function () { PU.toast("Deleted."); if (focusLayer) showSheet(null); else openList(listCtx.park ? listCtx : { park: a.park }); }); };
+    openCbs.forEach(function (f) { try { f(a); } catch (e) {} });   /* v2.30.0: other modules add to the card (History) */
     if (RO) { [].forEach.call(body.querySelectorAll("input,select,textarea,#asCond button"), function (el) { el.disabled = true; });
       ["asCam", "asGal", "asReGps", "asReTap", "asShape", "asRedraw", "asDel"].forEach(function (k) { var el = $(k); if (el) el.hidden = true; }); }
     cardCbs.forEach(function (f) { try { f(a, body, RO); } catch (e) {} });
@@ -850,7 +901,7 @@
       a.label = name; a.park = name; if (ll) { a.lng = +(+ll[0]).toFixed(7); a.lat = +(+ll[1]).toFixed(7); } if (rot != null) a.props.rot = Math.round(rot) % 360; if (extra) Object.keys(extra).forEach(function (k) { a.props[k] = extra[k]; }); return saveAsset(a); },
     previewAsset: function (id, ll, rot) { var a = byId(id); if (!a) return; if (ll) { a.lng = ll[0]; a.lat = ll[1]; } if (rot != null) { a.props = a.props || {}; a.props.rot = rot; } refresh(); }, saveProperty: saveProperty, deleteProperty: function (id) { var a = byId(id); return a ? delAsset(a) : Promise.resolve(); },
     onPlaces: function (f) { placeCbs.push(f); }, setReadOnly: setRO, readOnly: function () { return RO; },
-    onChange: function (f) { hooks.push(f); }, create: create, nearestPark: nearestPark, F: F, LISTS: LISTS, SIZES: SIZES, refresh: refresh, backTo: function (f) { backFn = f; }, onClose: function (f) { closeCbs.push(f); }, onCard: function (f) { cardCbs.push(f); }, onCond: function (f) { condCbs.push(f); },
+    onChange: function (f) { hooks.push(f); }, create: create, nearestPark: nearestPark, F: F, LISTS: LISTS, SIZES: SIZES, refresh: refresh, backTo: function (f) { backFn = f; }, onClose: function (f) { closeCbs.push(f); }, onCard: function (f) { cardCbs.push(f); }, onCond: function (f) { condCbs.push(f); }, onOpen: function (f) { openCbs.push(f); },
     all: function () { return ASSETS; }, byId: byId, uid: uid, isBad: isBad, isRec: isRec, condList: condList, summary: summary, measure: measure, fmtDate: fmtDate, layerOf: layerOf, tOf: tOf, meters: meters,
     save: function (a) { if (RO) { PU.toast("View only \u2014 ask an admin for editor access."); return Promise.reject(new Error("view only")); } return saveAsset(a); },
     remove: function (a) { if (RO) { PU.toast("View only \u2014 ask an admin for editor access."); return Promise.reject(new Error("view only")); } return delAsset(a); },
