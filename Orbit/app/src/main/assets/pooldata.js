@@ -135,7 +135,12 @@
     var v = A.byId(id); if (!v) { UI.body().innerHTML = '<div class="empty">This visit was removed.</div>'; return; }
     var p = v.props, r = report(v), b = UI.body(), open = !p.outAt;
     UI.title(p.who + " · " + v.park); UI.action("Print / PDF", function () { printVisit(v); });
-    b.innerHTML = '<div class="op-note" id="vsTop"></div><div id="vsRows"></div>';
+    b.innerHTML = '<div class="op-note" id="vsTop"></div><div id="vsSig"></div><div id="vsRows"></div>';
+    /* v2.37.0: the contractor signs off the visit on the crew lead's phone; it prints on the PDF */
+    (function () { var sb = document.getElementById("vsSig"), sg = window.PUSign; if (!sb || !sg) return;
+      if (p.sig) sb.innerHTML = sg.html(p.sig, "signed off this visit");
+      if (U.ro()) return; var bt = document.createElement("button"); bt.className = "op-seas"; bt.textContent = p.sig ? "\u270d\ufe0f Sign again" : "\u270d\ufe0f Contractor signs off this visit"; sb.appendChild(bt);
+      bt.onclick = function () { sg.ask({ title: "Sign off: " + v.park, name: (p.sig && p.sig.name) || p.who || "", note: "The contractor signs to confirm the visit, readings and work listed here." }).then(function (z) { if (!z) return; p.sig = z; A.save(v).then(function () { UI.redraw(); PU.toast("Signature saved."); }); }); }; })();
     document.getElementById("vsTop").innerHTML = "<b>" + esc(day(p.inAt)) + " · " + esc(span(p)) + "</b>" + (open ? ' <span class="when ok" style="padding:2px 8px;border-radius:99px">on site now</span>' : "") +
       "<br>" + esc([fromTDeck(v) ? "Pool Check T-Deck" : "Park Universe phone", how(p)].filter(Boolean).join(" · ")) +
       (v.lat != null ? '<br>' + (p.fix === "waas" ? "GPS with WAAS " : "GPS ") + (+v.lat).toFixed(5) + ", " + (+v.lng).toFixed(5) + ' · <a href="' + mapLink(v) + '" target="_blank" rel="noopener" style="color:var(--acc,#7dd3fc)">map</a>' : "") +
@@ -164,7 +169,8 @@
       tbl("Filter and flow", ["Time", "In psi", "Out psi", "Diff", "Flow gpm", "Backwashed"], r.filter, function (x) { var q = x.props || {}; return [tm(x.created), q.influentPsi, q.effluentPsi, q.diffPsi, q.flowGpm, q.backwashed]; }) +
       tbl("Water balance", ["Time", "pH", "Alk", "Ca", "CYA", "LSI", "Result"], r.water, function (x) { var q = x.props || {}; return [tm(x.created), q.ph, q.alkalinity, q.calcium, q.cya, q.lsi, x.cond]; }) +
       tbl("Bather counts", ["Time", "Swimmers", "Capacity"], r.count, function (x) { var q = x.props || {}; return [tm(x.created), q.count, q.capacity]; }) +
-      tbl("Opening checks", ["Time", "Result", "Missed"], r.check, function (x) { return [tm(x.created), x.label, x.notes]; }) + "</div>";
+      tbl("Opening checks", ["Time", "Result", "Missed"], r.check, function (x) { return [tm(x.created), x.label, x.notes]; }) +
+      (p.sig && window.PUSign ? "<h2>Contractor sign-off</h2>" + PUSign.html(p.sig, "signed") : "") + "</div>";
     U.printView(v.park + " · " + p.who, h, { file: v.park + " visit " + U.ymd(new Date(p.inAt)) + " " + p.who, back: function () { UI.start(screenPool(v.park)); UI.push(screenVisit(v.id)); } }); }
 
   O.addTile({ id: "pooldata", icon: "🏊", title: "Pool reports", after: "pools",

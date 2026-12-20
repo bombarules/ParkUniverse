@@ -76,6 +76,7 @@ public class MainActivity extends Activity {
     private static final int REQ_MEDIA_LOC = 55;
     private static final int REQ_GEO = 56;
     private static final int REQ_VISIT = 57;
+    private static final int REQ_VOICE = 58;
     private String pendingOpen = "due";
     private OfflineTiles tiles;
     private static final String DUE_CHANNEL = "due";
@@ -147,6 +148,16 @@ public class MainActivity extends Activity {
                 fileCallback = null;
             }
             cameraUri = null;
+            return;
+        }
+        if (requestCode == REQ_VOICE) {
+            String said = null;
+            if (resultCode == RESULT_OK && data != null) {
+                ArrayList<String> heard = data.getStringArrayListExtra(android.speech.RecognizerIntent.EXTRA_RESULTS);
+                if (heard != null && !heard.isEmpty()) said = heard.get(0);
+            }
+            final String js = "window.puVoice&&window.puVoice(" + (said == null ? "null" : JSONObject.quote(said)) + ")";
+            web.post(() -> web.evaluateJavascript(js, null));
             return;
         }
         if (requestCode == REQ_GEO) {
@@ -600,6 +611,44 @@ public class MainActivity extends Activity {
 
     /** Bridge the page's existing UI expects, under its original name. */
     public class Bridge {
+        /** Face blur: finds faces looking at the camera with Android's built-in detector (on the phone, offline).
+         *  Takes a JPEG as base64, returns JSON [{x,y,w,h}] as fractions of the picture. */
+        @JavascriptInterface
+        public String faces(String b64) {
+            try {
+                byte[] bytes = Base64.decode(b64, Base64.DEFAULT);
+                Bitmap src = BitmapFactory.decodeByteArray(bytes, 0, bytes.length);
+                if (src == null) return "[]";
+                int w = src.getWidth() & ~1, h = src.getHeight();
+                Bitmap bm = Bitmap.createBitmap(w, h, Bitmap.Config.RGB_565);
+                new Canvas(bm).drawBitmap(src, 0, 0, null);
+                android.media.FaceDetector.Face[] found = new android.media.FaceDetector.Face[24];
+                int n = new android.media.FaceDetector(w, h, found.length).findFaces(bm, found);
+                JSONArray out = new JSONArray();
+                android.graphics.PointF m = new android.graphics.PointF();
+                for (int i = 0; i < n; i++) {
+                    if (found[i] == null || found[i].confidence() < 0.3f) continue;
+                    found[i].getMidPoint(m);
+                    float e = found[i].eyesDistance();
+                    JSONObject j = new JSONObject();
+                    j.put("x", (m.x - 1.4f * e) / w); j.put("y", (m.y - 1.5f * e) / h);
+                    j.put("w", 2.8f * e / w); j.put("h", 3.6f * e / h);
+                    out.put(j);
+                }
+                return out.toString();
+            } catch (Throwable t) { return "[]"; }
+        }
+        /** Voice-to-report: the phone's own speech recognizer (Google's on most phones). The words come back to
+         *  window.puVoice(text), or puVoice(null) if cancelled. Returns false if the phone has no recognizer. */
+        @JavascriptInterface
+        public boolean listen(final String prompt) {
+            Intent i = new Intent(android.speech.RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_LANGUAGE_MODEL, android.speech.RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_PROMPT, prompt == null || prompt.isEmpty() ? "Say what's wrong and where" : prompt);
+            i.putExtra(android.speech.RecognizerIntent.EXTRA_MAX_RESULTS, 1);
+            try { startActivityForResult(i, REQ_VOICE); return true; }
+            catch (Exception e) { return false; }
+        }
 
         /* ---- automatic check-ins with the screen off (VisitService) ---- */
 
