@@ -5,6 +5,13 @@
 <link href="vendor/mapbox-gl.css" rel="stylesheet">
 <style>
 :root{--glass:rgba(250,252,249,.95);--glass2:rgba(255,255,255,.98);--line:rgba(29,42,32,.14);--ink:#1d2a20;--mut:#5f6f62;--acc:#2f5d3a;--acc2:#2f5d3a;--pool:#22d3ee;--snow:#7cc8ff;--danger:#ff7a6b;color-scheme:light}
+/* App colors picker: Flexoki light / dark (menu > Colors) */
+html[data-t="fl"]{--glass:rgba(255,252,240,.95);--glass2:rgba(255,252,240,.98);--line:rgba(16,15,15,.13);--ink:#100F0F;--mut:#6F6E69;--acc:#24837B;--acc2:#24837B;--danger:#AF3029}
+html[data-t="fl"] body{background:#F2F0E5}
+html[data-t="fd"]{--glass:rgba(28,27,26,.95);--glass2:rgba(28,27,26,.98);--line:rgba(206,205,195,.16);--ink:#CECDC3;--mut:#878580;--acc:#3AA99F;--acc2:#3AA99F;--danger:#D14D41;color-scheme:dark}
+html[data-t="fd"] body{background:#100F0F}
+html[data-t="fl"] #gate{background:#F2F0E5}html[data-t="fl"] #gate .gc{background:#FFFCF0;box-shadow:0 1px 0 #DAD8CE,0 8px 24px rgba(16,15,15,.06)}
+html[data-t="fd"] #gate{background:#100F0F}html[data-t="fd"] #gate .gc{background:#1C1B1A;box-shadow:none}
 *{box-sizing:border-box}html,body{height:100%;margin:0;overflow:hidden;background:#eef2ec;color:var(--ink);font:16px/1.45 "Manrope",system-ui,"Segoe UI",Roboto,sans-serif;-webkit-tap-highlight-color:transparent}
 [hidden]{display:none!important}
 button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
@@ -174,6 +181,12 @@ h2,h3,b,.brand{letter-spacing:-.01em}
 <script src="vendor/mapbox-gl.js"></script>
 <script src="vendor/three.min.js"></script>
 <script src="parks3d.js"></script>
+<script>/* App colors: original, flexoki-light, flexoki-dark, flexoki-auto */
+(function(){var mq=window.matchMedia&&matchMedia('(prefers-color-scheme: dark)');
+function c(){try{return localStorage.getItem('app-colors')||'original'}catch(e){return 'original'}}
+window.puColors=function(){var v=c(),t=v==='flexoki-light'?'fl':v==='flexoki-dark'?'fd':v==='flexoki-auto'?(mq&&mq.matches?'fd':'fl'):'';
+if(t)document.documentElement.setAttribute('data-t',t);else document.documentElement.removeAttribute('data-t');return v};
+window.puColors();if(mq&&mq.addEventListener)mq.addEventListener('change',window.puColors);})();</script>
 </head><body>
 <div id="map" role="region" aria-label="3D map of Central Park parks and pools"></div>
 
@@ -193,6 +206,7 @@ h2,h3,b,.brand{letter-spacing:-.01em}
 <div class="menu glass" id="menu" hidden role="menu">
   <button id="mSat" role="menuitem"><i>&#128506;</i><span id="mSatT">Map look: Bubble 3D</span></button>
   <button id="mLight" role="menuitem"><i>&#127769;</i><span id="mLightT">Light: Auto</span></button>
+  <button id="mColors" role="menuitem"><i>&#127912;</i><span id="mColorsT">Colors: Original</span></button>
   <button id="m3d" role="menuitem"><i>&#127795;</i><span id="m3dT">Hide 3D models</span></button>
   <hr>
   <button id="mSync" role="menuitem"><i>&#9729;</i><span>Team sync<small id="mSyncT" style="display:block;color:var(--mut);font-size:11.5px;font-weight:500"></small></span></button>
@@ -558,6 +572,9 @@ $("bMenu").onclick=function(){var m=$("menu"),o=m.hidden;closeAll();m.hidden=!o;
 function closeMenu(){$("menu").hidden=true;$("bMenu").setAttribute("aria-expanded",false)}
 $("mSat").onclick=function(){var o=["map","real","sat"];look=o[(o.indexOf(look)+1)%3];sat=look==="sat";LS.set("pu-look3",look);menuText();if(map)map.setStyle(styleFor())};
 $("mLight").onclick=function(){if(look!=="real")return;var o=["auto","day","dusk","night","dawn"];light=o[(o.indexOf(light)+1)%o.length];LS.set("pu-light",light);menuText();try{map.setConfigProperty("basemap","lightPreset",preset())}catch(e){}window.PU3D&&PU3D.setLight(preset())};
+(function(){var names={'original':'Original','flexoki-light':'Flexoki Light','flexoki-dark':'Flexoki Dark','flexoki-auto':'Flexoki Auto'},o=['original','flexoki-light','flexoki-dark','flexoki-auto'];
+function lab(){$("mColorsT").textContent="Colors: "+names[window.puColors()]}
+$("mColors").onclick=function(){var v=window.puColors(),n=o[(o.indexOf(v)+1)%o.length];try{localStorage.setItem('app-colors',n)}catch(e){}lab()};lab();})();
 $("m3d").onclick=function(){models=!models;LS.set("pu-models",models);closeMenu();if(map){if(models&&window.PU3D_WORLD)PU3D_WORLD.attach(map);map.setStyle(styleFor())}};
 $("mCopy").onclick=function(){closeMenu();var o={};PL.forEach(function(p){o[p.n]=[+(+p.ll[0]).toFixed(6),+(+p.ll[1]).toFixed(6)]});var j=JSON.stringify(o,null,1);
   try{navigator.clipboard.writeText(j).then(function(){toast("Pin positions copied. Paste them in a message to keep or share them.")},function(){window.prompt("Copy these pin positions",j)})}catch(e){window.prompt("Copy these pin positions",j)}};
