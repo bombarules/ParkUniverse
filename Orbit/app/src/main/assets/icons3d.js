@@ -24,7 +24,7 @@
     i.innerHTML = '<img class="i3d" alt="" draggable="false" src="' + DIR + name + '.png">';
   }
   function scan(root) {
-    (root || document).querySelectorAll(".dock button > i, .lytabs button > i, .op-tile > i, #menu > button > i").forEach(swap);
+    (root || document).querySelectorAll(".dock button > i, .lytabs button > i, .op-tile > i, #menu > button > i, #qaMenu > button > i").forEach(swap);
   }
   var css = document.createElement("style");
   css.textContent =
@@ -32,7 +32,7 @@
     ".i3d{display:block;object-fit:contain;pointer-events:none}" +
     ".dock i[data-3d] .i3d{width:28px;height:28px}" +
     ".lytabs i[data-3d] .i3d{width:26px;height:26px}" +
-    "#menu i[data-3d]{width:28px}#menu i[data-3d] .i3d{width:24px;height:24px}" +
+    "#qaMenu i[data-3d] .i3d{width:30px;height:30px}#menu i[data-3d]{width:28px}#menu i[data-3d] .i3d{width:24px;height:24px}" +
     ".op-tile i[data-3d]{width:46px;height:46px;border-radius:14px;background:rgba(47,93,58,.08);margin-bottom:4px}" +
     ".op-tile i[data-3d] .i3d{width:34px;height:34px}";
   document.head.appendChild(css);
