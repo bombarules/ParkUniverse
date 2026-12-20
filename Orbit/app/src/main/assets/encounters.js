@@ -87,6 +87,24 @@
   }
 
   /* ---------- screens ---------- */
+  /* v2.35.0: hotspot trends. The busiest places, each with a bar per month for the last 12 months, so you can see whether
+     cleanups and trimming are working (compares the last 3 months with the 3 before) */
+  function trends(el) { if (!el) return; var now = new Date(), keys = [];
+    for (var k = 11; k >= 0; k--) { var d = new Date(now.getFullYear(), now.getMonth() - k, 1); keys.push(d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0")); }
+    var by = {}; rows.forEach(function (r) { var p = r.place || "Unnamed spot", m = String(r.seen_on).slice(0, 7); var o = by[p] || (by[p] = { n: 0, m: {} }); o.n++; o.m[m] = (o.m[m] || 0) + 1; });
+    var top = Object.keys(by).sort(function (a, b) { return by[b].n - by[a].n; }).filter(function (p) { return by[p].n >= 2; }).slice(0, 5);
+    if (!top.length) { el.innerHTML = ""; return; }
+    var h = '<h4 class="enc-mon">Hotspots, last 12 months</h4>';
+    top.forEach(function (p) { var o = by[p], v = keys.map(function (k) { return o.m[k] || 0; }), mx = Math.max.apply(null, v.concat([1]));
+      var a = v.slice(9).reduce(function (x, y) { return x + y; }, 0), bb = v.slice(6, 9).reduce(function (x, y) { return x + y; }, 0);
+      var word = a === bb ? "same as the 3 months before" : a < bb ? "\u2193 " + (bb - a) + " fewer than the 3 months before" : "\u2191 " + (a - bb) + " more than the 3 months before";
+      var bars = v.map(function (n, i) { var hh = Math.round(n / mx * 26); return '<i title="' + MON[+keys[i].slice(5) - 1] + ": " + n + '" style="height:' + Math.max(n ? 3 : 1, hh) + 'px;' + (n ? "" : "opacity:.35") + '"></i>'; }).join("");
+      h += '<div class="enc-tr"><div class="enc-trh"><b></b><span>' + o.n + ' total</span></div><div class="enc-bars">' + bars + '</div><small class="' + (a < bb ? "dn" : a > bb ? "up" : "") + '">Last 3 months: ' + a + " \u00b7 " + word + "</small></div>"; });
+    el.innerHTML = h; var bs = el.querySelectorAll(".enc-trh b"); top.forEach(function (p, i) { bs[i].textContent = p; });
+    if (!$("encTrCss")) { var st = document.createElement("style"); st.id = "encTrCss";
+      st.textContent = ".enc-tr{padding:10px 2px;border-bottom:1px solid var(--line)}.enc-trh{display:flex;gap:8px;align-items:baseline}.enc-trh b{flex:1;font-size:14.5px}.enc-trh span{font-size:12.5px;color:var(--mut);font-weight:700}" +
+        ".enc-bars{display:flex;align-items:flex-end;gap:3px;height:28px;margin:6px 0 4px}.enc-bars i{flex:1;background:#8e4ec6;border-radius:3px 3px 1px 1px}.enc-tr small{font-size:12.5px;color:var(--mut)}.enc-tr small.dn{color:#2f7a52}.enc-tr small.up{color:#b42323}";
+      document.head.appendChild(st); } }
   function screenList() {
     UI.title("Homeless encounters");
     if (isAdmin()) UI.action("➕ Add", function () { editing = null; UI.push(screenEdit); });
@@ -99,12 +117,13 @@
     b.innerHTML = (err ? '<div class="op-note warn"></div>' : "") +
       '<div class="as-act"><button id="encMap" aria-pressed="' + showOnMap + '">' + (showOnMap ? "🗺 On the map" : "🗺 Show on the map") + '</button>' +
       '<select id="encM" aria-label="Month"><option value="">All months</option>' + months.map(function (k) { return '<option value="' + k + '"' + (k === monthF ? " selected" : "") + ">" + MON[+k.slice(5) - 1] + " " + k.slice(0, 4) + "</option>"; }).join("") + "</select></div>" +
-      '<p class="src" id="encSum"></p><div id="encRows"></div>' +
+      '<p class="src" id="encSum"></p><div id="encTrend"></div><div id="encRows"></div>' +
       '<p class="src">Only admins can see these. Purple circles on the map; a hollow circle means the place was guessed from the photo’s description. Photos are in your private records file, by photo number.</p>';
     if (err) b.querySelector(".op-note").textContent = err;
     $("encSum").textContent = plural(list.length, "encounter") + " · " + placed + " on the map" + (guessed ? " (" + guessed + " guessed)" : "") + " · " + (list.length - placed) + " with no place";
     $("encMap").onclick = function () { showOnMap = !showOnMap; LS.set("pu-enc-show", showOnMap); drawMap(); UI.redraw(); };
     $("encM").onchange = function () { monthF = this.value; drawMap(); UI.redraw(); };
+    trends($("encTrend"));
     var box = $("encRows"), last = "";
     if (!list.length) box.innerHTML = '<div class="empty">No encounters' + (monthF ? " this month" : " yet") + ".</div>";
     list.forEach(function (r) {
