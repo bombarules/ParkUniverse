@@ -339,7 +339,7 @@
     var st = function (key, text, sub) { return { key: "step:" + key, text: text, sub: sub || "" }; }, it = function (a, text, sub) { return { key: a.id, a: a, text: text, sub: sub || "" }; };
     var zn = function (a) { var z = (a.props || {}).zone; return z ? "Zone " + z : nameOf(a); }, out = [];
     if (k === "startup") {
-      of("backflow").forEach(function (a) { out.push(it(a, nameOf(a) + ": close the test cocks and drains", "Put back any plugs or caps taken off for winter.")); });
+      of("backflow").forEach(function (a) { out.push(it(a, nameOf(a) + ": bring it from the shop and reinstall it", "Close the test cocks and drains; put back any plugs or caps.")); });
       out.push(st("fill", "Open the main shutoff slowly and let the mainline fill", "A quarter turn at a time, so the pipes don\u2019t hammer."));
       of("backflow").forEach(function (a) { out.push({ key: a.id + ":open", a: a, text: nameOf(a) + ": shutoffs fully open, no leaks", sub: (a.props || {}).nexttest ? "Next test due " + niceDay(a.props.nexttest) : "No test date on file" }); });
       of("timer").forEach(function (a) { out.push(it(a, nameOf(a) + ": power on, date, time and program set", (a.props || {}).zones ? plural(+a.props.zones, "zone") : "")); });
@@ -350,7 +350,7 @@
       of("timer").forEach(function (a) { out.push(it(a, nameOf(a) + ": set to off or rain mode")); });
       var qc = of("coupler"); if (qc.length) qc.forEach(function (a) { out.push(it(a, "Connect the compressor at " + nameOf(a))); }); else out.push(st("air", "Connect the compressor at the blowout point"));
       of("valve").forEach(function (a) { out.push(it(a, zn(a) + ": blow out until only mist comes out", headCount(park, (a.props || {}).zone))); });
-      of("backflow").forEach(function (a) { out.push(it(a, nameOf(a) + ": drain it, leave the ball valves half open", "Test cocks open too.")); });
+      of("backflow").forEach(function (a) { out.push(it(a, nameOf(a) + ": disconnect it and take it to the shop", "Stored in the shop for winter. Leave the ball valves half open.")); });
       out.push(st("done", "Disconnect the compressor and leave the drains open"));
     }
     return out; }
@@ -800,7 +800,7 @@
     var groups = {};
     /* v2.35.0: seasonal tiles hide when it isn't their season (an active storm or anything with a count still shows) */
     var md = (function () { var d = new Date(); return (d.getMonth() + 1) * 100 + d.getDate(); })(), allSeasons = LS.get("pu-all-seasons", false), off = [];
-    var SEASON = { storm: [[1001, 1231], [101, 430]], irrigation: [[301, 615], [815, 1130]], pools: [[415, 615], [815, 1031]] };
+    var SEASON = { storm: [[1001, 1231], [101, 430]], irrigation: [[301, 615], [901, 1115]], pools: [[415, 615], [815, 1031]] };
     function inSeason(t) { var w = SEASON[t[0]]; return !w || t[6] || t[4] || w.some(function (r) { return md >= r[0] && md <= r[1]; }); }
     tiles.forEach(function (t) { if (!allSeasons && !inSeason(t)) { off.push(t); return; } var k = SEC_OF[t[0]] || "office"; (groups[k] = groups[k] || []).push(t); });
     if (off.length || allSeasons) setTimeout(function () { var w = $("hubWho"); if (!w || $("hubSeas")) return; var bt = document.createElement("button"); bt.id = "hubSeas"; bt.className = "op-seas";
@@ -871,7 +871,7 @@
 
   /* ---------------- start ---------------- */
   function hashGo() { var h = location.hash || ""; if (!h || h === "#") return; var m;
-    if (h === "#due") go("due"); else if (h === "#tasks") go("tasks"); else if (h === "#storm") go("storm"); else if (h === "#work") go("hub"); else if (h === "#tags") go("tags"); else if (h === "#summary") go("summary");
+    if (h === "#due") go("due"); else if (h === "#tasks") go("tasks"); else if (h === "#storm") go("storm"); else if (h === "#irrigation") go("irrigation"); else if (h === "#work") go("hub"); else if (h === "#tags") go("tags"); else if (h === "#summary") go("summary");
     else if ((m = /^#tool=([a-z0-9-]+)$/.exec(h)) && EXTRA.some(function (x) { return x.id === m[1]; })) go(m[1]);
     else if ((m = /^#asset=(.+)$/.exec(h))) { var a = A.byId(decodeURIComponent(m[1])); if (a) A.openAsset(a.id, true); else return; } else return;
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
@@ -880,6 +880,10 @@
   window.PUOps = { taskScreen: screenTasks,  open: function (w) { go(w || "hub"); }, addTile: addTile, refreshBadges: function () { refreshBadges(); },
     ui: { start: start, push: push, title: title, action: action, redraw: redraw, close: close, hide: hide, isOpen: sheetOpen, body: function () { return $("opBody"); }, openThing: openThing },
     util: { ymd: ymd, parseYmd: parseYmd, addDays: addDays, addYears: addYears, daysUntil: daysUntil, niceDay: niceDay, niceTime: niceTime, niceStamp: niceStamp, slug: slug, plural: plural, nameOf: nameOf, who: who, needWho: needWho, ro: ro, things: things, recs: recs, esc: esc, LS: LS, printView: printView, lib: lib, qrURL: function (t) { return qrURL(t); }, nearSort: nearSort }, decorateCard: decorateCard, dueList: dueList, dueCounts: dueCounts, tasks: tasks, newTask: newTask, activeStorm: activeStorm, steps: steps, coverage: coverage, checklist: checklist,
+    newTaskScreen: function (o) { start(screenTaskNew(o || {})); },
+    /* parks with irrigation mapped whose fall blowout isn't finished this year (blowouts run mid-September to late October, once a year) */
+    blowoutLeft: function () { var ir = {}; things().forEach(function (a) { if (A.layerOf(a) === "irrigation") ir[a.park] = 1; });
+      return Object.keys(ir).filter(function (p) { var r = checklist("blowout", p); if ((r.props || {}).ended) return false; var g = progress(r, p); return !g.all || g.done < g.all; }).sort(); },
     frAt: frAt, frName: frName, printTags: printTags, scan: scan, settings: settings, usageTot: usageTot, POOL_STEPS: POOL_STEPS, activeStormId: function () { var r = activeStorm(); return r ? r.id : ""; }, startStorm: function (name) { return startStorm(name); }, tagId: tagId, tagText: tagText, decodeImage: decodeImage, monthlySummary: monthlySummary, summaryData: summaryData, checkUpdate: checkUpdate, newer: newer, refresh: refreshAll, close: close };
   (A.ready || Promise.resolve()).then(function () { refreshBadges(); hashGo(); setTimeout(dueNotify, 5000); setTimeout(function () { checkUpdate(false); }, 9000);
 });
