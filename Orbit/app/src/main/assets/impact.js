@@ -134,6 +134,11 @@
     reportsAll().forEach(function (r) { var d = new Date(r.t); if (d.getFullYear() === y) c[r.area][d.getMonth()]++; }); return c; }
 
   /* ---------------- stories (who it helped) ---------------- */
+  /* v2.37.0: faces are blurred on Impact photos (screen and slides). Saved blur spots for that photo win; otherwise the phone
+     looks for faces each time. "🙂 Blur faces" lets an editor fix what it missed. Originals in the report are never changed. */
+  function blurredSrc(s, ph) { var B = window.PUBlur; if (!B || !ph || !ph.photo) return Promise.resolve(ph && ph.photo);
+    var R = s && s.blurFor === ph.id && s.blur ? s.blur : null;
+    return (R ? Promise.resolve(R) : B.detect(ph.photo)).then(function (R2) { return R2 && R2.length ? B.apply(ph.photo, R2) : ph.photo; }, function () { return ph.photo; }); }
   function stories(key) { var s = settingsRec(); return (((s && s.props) || {}).impact || {})[key] || {}; }
   function saveStory(key, area, patch) {
     var s = A.byId("settings") || settingsRec(); if (!s) return Promise.resolve();
@@ -179,12 +184,15 @@
   /* ---------- PowerPoint: one slide per area in the director's format, plus testimonials ---------- */
   function slides(p) {
     var D = crunch(p), P = crunch(prevOf(p)), st = stories(keyOf(p)), tms = tmIn(p), pm = p.kind === "year" ? perMonth(p.y) : null, who = U.who();
+    var BL = {};
     return U.lib("vendor/pptxgen.bundle.js", function () { return !!window.PptxGenJS; }).then(function () {
+      return Promise.all(AREAS.map(function (a) { var s = st[a.id] || {}, x = D.areas[a.id], ph = (s.photo && D.byId[s.photo] && D.byId[s.photo].photo) ? D.byId[s.photo] : x.photos[0];
+        if (ph && ph.photo) return blurredSrc(s, ph).then(function (u) { BL[ph.id] = u; }); })); }).then(function () {
       var X = new PptxGenJS(); X.layout = "LAYOUT_WIDE"; X.author = who || "Facilities"; X.company = "Facilities"; X.title = "Facilities Monthly Impact — " + nameOf(p);
       var INK = "1D1A17", ORG = "F59E0B", MUT = "6B5E50", PAPER = "FFFFFF", FONT = "Calibri";
       var foot = function (s, n) { s.addText("Facilities · " + nameOf(p), { x: 0.5, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: MUT, fontFace: FONT });
         s.addText(String(n), { x: 12.3, y: 7.0, w: 0.6, h: 0.3, fontSize: 10, color: MUT, align: "right", fontFace: FONT }); };
-      var img = function (r) { var d = r && r.photo; if (!d) return null; return d.replace(/^data:/, ""); };
+      var img = function (r) { var d = r && (BL[r.id] || r.photo); if (!d) return null; return d.replace(/^data:/, ""); };
       var n = 1, t = X.addSlide(); t.background = { color: INK };
       t.addShape(X.ShapeType.rect, { x: 0.6, y: 2.2, w: 0.12, h: 2.2, fill: { color: ORG }, line: { color: ORG } });
       t.addText("Facilities Monthly Impact", { x: 0.95, y: 2.0, w: 11, h: 1.0, fontSize: 44, bold: true, color: "FFFFFF", fontFace: FONT });
@@ -253,7 +261,8 @@
         (story ? '<p class="imp-story">' + esc(story) + "</p>" : auto ? '<p class="imp-story auto">' + esc(auto) + "</p>" : '<p class="none">' + esc(a.empty) + "</p>") +
         (x.extra.length ? '<div class="imp-stats">' + x.extra.map(function (e) { return "<span>" + esc(e) + "</span>"; }).join("") + "</div>" : "") +
         (hl.length ? '<ul class="imp-hl">' + hl.join("") + "</ul>" : "") + bars + "</div>" +
-        (ph ? '<figure class="imp-photo"><img alt="" data-src="' + esc(ph.id) + '"><figcaption>' + esc(ph.title) + (ph.place ? " · " + esc(ph.place) : "") + "</figcaption></figure>" : "<div></div>") + "</div></section>"; });
+        (ph ? '<figure class="imp-photo"><img alt="" data-area="' + a.id + '" data-src="' + esc(ph.id) + '"><figcaption>' + esc(ph.title) + (ph.place ? " · " + esc(ph.place) : "") +
+          (canEdit && window.PUBlur ? ' <button class="imp-ed noprint" data-blur="' + a.id + '" data-ph="' + esc(ph.id) + '" type="button">🙂 Blur faces</button>' : "") + "</figcaption></figure>" : "<div></div>") + "</div></section>"; });
     var tms = tmIn(p), areaName = function (id) { var z = AREAS.filter(function (q) { return q.id === id; })[0]; return z ? z.name : ""; };
     h += '<section class="imp-area imp-tm"><div class="imp-head"><i>💬</i><h2>In their words</h2>' + (canEdit ? '<button class="imp-ed noprint" id="tmAdd" type="button">＋ Testimonial</button>' : "") + "</div>" +
       (tms.length ? tms.map(function (m) { return '<blockquote class="imp-q">“' + esc(m.label) + '”<small>— ' + esc(tmWho(m)) + (areaName((m.props || {}).area) ? " · " + esc(areaName(m.props.area)) : "") +
@@ -279,7 +288,11 @@
             .then(function () { pb.disabled = false; pb.textContent = "⬇ Slides"; }); };
         var ta = v.querySelector("#tmAdd"); if (ta) ta.onclick = function () { tmForm(v, function () { render(cur); }); };
         [].forEach.call(v.querySelectorAll("[data-tmdel]"), function (b) { b.onclick = function () { var a = A.byId(b.getAttribute("data-tmdel")); if (!a || !confirm("Remove this testimonial?")) return; A.remove(a).then(function () { render(cur); }); }; });
-        [].forEach.call(v.querySelectorAll("img[data-src]"), function (im) { var r = D.byId[im.getAttribute("data-src")]; if (r && r.photo) im.src = r.photo; });
+        [].forEach.call(v.querySelectorAll("img[data-src]"), function (im) { var r = D.byId[im.getAttribute("data-src")]; if (!r || !r.photo) return;
+          blurredSrc(stories(key)[im.getAttribute("data-area")] || {}, r).then(function (u) { im.src = u; }); });
+        [].forEach.call(v.querySelectorAll("[data-blur]"), function (b) { b.onclick = function () { var area = b.getAttribute("data-blur"), r = D.byId[b.getAttribute("data-ph")], s0 = stories(key)[area] || {}; if (!r) return;
+          PUBlur.edit(r.photo, s0.blurFor === r.id && s0.blur ? s0.blur : null, "Blur faces: " + r.title).then(function (R) { if (!R) return;
+            saveStory(key, area, { blur: R, blurFor: r.id }).then(function () { PU.toast(R.length ? "Faces blurred on this photo." : "No blur on this photo.", 2500); render(cur); }); }); }; });
         var cp = v.querySelector("#impCopy"); if (cp) cp.onclick = function () { var inp = v.querySelector("#impLink"); inp.select(); var ok = function () { PU.toast("Link copied. The director signs in with a Viewer account to open it.", 4000); };
           if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(inp.value).then(ok, function () { try { document.execCommand("copy"); ok(); } catch (e) {} }); else { try { document.execCommand("copy"); ok(); } catch (e) {} } };
         [].forEach.call(v.querySelectorAll("[data-edit]"), function (b) { b.onclick = function () { var id = b.getAttribute("data-edit"), a = AREAS.filter(function (z) { return z.id === id; })[0], old = (stories(key)[id] || {}).text || autoStory(a, D.areas[id]);
