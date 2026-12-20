@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.35.0
+- **Amenity icons** in the Places list and on park cards (bench, playground, fountain, trail, dog bags, pickleball...). Tap an icon on a card to see its name; sizes like "80 acres" stay as words.
+- **Out-of-season tiles hide** on the Work screen: Snow storm Oct–Apr, Irrigation checklists Mar–mid-Jun and mid-Aug–Nov, Pool checklists mid-Apr–mid-Jun and mid-Aug–Oct. Anything active or with a count still shows; a button at the bottom shows them all.
+- **Encounter hotspots** (admin): the busiest places with a bar per month for the last 12 months and "last 3 months vs the 3 before".
+
 ## v2.34.0
 - Menu → **Colors**: Original, Flexoki Light, Flexoki Dark or Flexoki Auto (follows the phone's light/dark setting). Each phone keeps its own choice. The sign-in screen follows it too.
 

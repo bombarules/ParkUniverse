@@ -177,6 +177,8 @@ h2,h3,b,.brand{letter-spacing:-.01em}
 .toast{font-size:14.5px;padding:12px 18px}
 @media (min-width:900px){.sheet{width:440px}}
 .row.rm b,.row.rm-h b{color:var(--mut)}.row.rm-h{border-top:1px dashed var(--line);margin-top:6px}
+.am .amI{border:1px solid var(--line);background:rgba(29,42,32,.05);border-radius:12px;padding:4px 6px;display:inline-flex;align-items:center;justify-content:center;margin:0}.am .amI img{width:26px;height:26px;object-fit:contain;display:block}
+.amR{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center}.amR img{width:22px;height:22px;object-fit:contain}.amR em{font-style:normal;font-size:12px;font-weight:800;color:var(--mut)}
 </style>
 <script src="vendor/mapbox-gl.js"></script>
 <script src="vendor/three.min.js"></script>
@@ -428,7 +430,7 @@ function showCard(i){var p=PL[i],c=catOf(p),q=p.addr||(p.n+", Central Park, Denv
   el.querySelector("h2").textContent=p.n;
   $("cC").textContent=c[0]+(EST[p.n]?" \u00b7 Est. "+EST[p.n]:"");
   $("cA").textContent=(p.addr||"").replace(/^R42G\+JG, /,"Plus code R42G+JG, ");
-  p.am.split(", ").forEach(function(a){var s=document.createElement("span");s.textContent=a;$("cAm").appendChild(s)});
+  amChips(p.am,$("cAm"));
   $("cDir").href="https://www.google.com/maps/search/?api=1&query="+encodeURIComponent(q);
   $("cMca").href=/^https?:/.test(p.mca||"")?p.mca:"https://www.mca80238.com/facilities/"+p.mca;$("cMca").hidden=!p.mca;
   var fv=$("cFv");fv.textContent=FAV[p.n]?"\u2605":"\u2606";fv.setAttribute("aria-pressed",!!FAV[p.n]);
@@ -493,13 +495,21 @@ function match(p){var q=$("q").value.trim().toLowerCase();if(q&&(p.n+" "+p.am+" 
   return filt==="all"||(filt==="park"&&!p.pool)||(filt==="pool"&&p.pool)||(filt==="fav"&&FAV[p.n])||p.cat===filt}
 function shown(){var a=[];PL.forEach(function(p,i){if(match(p))a.push(i)});return a}
 function drawChips(){var c=$("chips");c.innerHTML="";FILTERS.forEach(function(f){var b=document.createElement("button");b.textContent=f[1];b.setAttribute("aria-pressed",filt===f[0]);b.onclick=function(){filt=f[0];drawChips();drawList()};c.appendChild(b)})}
+/* v2.35.0: amenities as picture icons (park card and Places list); tap an icon on the card to see its name */
+function amChips(am,box){var ws=String(am||"").split(",").map(function(w){return w.trim()}).filter(Boolean),M=window.PU_amIcons?PU_amIcons(am):[],seen={};
+  M.forEach(function(x){seen[x[1]]=1});
+  M.forEach(function(x){var s=document.createElement("button");s.className="amI";s.title=x[1];s.setAttribute("aria-label",x[1]);s.innerHTML='<img alt="" src="icons/3d/'+x[0]+'.png">';
+    s.onclick=function(){toast(x[1])};box.appendChild(s)});
+  ws.forEach(function(w){if(seen[w])return;var mapped=M.some(function(x){return x[1]===w});if(mapped)return;var s=document.createElement("span");s.textContent=w;box.appendChild(s)})}
+function amRow(am){var M=window.PU_amIcons?PU_amIcons(am):[],h="";M.slice(0,6).forEach(function(x){h+='<img alt="'+x[1].replace(/"/g,"")+'" title="'+x[1].replace(/"/g,"")+'" src="icons/3d/'+x[0]+'.png">'});
+  if(M.length>6)h+='<em>+'+(M.length-6)+'</em>';return h}
 function drawList(){var l=$("list"),a=shown();l.innerHTML="";
   $("sheetT").textContent=a.length+(a.length===1?" place":" places");
   if(!a.length){l.innerHTML='<div class="empty">Nothing matches. Try another search or filter.</div>';return}
   a.sort(function(x,y){var px=PL[x],py=PL[y];return (py.pool-px.pool)||px.n.localeCompare(py.n)});
   a.forEach(function(i){var p=PL[i],c=catOf(p),b=document.createElement("button");b.className="row";
-    b.innerHTML='<span class="dot" style="--c:'+c[1]+'"></span><span><b></b><small></small></span>';
-    b.querySelector("b").textContent=p.n+(FAV[p.n]?" \u2605":"");b.querySelector("small").textContent=c[0]+" \u00b7 "+p.am;
+    b.innerHTML='<span class="dot" style="--c:'+c[1]+'"></span><span><b></b><small></small><span class="amR">'+amRow(p.am)+'</span></span>';
+    b.querySelector("b").textContent=p.n+(FAV[p.n]?" \u2605":"");b.querySelector("small").textContent=c[0]+(/acre/i.test(p.am)?" \u00b7 "+(p.am.match(/\d+\s*acres?/i)||[""])[0]:"");
     b.onclick=function(){closeSheet();if(tour)tourStop();pick(i)};l.appendChild(b)});
   var gone=MASTER.filter(function(m){return m.hidden});if(!gone.length)return;
   var h=document.createElement("button");h.className="row rm-h";h.innerHTML='<span class="dot" style="--c:#b9c2b6"></span><span><b></b><small></small></span>';
@@ -535,7 +545,7 @@ function tourStart(only){
 var AMI=[[/lap|swim|program|lesson/i,"swim"],[/diving/i,"diving"],[/splash|water feature/i,"wave"],[/fountain/i,"fountain"],[/shade|umbrella/i,"shade"],[/playground|play area|play structure|slide|room to play/i,"slide"],
   [/climb|balance|rock/i,"climbing"],[/bench/i,"bench"],[/picnic|table/i,"picnic"],[/pergola|trellis|pavilion|shelter|gazebo/i,"pergola"],[/dog/i,"dog"],[/trash/i,"trash"],[/trail|path/i,"trail"],
   [/pickleball|tennis/i,"pickleball"],[/basketball/i,"basketball"],[/volleyball/i,"volleyball"],[/baseball|batting/i,"baseball"],[/sport field|soccer|field/i,"sport"],[/amphitheater|stage/i,"amphitheater"],
-  [/fitness/i,"fitness"],[/pizza/i,"pizza"],[/grill|fire pit|bbq/i,"grill"],[/garden/i,"garden"],[/party|event/i,"party"],[/green ?space|open space|acres/i,"tree"]];
+  [/fitness/i,"fitness"],[/pizza/i,"pizza"],[/grill|fire pit|bbq/i,"grill"],[/garden/i,"garden"],[/party|event/i,"party"],[/green ?space|open space/i,"tree"]];
 function amIcons(am){var out=[];String(am||"").split(",").forEach(function(w){w=w.trim();if(!w)return;for(var k=0;k<AMI.length;k++)if(AMI[k][0].test(w)){if(!out.some(function(o){return o[0]===AMI[k][1]}))out.push([AMI[k][1],w]);return}});return out}
 window.PU_amIcons=amIcons;
 function tourUI(){var i=tour.order[tour.k],p=PL[i],n=tour.order.length;
