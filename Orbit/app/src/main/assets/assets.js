@@ -385,6 +385,7 @@
 .as-sum img{width:20px;height:20px}\
 .as-view{position:fixed;inset:0;background:#000;z-index:30;display:flex;align-items:center;justify-content:center}.as-view img{max-width:100%;max-height:100%}\
 .as-view button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:12px;border:0;background:rgba(29,42,32,.15);color:#fff;font-size:18px}\
+.as-view .as-share{top:auto;bottom:calc(46px + env(safe-area-inset-bottom,0px));right:50%;transform:translateX(50%);width:auto;height:auto;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.92);color:#111;font-size:14px;font-weight:800}\
 .as-view p{position:absolute;left:0;right:0;bottom:calc(16px + env(safe-area-inset-bottom,0px));text-align:center;color:#ddd;font-size:13px;margin:0}\
 .ly-bar{position:fixed;left:8px;right:8px;bottom:calc(10px + env(safe-area-inset-bottom,0px));z-index:7;border-radius:18px;padding:8px;max-width:640px;margin:0 auto}\
 .ly-top{display:flex;align-items:center;gap:8px;padding:2px 4px 8px}.ly-top b{flex:1;font-size:15px;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}\
@@ -771,10 +772,11 @@
   function view(ph, i) {
     if (!ph[i].blob) { blobOf(ph[i]).then(function (b) { if (b) view(ph, i); else PU.toast("That photo isn't downloaded yet. Check your connection."); }); return; }
     var v = document.createElement("div"); v.className = "as-view"; var u = URL.createObjectURL(ph[i].blob);
-    v.innerHTML = '<img alt=""><button aria-label="Close">&#10005;</button><p></p>'; v.querySelector("img").src = u;
+    v.innerHTML = '<img alt=""><button aria-label="Close">&#10005;</button><p></p>' + (window.PUBlur ? '<button class="as-share">\ud83d\ude42 Share without faces</button>' : ""); v.querySelector("img").src = u;
+    if (window.PUBlur) v.querySelector(".as-share").onclick = function (e) { e.stopPropagation(); PUBlur.share(ph[i].blob, "Park Universe photo " + fmtDate(ph[i].date)); };
     v.querySelector("p").textContent = fmtDate(ph[i].date) + (ph[i].lat != null ? " \u00b7 taken at " + ph[i].lat.toFixed(5) + ", " + ph[i].lng.toFixed(5) : "") + "  (" + (i + 1) + " of " + ph.length + ")";
     var close = function () { URL.revokeObjectURL(u); v.remove(); };
-    v.querySelector("button").onclick = close;
+    v.querySelector("button[aria-label=Close]").onclick = close;
     v.querySelector("img").onclick = function (e) { e.stopPropagation(); close(); if (ph.length > 1) view(ph, (i + 1) % ph.length); };
     document.body.appendChild(v);
   }

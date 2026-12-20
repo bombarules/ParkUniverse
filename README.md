@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.37.0
+- **Voice-to-report**: 🎤 Speak it on a new report (or ➕ > Speak a report on the map). Say what's wrong and where; the place, category, priority and title fill in, and everything you said goes in Notes. Uses the phone's own speech recognizer.
+- **Signatures**: a contractor signs off a pool visit (Pool reports > a visit), and finished tasks can be signed off. The signature syncs with the record and prints on the visit PDF.
+- **Face blur, on the phone**: Impact photos (screen and slides) blur faces automatically; 🙂 Blur faces lets an editor tap to fix what it missed. Photo viewer has 🙂 Share without faces. Originals are never changed and nothing is uploaded.
+
 ## v2.36.1
 - Smaller ➕ button on the map (42 px instead of 56).
 

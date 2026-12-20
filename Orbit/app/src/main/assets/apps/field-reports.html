@@ -415,6 +415,7 @@ document.getElementById('odFile').onchange=function(e){var f=e.target.files[0];i
 
 <section class="view" id="v-add" hidden>
  <form id="f" novalidate>
+  <button type="button" id="voiceBtn" class="voice" hidden><span aria-hidden="true">🎤</span> Speak it <small>Say what’s wrong and where</small></button>
   <div class="field"><label for="title">What did you see?</label><input id="title" required placeholder="e.g. Broken swing chain" autocomplete="off" enterkeyhint="next"></div>
   <div class="field"><label for="cat">Category</label><select id="cat" required><option value="">Choose a category</option></select><div class="hint" id="catHint" hidden></div></div>
   <div class="field"><span class="lbl" id="priL">Priority</span>
@@ -1029,7 +1030,47 @@ go('home');
  var redraw0=redraw;redraw=function(){redraw0();publish();route()};
  var clear0=clearForm;clearForm=function(){clear0();puAsset=''};
  window.puAssetId=function(){return puAsset};
+ window.puVoiceAuto=arg(location.hash||'','voice')==='1';
  addEventListener('hashchange',function(){done=false;route()});
+})();
+</script>
+<script>
+/* v2.37.0 Voice-to-report. Tap Speak it (or the map's + > Speak a report), say something like
+   "broken swing chain at Fletcher Park, it's a safety hazard", and the form fills in: the place, a category,
+   the priority, a short title, and everything you said in Notes. Check it and Save as usual.
+   The Android app uses the phone's own speech recognizer; a browser that has one (Chrome) uses that. */
+(function(){
+ var btn=document.getElementById('voiceBtn');if(!btn)return;
+ var N=window.BombaNative,SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!(N&&N.listen)&&!SR)return;btn.hidden=false;
+ var CAT=[[/graffiti|tag(ged|ging)|spray paint/,'Graffiti'],[/swing|slide|playground|monkey bar|climb/,'Playground'],[/sprinkler|irrigation|leak|valve|backflow|broken head|geyser|water (running|leaking)/,'Water irrigation'],
+  [/tree|branch|limb|stump/,'Trees'],[/trash|garbage|dumpster|litter|can (is )?full|overflow/,'Trash Cans'],[/sign\b|signs|sign post/,'Signs'],[/snow|\bice\b|icy|plow|shovel/,'Snow'],
+  [/light|outlet|power|electric|wire|breaker/,'Electrical'],[/pool|chlorine|pump room|lifeguard/,'Pools'],[/trail|path|sidewalk|bike/,'Trails and bikeways'],
+  [/abandoned (car|vehicle|truck)|car (left|parked) for/,'Abandoned vehicles'],[/coyote|dead (animal|bird|rabbit|squirrel)|wildlife|snake|bees|wasp/,'Wildlife and habitat'],
+  [/ball ?field|baseball|softball|dugout|infield/,'Baseball'],[/garden|flower bed|shrub|mulch/,'Gardens'],[/bench|fence|table|grill|gate|equipment|bathroom|restroom|hook|door|lock/,'Equipment'],[/mow|grass|turf|weed|yard/,'Yard']];
+ function pick(t){var low=t.toLowerCase(),out={};
+  var opts=[].slice.call(document.getElementById('loc').options).map(function(o){return o.value}).filter(function(v){return v&&v!=='Other'}),best='';
+  opts.forEach(function(v){var a=v.toLowerCase(),b=a.replace(/\s+(park|pool|open space|greenway)$/,'');if((low.indexOf(a)>=0||(b.length>3&&low.indexOf(b)>=0))&&v.length>best.length)best=v});out.loc=best;
+  for(var i=0;i<CAT.length;i++)if(CAT[i][0].test(low)){out.cat=CAT[i][1];break}
+  out.pri=/safety|danger|hazard|sharp|exposed wire|needle|someone could get hurt/.test(low)?'Safety hazard':/urgent|asap|right away|emergency|high priority|flooding/.test(low)?'High':/low priority|minor|no rush|when (you|we) get a chance/.test(low)?'Low':'';
+  var ti=t.split(/[.!?]|,? (?:at|in|by|near) (?:the )?[A-Z]/)[0].replace(/^(there'?s|there is|we have|i see|i found)\s+(an?\s+)?/i,'').trim();ti=ti.charAt(0).toUpperCase()+ti.slice(1);
+  out.title=ti.length>70?ti.slice(0,67).replace(/\s+\S*$/,'')+'\u2026':ti;return out}
+ function fill(t){if(!t){return}var p=pick(t),f=[];
+  var T=document.getElementById('title');if(p.title&&!T.value.replace(/[:\s]+$/,'').length||/: $/.test(T.value)){T.value=(/: $/.test(T.value)?T.value:'')+p.title;f.push('title')}
+  if(p.cat){var c=document.getElementById('cat');if([].some.call(c.options,function(o){return o.value===p.cat})){c.value=p.cat;c.dispatchEvent(new Event('change'));f.push(p.cat)}}
+  if(p.pri){var rb=document.querySelector('input[name=pri][value="'+p.pri+'"]');if(rb){rb.checked=true;f.push(p.pri)}}
+  if(p.loc){var l=document.getElementById('loc');l.value=p.loc;l.dispatchEvent(new Event('change'));f.push(p.loc)}
+  var n=document.getElementById('notes');n.value=(n.value?n.value+'\n':'')+t;
+  try{say('Filled in: '+(f.length?f.join(', '):'notes')+'. Check it, then Save.')}catch(e){}}
+ window.puVoice=function(t){btn.classList.remove('on');fill(t)};
+ function listen(){btn.classList.add('on');
+  if(N&&N.listen){if(!N.listen('Say what\u2019s wrong and where')){btn.classList.remove('on');try{say('This phone has no speech recognizer')}catch(e){}}return}
+  var rec=new SR();rec.lang='en-US';rec.interimResults=false;rec.maxAlternatives=1;
+  rec.onresult=function(e){window.puVoice(e.results[0][0].transcript)};rec.onerror=rec.onend=function(){btn.classList.remove('on')};try{rec.start()}catch(e){btn.classList.remove('on')}}
+ btn.onclick=listen;
+ var st=document.createElement('style');st.textContent='.voice{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 14px;padding:12px 14px;border:1px dashed var(--accent-text,#5f4fc4);border-radius:14px;background:var(--accent-soft,#ece7fc);color:var(--accent-text,#5f4fc4);font:inherit;font-weight:800;font-size:15px;text-align:left}.voice span{font-size:22px}.voice small{flex:1;text-align:right;font-weight:600;font-size:12.5px;opacity:.8}.voice.on{animation:vp 1s infinite alternate}@keyframes vp{to{background:var(--accent,#b4a5f0)}}';document.head.appendChild(st);
+ window.PUVoiceParse=pick;
+ if(window.puVoiceAuto){var tries=0,iv=setInterval(function(){if(++tries>40){clearInterval(iv);return}if(!document.getElementById('v-add').hidden){clearInterval(iv);listen()}},250)}
 })();
 </script>
 </html>
