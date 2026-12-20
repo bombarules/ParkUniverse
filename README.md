@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.36.1
+- Smaller ➕ button on the map (42 px instead of 56).
+
 ## v2.36.0
 - **➕ button on the map**: Report a problem, Task, Add to the map, and Start a snow storm (snow season only). Each starts at the open park, or the park you're standing in.
 - **Forecast heads-ups** (NWS forecast, checked every 2 hours): *Snow likely* in the next 48 hours offers to start the storm log before any official warning. A *hard freeze* (28°F or colder) warns ONLY mid-September to the end of October, and only while a park's fall blowout isn't done. Each heads-up shows once.
