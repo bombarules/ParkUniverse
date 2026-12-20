@@ -31,7 +31,7 @@
     }, function () { busy = false; return rows; });
   }
 
-  /* ---------- map layer: one circle per place, sized by how many encounters; hollow = place guessed from the description ---------- */
+  /* ---------- map layer: one circle per place with the number of encounters inside (v2.33.1; all the same size); hollow = place guessed from the description ---------- */
   function spots() {
     var by = {};
     rows.forEach(function (r) {
@@ -58,14 +58,17 @@
         if (!on) return;
         m.addSource("pu-enc", { type: "geojson", data: geo() });
         m.addLayer({ id: "pu-enc-c", type: "circle", source: "pu-enc", paint: {
-          "circle-radius": ["interpolate", ["linear"], ["get", "n"], 1, 7, 20, 18],
+          "circle-radius": ["case", [">", ["get", "n"], 9], 12, 10.5],   /* v2.33.1: every spot the same size; the count is written inside */
           "circle-color": "#8e4ec6", "circle-opacity": ["case", ["==", ["get", "g"], 1], 0.12, 0.85],
           "circle-stroke-color": ["case", ["==", ["get", "g"], 1], "#8e4ec6", "#ffffff"], "circle-stroke-width": ["case", ["==", ["get", "g"], 1], 3, 2] } });
+        m.addLayer({ id: "pu-enc-n", type: "symbol", source: "pu-enc", filter: [">", ["get", "n"], 1],
+          layout: { "text-field": ["to-string", ["get", "n"]], "text-size": 12, "text-allow-overlap": true, "text-ignore-placement": true },
+          paint: { "text-color": ["case", ["==", ["get", "g"], 1], "#8e4ec6", "#ffffff"] } });
         m.on("click", "pu-enc-c", function (e) { var f = e.features && e.features[0]; if (f) openSpot(f.properties.i, e.lngLat); });
         m.on("mouseenter", "pu-enc-c", function () { m.getCanvas().style.cursor = "pointer"; });
         m.on("mouseleave", "pu-enc-c", function () { m.getCanvas().style.cursor = ""; });
       } else m.getSource("pu-enc").setData(geo());
-      m.setLayoutProperty("pu-enc-c", "visibility", on ? "visible" : "none");
+      m.setLayoutProperty("pu-enc-c", "visibility", on ? "visible" : "none"); if (m.getLayer("pu-enc-n")) m.setLayoutProperty("pu-enc-n", "visibility", on ? "visible" : "none");
       if (!on && popup) { popup.remove(); popup = null; }
     } catch (e) {}
   }
