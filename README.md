@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.33.1
+- Homeless encounters on the map (admin only): every spot is the same size dot with the number of encounters written inside ("23", "4"), instead of dots that grew with the count and made one spot by I-70 cover the map.
+
 ## v2.33.0
 - **Remove a park from the map.** A park or pool card has a 🗑 button (editors and admins): it takes that place off the map, the Places list, Fly over, Today's plan and every park list, for the whole team. Its mapped items, reports and history stay. **Places › Removed places** (at the bottom of the list) puts it back. Places you added yourself are still deleted with ✎ Edit.
 
