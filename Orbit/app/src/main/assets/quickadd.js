@@ -17,6 +17,9 @@
     var park = here(), o = O(), out = [];
     out.push(["\ud83d\udcdd", "Report a problem", park ? "At " + park : "Pick the place on the report", function () {
       location.href = "apps/field-reports.html#new=" + encodeURIComponent(park && o.frName ? o.frName(park) : park || "Other"); }]);
+    if ((window.BombaNative && BombaNative.listen) || window.SpeechRecognition || window.webkitSpeechRecognition)
+      out.push(["\ud83c\udfa4", "Speak a report", "Say what\u2019s wrong and where", function () {
+        location.href = "apps/field-reports.html#new=" + encodeURIComponent(park && o.frName ? o.frName(park) : park || "Other") + "&voice=1"; }]);
     if (!ro()) {
       out.push(["\ud83d\udd27", "Task", park ? "For " + park : "Something that needs doing", function () { if (o.newTaskScreen) o.newTaskScreen({ park: park }); }]);
       out.push(["\ud83d\udccd", "Add to the map", "A bench, tree, backflow, sign\u2026 with a photo", function () { if (window.PUAssets) PUAssets.startAdd(park ? { park: park } : {}); }]);

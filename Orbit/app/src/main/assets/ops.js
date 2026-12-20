@@ -254,7 +254,7 @@
       '<div class="as-f"><label for="tkTitle">What needs doing</label><input id="tkTitle" maxlength="80"></div>' + taskFields(p) +
       '<div class="as-f"><label for="tkNotes">Notes</label><textarea id="tkNotes" placeholder="Parts, where exactly, work done"></textarea></div>' +
       '<div class="as-sec">Photos</div><div class="as-act"><button class="p" id="tkCam">\ud83d\udcf7 ' + (isOpen(t) ? "Before photo" : "After photo") + '</button><button id="tkGal">\ud83d\uddbc From gallery</button></div><div class="as-ph" id="tkPh"></div>' +
-      '<p class="src" id="tkHist"></p><div class="as-act"><button class="d" id="tkDel">Delete task</button></div>';
+      '<div id="tkSig"></div><p class="src" id="tkHist"></p><div class="as-act"><button class="d" id="tkDel">Delete task</button></div>';
     if (a) { b.querySelector("#tkAsset b").textContent = nameOf(a); b.querySelector("#tkAsset small").textContent = a.park + " \u00b7 " + (a.cond || A.condList(a)[0]); $("tkAsset").onclick = function () { openThing(a.id); }; }
     ["Open", "In progress", "Done"].forEach(function (s, i) { var x = document.createElement("button"); x.textContent = s; x.style.setProperty("--c", ["#ffcf96", "#a8c8ea", "#9ddbb5"][i]); x.setAttribute("aria-pressed", (t.cond || "Open") === s);
       x.onclick = function () { setStatus(t, s); }; $("tkSt").appendChild(x); });
@@ -266,6 +266,10 @@
     var snap = function (cam) { A.pickPhoto(cam, function (f) { var after = !isOpen(t); A.addPhoto(t, f).then(function (ph) { if (after && ph) { p.after = (p.after || []).concat([ph.id]); return A.save(t); } }).then(function () { PU.toast("Photo saved."); redraw(); }, function () { PU.toast("Couldn't read that photo."); }); }); };
     $("tkCam").onclick = function () { snap(true); }; $("tkGal").onclick = function () { snap(false); };
     $("tkDel").onclick = function () { if (!confirm("Delete this task and its photos?")) return; A.remove(t).then(function () { PU.toast("Task deleted."); stack.pop(); refreshAll(); draw(); }, function () {}); };
+    /* v2.37.0: sign-off when a task is finished (handy for contractor work) */
+    (function () { var sb = $("tkSig"), sg = window.PUSign; if (!sb || !sg) return; if (p.sig) sb.innerHTML = sg.html(p.sig, "signed off");
+      if (ro() || isOpen(t)) return; var bt = document.createElement("button"); bt.className = "op-seas"; bt.textContent = p.sig ? "\u270d\ufe0f Sign again" : "\u270d\ufe0f Sign off the finished work"; sb.appendChild(bt);
+      bt.onclick = function () { sg.ask({ title: "Sign off: " + (t.label || "Task"), name: (p.sig && p.sig.name) || p.assignee || "", note: "Confirms the work is finished." }).then(function (z) { if (!z) return; p.sig = z; A.save(t).then(function () { redraw(); PU.toast("Signature saved."); }); }); }; })();
     $("tkHist").textContent = "Opened " + A.fmtDate(t.created) + (p.by ? " by " + p.by : "") + (p.src === "auto" ? " (automatically, when the item was marked for repair)" : "") + (p.doneAt ? " \u00b7 closed " + A.fmtDate(p.doneAt) + (p.doneBy ? " by " + p.doneBy : "") : "");
     if (ro()) { [].forEach.call(b.querySelectorAll("input,select,textarea,#tkSt button,#tkPri button"), function (el) { el.disabled = true; }); ["tkCam", "tkGal", "tkDel"].forEach(function (k) { $(k).hidden = true; }); }
     taskUrls.forEach(function (u) { URL.revokeObjectURL(u); }); taskUrls = [];
