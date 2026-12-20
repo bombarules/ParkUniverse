@@ -17,7 +17,7 @@
 
   var css = '\
 .tm-alert{position:fixed;left:10px;right:10px;top:calc(60px + env(safe-area-inset-top,0px));z-index:6;max-width:520px;margin:0 auto;border-radius:14px;padding:10px 10px 10px 14px;display:flex;align-items:center;gap:8px;font-size:13.5px;background:#1e3a8a;color:#fff;box-shadow:0 6px 20px rgba(0,0,0,.45)}\
-.tm-alert span{flex:1}.tm-alert b{display:block;font-size:14.5px}.tm-alert button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#fff;color:#0b2238}.tm-alert .x2{background:rgba(255,255,255,.18);color:#fff}\
+.tm-alert.fc{background:#0e5a6b}.tm-alert span{flex:1}.tm-alert b{display:block;font-size:14.5px}.tm-alert button{border:0;border-radius:10px;padding:8px 12px;font-weight:800;background:#fff;color:#0b2238}.tm-alert .x2{background:rgba(255,255,255,.18);color:#fff}\
 .touring .tm-alert,.placing .tm-alert,.layering .tm-alert,.walking .tm-alert,.gated .tm-alert{display:none}\
 .tm-rep{border:1px solid var(--line);border-radius:14px;padding:10px 12px;margin:8px 0;background:rgba(29,42,32,.04)}\
 .tm-rep b{font-size:15px}.tm-rep p{margin:6px 0;font-size:14px;white-space:pre-wrap}.tm-rep img{display:block;width:100%;max-height:240px;object-fit:cover;border-radius:10px;margin:6px 0}\
@@ -57,6 +57,44 @@
     $("tmX").onclick = function () { LS.set("pu-nws-skip", o.id); d.remove(); };
     if (LS.get("pu-nws-told", "") !== o.id && window.BombaNative && BombaNative.notify) { LS.set("pu-nws-told", o.id); try { BombaNative.notify(o.event + " for Central Park", (o.ends ? "Until " + when(o.ends) + ". " : "") + "Tap to start the storm log.", "storm"); } catch (e) {} } }
   A.onChange(function () { if (alertNow) showAlert(alertNow); });
+
+  /* v2.36.0: forecast heads-ups from the NWS forecast for Central Park (checked at most every 2 hours).
+     - Snow likely in the next 48 hours (60%+) and no storm log running: offer to start it, before any official warning.
+     - Hard freeze (28°F or colder) in the next 48 hours: ONLY in the blowout window, mid-September to the end of October,
+       and only while a park's fall blowout isn't done. Blowouts happen once a year; after that the backflows are
+       disconnected and stored in the shop, so there's nothing to warn about the rest of the winter. Each heads-up shows once. */
+  var fcNow = null;
+  function checkForecast(force) {
+    if (!window.fetch || navigator.onLine === false) return Promise.resolve(null);
+    if (!force && Date.now() - LS.get("pu-fc-at", 0) < 120 * 60000) { showForecast(LS.get("pu-fc-last", null)); return Promise.resolve(null); }
+    LS.set("pu-fc-at", Date.now()); var h = home();
+    return fetch("https://api.weather.gov/points/" + h[1].toFixed(4) + "," + h[0].toFixed(4), { headers: { Accept: "application/geo+json" } })
+      .then(function (r) { return r.ok ? r.json() : null; }).then(function (j) { var u = j && j.properties && j.properties.forecast; return u ? fetch(u, { headers: { Accept: "application/geo+json" } }).then(function (r) { return r.ok ? r.json() : null; }) : null; })
+      .then(function (j) { var ps = (j && j.properties && j.properties.periods) || [], lim = Date.now() + 48 * 3600000, snow = null, frz = null;
+        ps.forEach(function (p) { var t0 = Date.parse(p.startTime); if (!(t0 < lim) || Date.parse(p.endTime) < Date.now()) return;
+          var pop = p.probabilityOfPrecipitation && p.probabilityOfPrecipitation.value;
+          if (!snow && /snow|blizzard/i.test(p.shortForecast || "") && (pop == null ? /likely|heavy/i.test(p.shortForecast) : pop >= 60)) snow = { when: p.name, pop: pop, what: p.shortForecast, day: String(p.startTime).slice(0, 10) };
+          var tf = p.temperatureUnit === "C" ? p.temperature * 9 / 5 + 32 : p.temperature;
+          if (!p.isDaytime && tf <= 28 && (!frz || tf < frz.t)) frz = { when: p.name, t: Math.round(tf), day: String(p.startTime).slice(0, 10) }; });
+        var o = { snow: snow, frz: frz, at: Date.now() }; LS.set("pu-fc-last", o); showForecast(o); return o; }, function () { return null; }); }
+  function inBlowoutWindow() { var d = new Date(), md = (d.getMonth() + 1) * 100 + d.getDate(); return md >= 915 && md <= 1031; }
+  function showForecast(o) { fcNow = o; var old = $("tmFc"); if (old) old.remove(); if (!o || $("tmAlert")) return;
+    var msg = null, key = "", left = [];
+    if (o.snow && !(O.activeStormId && O.activeStormId())) { key = "snow:" + o.snow.day;
+      msg = { b: "\u2744\ufe0f Snow likely " + o.snow.when.toLowerCase().replace(/^this /, "this "), s: o.snow.what + (o.snow.pop != null ? " (" + o.snow.pop + "%)" : "") + ". Get ready to start the storm log.", go: U.ro() ? "" : "Start storm",
+        fn: function () { return O.startStorm(o.snow.what + " " + new Date().toLocaleDateString(undefined, { month: "short", day: "numeric" }), { forecast: o.snow.day }).then(function () { O.open("storm"); PU.toast("Storm started. Check places off as they\u2019re cleared."); }); } }; }
+    else if (o.frz && inBlowoutWindow() && O.blowoutLeft && (left = O.blowoutLeft()).length) { key = "frz:" + o.frz.day;
+      msg = { b: "\ud83e\udd76 Hard freeze " + o.frz.when.toLowerCase() + ": " + o.frz.t + "\u00b0F", s: "Fall blowout isn\u2019t done at " + (left.length > 3 ? left.length + " parks" : left.join(", ")) + ". Blow out and pull the backflows before it freezes.", go: "Blowout list",
+        fn: function () { O.open("irrigation"); return Promise.resolve(); } }; }
+    if (!msg || LS.get("pu-fc-skip", "") === key) return;
+    var d = document.createElement("div"); d.className = "tm-alert fc"; d.id = "tmFc";
+    d.innerHTML = "<span><b></b><small></small></span>" + (msg.go ? '<button id="fcGo"></button>' : "") + '<button class="x2" id="fcX" aria-label="Not now">\u2715</button>';
+    d.querySelector("b").textContent = msg.b; d.querySelector("small").textContent = msg.s; if (msg.go) d.querySelector("#fcGo").textContent = msg.go;
+    document.body.appendChild(d);
+    if (msg.go) $("fcGo").onclick = function () { LS.set("pu-fc-skip", key); d.remove(); msg.fn().catch(function () {}); };
+    $("fcX").onclick = function () { LS.set("pu-fc-skip", key); d.remove(); };
+    if (LS.get("pu-fc-told", "") !== key && window.BombaNative && BombaNative.notify) { LS.set("pu-fc-told", key); try { BombaNative.notify(msg.b.replace(/^\S+ /, ""), msg.s, key.slice(0, 4) === "snow" ? "storm" : "irrigation"); } catch (e) {} } }
+  A.onChange(function () { if (fcNow) showForecast(fcNow); });
 
   /* ======================================================================
    * 2. REPEATING TASKS
@@ -211,11 +249,11 @@
   var ready = A.ready || Promise.resolve();
   ready.then(function () {
     setTimeout(function () { generate(); }, 6000);
-    setTimeout(function () { checkAlerts(false); }, 4000);
+    setTimeout(function () { checkAlerts(false).then(function () { checkForecast(false); }); }, 4000);
     setTimeout(function () { loadReps(); }, 7000);
-    setInterval(function () { if (!document.hidden) { checkAlerts(false); generate(); } }, 30 * 60000);
+    setInterval(function () { if (!document.hidden) { checkAlerts(false); checkForecast(false); generate(); } }, 30 * 60000);
     setInterval(function () { if (!document.hidden) loadReps(); }, 5 * 60000);
     document.addEventListener("visibilitychange", function () { if (!document.hidden) { generate(); checkAlerts(false); } });
   });
-  window.PUTeam = { checkAlerts: checkAlerts, showAlert: showAlert, generate: generate, occurrences: occurrences, nextDue: nextDue, targets: targets, loadReps: loadReps, accept: accept, dismiss: dismiss, REPORT_URL: REPORT_URL, _reps: function (r) { if (r) reps = r; return reps; } };
+  window.PUTeam = { checkAlerts: checkAlerts, checkForecast: checkForecast, showForecast: showForecast, showAlert: showAlert, generate: generate, occurrences: occurrences, nextDue: nextDue, targets: targets, loadReps: loadReps, accept: accept, dismiss: dismiss, REPORT_URL: REPORT_URL, _reps: function (r) { if (r) reps = r; return reps; } };
 })();
