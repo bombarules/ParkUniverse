@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.34.0
+- Menu → **Colors**: Original, Flexoki Light, Flexoki Dark or Flexoki Auto (follows the phone's light/dark setting). Each phone keeps its own choice. The sign-in screen follows it too.
+
 ## v2.33.1
 - Homeless encounters on the map (admin only): every spot is the same size dot with the number of encounters written inside ("23", "4"), instead of dots that grew with the count and made one spot by I-70 cover the map.
 
