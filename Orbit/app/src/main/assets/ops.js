@@ -45,7 +45,7 @@
 
   /* ---------------- the Work sheet (one sheet, a stack of screens) ---------------- */
   var css = '\
-.op-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.op-sl{margin:2px 2px 10px;font-size:13px;font-weight:800;color:var(--mut)}.op-secbox{margin-bottom:6px}.op-secbox[hidden]{display:none}.op-sec{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:rgba(29,42,32,.05);text-align:left;color:inherit}.op-sec span{font-size:17px;font-weight:800}.op-secimg{width:30px;height:30px;flex:none;object-fit:contain}.op-sec small{flex:1;min-width:0;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-sec em{font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:var(--acc,#2f5d3a);color:#fff}.op-sec em.hot{background:#ef4444}.op-sec i{font-style:normal;font-size:24px;line-height:1;color:var(--mut);transition:transform .15s}.op-sec.open i{transform:rotate(90deg)}\
+.op-tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px}.op-seas{display:block;width:100%;margin:4px 0 8px;padding:10px;border:1px dashed var(--line);border-radius:14px;background:none;color:var(--mut);font:inherit;font-size:13px;font-weight:700}.op-sl{margin:2px 2px 10px;font-size:13px;font-weight:800;color:var(--mut)}.op-secbox{margin-bottom:6px}.op-secbox[hidden]{display:none}.op-sec{display:flex;align-items:center;gap:10px;width:100%;margin:0 0 10px;padding:14px 16px;border-radius:18px;border:1px solid var(--line);background:rgba(29,42,32,.05);text-align:left;color:inherit}.op-sec span{font-size:17px;font-weight:800}.op-secimg{width:30px;height:30px;flex:none;object-fit:contain}.op-sec small{flex:1;min-width:0;color:var(--mut);font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.op-sec em{font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:var(--acc,#2f5d3a);color:#fff}.op-sec em.hot{background:#ef4444}.op-sec i{font-style:normal;font-size:24px;line-height:1;color:var(--mut);transition:transform .15s}.op-sec.open i{transform:rotate(90deg)}\
 .op-tile{position:relative;display:flex;flex-direction:column;align-items:flex-start;gap:2px;text-align:left;padding:16px 15px 14px;border-radius:20px;border:1px solid var(--line);background:rgba(29,42,32,.05);min-height:104px;gap:4px}\
 .op-tile i{font-style:normal;font-size:28px;line-height:1.1;margin-bottom:2px}.op-tile b{font-size:17px;font-weight:800}.op-tile small{color:var(--mut);font-size:13.5px;line-height:1.3}\
 .op-tile em{position:absolute;right:10px;top:10px;font-style:normal;font-weight:800;font-size:13px;min-width:24px;height:24px;line-height:24px;padding:0 7px;border-radius:12px;text-align:center;background:#2f5d3a;color:#ffffff}\
@@ -798,7 +798,14 @@
       el.querySelector("em").onclick = function (e) { if (!t[4]) return; e.stopPropagation(); if (t[8] && t[8].go) t[8].go(); else go(t[0], true); };   /* one item: open it straight away */
       el.onclick = function () { go(t[0], true); }; return el; }
     var groups = {};
-    tiles.forEach(function (t) { var k = SEC_OF[t[0]] || "office"; (groups[k] = groups[k] || []).push(t); });
+    /* v2.35.0: seasonal tiles hide when it isn't their season (an active storm or anything with a count still shows) */
+    var md = (function () { var d = new Date(); return (d.getMonth() + 1) * 100 + d.getDate(); })(), allSeasons = LS.get("pu-all-seasons", false), off = [];
+    var SEASON = { storm: [[1001, 1231], [101, 430]], irrigation: [[301, 615], [815, 1130]], pools: [[415, 615], [815, 1031]] };
+    function inSeason(t) { var w = SEASON[t[0]]; return !w || t[6] || t[4] || w.some(function (r) { return md >= r[0] && md <= r[1]; }); }
+    tiles.forEach(function (t) { if (!allSeasons && !inSeason(t)) { off.push(t); return; } var k = SEC_OF[t[0]] || "office"; (groups[k] = groups[k] || []).push(t); });
+    if (off.length || allSeasons) setTimeout(function () { var w = $("hubWho"); if (!w || $("hubSeas")) return; var bt = document.createElement("button"); bt.id = "hubSeas"; bt.className = "op-seas";
+      bt.textContent = allSeasons ? "Hide out-of-season tiles" : "Show " + off.length + " out of season (" + off.map(function (t) { return t[2]; }).join(", ") + ")";
+      bt.onclick = function () { LS.set("pu-all-seasons", !allSeasons); redraw(); }; w.parentNode.insertBefore(bt, w); }, 0);
     SECS.forEach(function (sc) { var list = groups[sc[0]]; if (!list || !list.length) return;
       var n = 0, hot = false; list.forEach(function (t) { n += +t[4] || 0; hot = hot || (t[4] && t[5]); });
       var h = document.createElement("button"), box = document.createElement("div"), isOpen = !!open[sc[0]];
