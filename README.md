@@ -245,6 +245,9 @@ Work → **Add to the map**:
 ## v2.37.1
 - Fix: on the sign-in screen with Colors set to Original, the Park Universe title and the Sign in heading were dark text on the dark background. They're light now.
 
+## v2.37.1
+- Removed the old field-report seed file (it carried photos). Those reports are already synced to the team database, so nothing changes in the app.
+
 ## v2.37.0
 - **Voice-to-report**: 🎤 Speak it on a new report (or ➕ > Speak a report on the map). Say what's wrong and where; the place, category, priority and title fill in, and everything you said goes in Notes. Uses the phone's own speech recognizer.
 - **Signatures**: a contractor signs off a pool visit (Pool reports > a visit), and finished tasks can be signed off. The signature syncs with the record and prints on the visit PDF.
