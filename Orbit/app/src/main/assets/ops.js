@@ -412,6 +412,23 @@
       var q = Promise.resolve(); Object.keys(tk).forEach(function (key) { q = q.then(function () { return A.remove(tk[key]); }); });
       q.then(function () { return A.remove(run); }).then(function () { stack.pop(); refreshAll(); draw(); PU.toast("Deleted."); }, function () {}); };
   }; }
+  /* v2.38.0: 📖 Guide opens the matching note in D's Obsidian vault (BombaVault): the blowout / startup playbook,
+     the pool opening playbook, or that pool's winterizing page. The vault name can be changed (it's the folder's name in Obsidian). */
+  var VAULT_POOLS = ["Splash Landing", "Aviator", "F-15", "Jet Stream", "Puddle Jumper", "Maverick", "Runway 35"];
+  function guideNote(k, park) {
+    if (k === "blowout") return ["Park Universe/Seasons/Fall blowout", "Fall blowout playbook"];
+    if (k === "startup") return ["Park Universe/Seasons/Spring startup", "Spring startup playbook"];
+    if (k === "popen") return ["Park Universe/Seasons/Pool opening", "Pool opening playbook"];
+    if (k === "pclose") { var p = String(park || "").replace(/\s+pool$/i, "").trim(), hit = VAULT_POOLS.filter(function (x) { return x.toLowerCase() === p.toLowerCase(); })[0];
+      return hit ? ["Winterizing/Pools/" + hit, hit + " winterizing notes"] : ["Winterizing/Winterizing Checklist", "Winterizing checklist"]; }
+    return null; }
+  function guideButton(k, park, before) { var g = guideNote(k, park); if (!g || !before) return;
+    var vault = LS.get("pu-vault-name", "BombaVault.git"), w = document.createElement("div"); w.className = "op-guide";
+    w.innerHTML = '<a class="op-seas" id="rpGuide" style="text-align:left;text-decoration:none;display:block"></a><small class="mut" style="display:block;margin:-4px 4px 8px;font-size:12px">Opens in Obsidian \u00b7 vault <b></b> \u00b7 <a href="#" id="rpVault">change</a></small>';
+    var a = w.querySelector("#rpGuide"); a.textContent = "\ud83d\udcd6 " + g[1]; a.href = "obsidian://open?vault=" + encodeURIComponent(vault) + "&file=" + encodeURIComponent(g[0]);
+    w.querySelector("small b").textContent = vault;
+    w.querySelector("#rpVault").onclick = function (e) { e.preventDefault(); var v = prompt("Your vault's name in Obsidian (the folder name, shown under Manage vaults):", vault); if (v && v.trim()) { LS.set("pu-vault-name", v.trim()); redraw(); } };
+    before.parentNode.insertBefore(w, before); }
   var unlockedRuns = {};   /* ended storms opened for editing on this phone, until the app closes */
   function screenRunPark(id, park) { return function () {
     var run = A.byId(id); if (!run) { stack.pop(); return draw(); } var k = run.props.kind, tk = ticksOf(run), list = steps(run, park), b = $("opBody"), endedStorm = k === "storm" && !!run.props.ended,
@@ -425,6 +442,7 @@
       (locked || !list.length ? "" : '<div class="as-act"><button class="p" id="rpAll">\u2713 All ' + KIND[k].verb + " here</button></div>") + (k === "storm" ? "" : '<div id="rpCov"></div>');
     function head() { $("rpN").textContent = dn + " of " + list.length + " " + KIND[k].verb; $("rpBar").style.width = (list.length ? Math.round(dn / list.length * 100) : 0) + "%"; }
     head();
+    guideButton(k, park, $("rpRows"));
     if (!list.length) $("rpRows").innerHTML = '<div class="empty">Nothing to check here.</div>';
     list.forEach(function (s) { var t = tk[s.key], r = document.createElement("div"); r.className = "op-row";
       r.innerHTML = (s.a ? '<img alt="" src="' + A.iconURL(s.a.type) + '">' : "") + "<span><b></b><small></small></span>" + '<button class="op-tick" aria-label="Done">\u2713</button>';

@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.38.0
+- **📖 Guide** on the irrigation and pool checklists opens the matching note in your Obsidian vault (BombaVault): the Fall blowout or Spring startup playbook, the Pool opening playbook, or that pool's winterizing page. Tap *change* under it if your vault has another name.
+
 ## v2.37.1
 - Fix: on the sign-in screen with Colors set to Original, the Park Universe title and the Sign in heading were dark text on the dark background. They're light now.
 
