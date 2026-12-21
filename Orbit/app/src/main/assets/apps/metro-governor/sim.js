@@ -18,7 +18,7 @@ G.POP  = [0,10,30,70];
 G.JOBC = [0,6,18,40];
 G.JOBI = [0,10,26,50];
 
-/* Towns: names are places from the Bubble repo's Central Park list. The capital sits on the coast,
+/* Towns: names are places from the 80238Bubble repo's Central Park list. The capital sits on the coast,
    the sub-towns push inland into the jungle. coast = sides that meet the sea (s,w,e,n). */
 G.TOWNS = [
  {id:"cp", name:"Central Park", capital:true, coast:"se", jungle:.35, pos:[0.02,-0.20], start:7,
@@ -43,7 +43,7 @@ G.TOWNS = [
 G.POOLS = ["Splash Landing","Aviator","F-15","Jet Stream","Puddle Jumper","Maverick","Runway 35"];
 G.PARTS = ["circulation pump seal","sand filter media","chlorine feeder","heater igniter","flow meter","pH probe","strainer basket","backwash valve"];
 
-/* Park categories from Bubble, as buildable parks. */
+/* Park categories from 80238Bubble, as buildable parks. */
 G.PARKCAT = {
  large:{label:"Large park",  w:2,h:2,cost:1600,up:40,r:8, lv:1.0, color:"#4caf5f"},
  sports:{label:"Sports field",w:2,h:2,cost:1200,up:30,r:7, lv:.85, color:"#e0a341"},
