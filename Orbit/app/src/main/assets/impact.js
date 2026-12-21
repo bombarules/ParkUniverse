@@ -182,6 +182,14 @@
     f.querySelector("#tmCancel").onclick = function () { f.hidden = true; }; }
 
   /* ---------- PowerPoint: one slide per area in the director's format, plus testimonials ---------- */
+
+  /* 80238Bubble numbers for one period: money spent, resident happiness, visitors (v2.39.0) */
+  function bub(p) { if (!window.PUBubble || !PUBubble.ready()) return null; var b = bounds(p), x = PUBubble.period(b[0], b[1]); return x && x.any ? x : null; }
+  function bubLines(x) { var out = [];
+    if (x.spend) out.push(PUBubble.money(x.spend) + " spent" + (x.cats.length ? " (" + x.cats.slice(0, 3).map(function (c) { return c[0] + " " + PUBubble.money(c[1]); }).join(", ") + ")" : ""));
+    if (x.rating != null) out.push("Residents rated the parks " + x.rating.toFixed(1) + " of 5 (" + x.ratings + " rating" + (x.ratings === 1 ? "" : "s") + ")" + (x.low.length && x.low[0].avg < 3.5 ? "; lowest: " + x.low.filter(function (l) { return l.avg < 3.5; }).map(function (l) { return l.park + " " + l.avg.toFixed(1); }).join(", ") : ""));
+    if (x.visitors) out.push(x.visitors.toLocaleString() + " visitors counted");
+    return out; }
   function slides(p) {
     var D = crunch(p), P = crunch(prevOf(p)), st = stories(keyOf(p)), tms = tmIn(p), pm = p.kind === "year" ? perMonth(p.y) : null, who = U.who();
     var BL = {};
@@ -228,6 +236,15 @@
         if (pm) sl.addChart(X.ChartType.bar, [{ name: a.name, labels: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], values: pm[a.id] }], { x: 7.2, y: 5.25, w: 5.75, h: 1.7, barDir: "col", chartColors: [ORG], showLegend: false, catAxisLabelFontSize: 9, valAxisHidden: true, valGridLine: { style: "none" }, showValue: false });
         sl.addNotes([story, x.list.slice(0, 6).map(function (r) { return "- " + r.title + (r.place ? " (" + r.place + ")" : ""); }).join("\n"), x.extra.join(" · ")].filter(Boolean).join("\n\n"));
         foot(sl, n); });
+      var bx = bub(p); if (bx) { var bs = X.addSlide(); bs.background = { color: PAPER }; n++;
+        bs.addShape(X.ShapeType.rect, { x: 0, y: 0, w: 13.33, h: 0.16, fill: { color: ORG }, line: { color: ORG } });
+        bs.addText("\ud83e\udee7  Money, happiness and visitors", { x: 0.5, y: 0.35, w: 12, h: 0.6, fontSize: 22, bold: true, color: INK, fontFace: FONT });
+        [[bx.spend ? PUBubble.money(bx.spend) : "\u2014", "spent"], [bx.rating != null ? bx.rating.toFixed(1) : "\u2014", "of 5 from residents"], [bx.visitors ? bx.visitors.toLocaleString() : "\u2014", "visitors counted"]].forEach(function (f, j) {
+          var x = 0.5 + j * 4.15; bs.addShape(X.ShapeType.roundRect, { x: x, y: 1.4, w: 3.9, h: 2.4, fill: { color: "FDF3E6" }, line: { color: "F3E1C8" }, rectRadius: 0.15 });
+          bs.addText(String(f[0]), { x: x, y: 1.6, w: 3.9, h: 1.3, fontSize: 50, bold: true, color: "B45309", align: "center", fontFace: FONT });
+          bs.addText(f[1], { x: x + 0.2, y: 2.9, w: 3.5, h: 0.6, fontSize: 16, color: INK, align: "center", fontFace: FONT }); });
+        bs.addText(bubLines(bx).map(function (l) { return { text: l, options: { bullet: true, breakLine: true } }; }), { x: 0.5, y: 4.2, w: 12.3, h: 2.4, fontSize: 16, color: INK, valign: "top", fontFace: FONT });
+        foot(bs, n); }
       for (var i = 0; i < tms.length && i < 9; i += 3) { var ts = X.addSlide(); ts.background = { color: "FDF8F2" }; n++;
         ts.addText("In their words", { x: 0.5, y: 0.4, w: 12, h: 0.8, fontSize: 32, bold: true, color: INK, fontFace: FONT });
         tms.slice(i, i + 3).forEach(function (m, j) { var y = 1.45 + j * 1.85;
@@ -263,6 +280,10 @@
         (hl.length ? '<ul class="imp-hl">' + hl.join("") + "</ul>" : "") + bars + "</div>" +
         (ph ? '<figure class="imp-photo"><img alt="" data-area="' + a.id + '" data-src="' + esc(ph.id) + '"><figcaption>' + esc(ph.title) + (ph.place ? " · " + esc(ph.place) : "") +
           (canEdit && window.PUBlur ? ' <button class="imp-ed noprint" data-blur="' + a.id + '" data-ph="' + esc(ph.id) + '" type="button">🙂 Blur faces</button>' : "") + "</figcaption></figure>" : "<div></div>") + "</div></section>"; });
+    var bx = bub(p); if (bx) h += '<section class="imp-area" data-area="bubble"><div class="imp-head"><i>\ud83e\udee7</i><h2>Money, happiness and visitors</h2></div><div class="imp-stats">' +
+      (bx.spend ? '<span>' + esc(PUBubble.money(bx.spend)) + " spent</span>" : "") + (bx.rating != null ? "<span>\ud83d\ude42 " + bx.rating.toFixed(1) + " of 5 from " + bx.ratings + " resident rating" + (bx.ratings === 1 ? "" : "s") + "</span>" : "") + (bx.visitors ? "<span>" + bx.visitors.toLocaleString() + " visitors counted</span>" : "") + "</div>" +
+      '<ul class="imp-hl">' + bubLines(bx).map(function (l) { return "<li>" + esc(l) + "</li>"; }).join("") + '</ul><p class="sub" style="font-size:11.5px">From 80238Bubble.</p></section>';
+    else if (window.PUBubble && !PUBubble.ready()) PUBubble.load().then(function (d) { if (d && cur === p && document.querySelector(".imp-area")) render(p); });
     var tms = tmIn(p), areaName = function (id) { var z = AREAS.filter(function (q) { return q.id === id; })[0]; return z ? z.name : ""; };
     h += '<section class="imp-area imp-tm"><div class="imp-head"><i>💬</i><h2>In their words</h2>' + (canEdit ? '<button class="imp-ed noprint" id="tmAdd" type="button">＋ Testimonial</button>' : "") + "</div>" +
       (tms.length ? tms.map(function (m) { return '<blockquote class="imp-q">“' + esc(m.label) + '”<small>— ' + esc(tmWho(m)) + (areaName((m.props || {}).area) ? " · " + esc(areaName(m.props.area)) : "") +

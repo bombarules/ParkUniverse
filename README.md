@@ -242,6 +242,16 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.39.0
+- **Linked with 80238Bubble.** Park Universe now reads 80238Bubble's data (signed-in team members only; photos are never downloaded):
+  - **Park card**: 🫧 *Open in 80238Bubble* plus that park's money spent this year, resident happiness, visitors counted and open 80238Bubble issues.
+  - **One list of places**: a place removed in 80238Bubble is hidden here too. Putting it back (Places → Removed places) puts it back in both apps.
+  - **Storm screen**: "🫧 cleared 7:42 AM by … in 80238Bubble" next to each park during a storm.
+  - **Facilities Monthly Impact**: a *Money, happiness and visitors* section and slide.
+  - **Links**: `#park=<park-name>` opens a park's card (80238Bubble's *Open in Park Universe* uses it).
+  - Problem reports from 80238Bubble arrive in **Reports from residents** like the park-sign reports.
+- **Bomba**: new `bubble` tool (pu-mcp 1.9.0) for spending, happiness and visitor numbers.
+
 ## v2.38.2
 - Bubble is now called by its new name, **80238Bubble**, everywhere in the app (menu: Map look: 80238Bubble 3D).
 

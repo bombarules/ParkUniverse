@@ -445,6 +445,7 @@ function showCard(i){var p=PL[i],c=catOf(p),q=p.addr||(p.n+", Central Park, Denv
   if(p.custom){$("cEd").hidden=false;$("cEd").onclick=function(){propForm(p)}}
   else if(window.PUAssets&&PUAssets.saveFix&&!(window.PUOps&&PUOps.util&&PUOps.util.ro())){$("cHide").hidden=false;$("cHide").onclick=function(){hidePlace(p.n)}}
   $("cSrc").textContent=p.custom?(p.geo==="approx"||p.geo==="todo"?"Pin: approximate \u2014 tap \ud83d\udccd to place it exactly":p.geo==="exact"?"Pin: exact location \u00b7 tap \u270e to edit":"Added property \u00b7 tap \u270e to edit"):p.src===2?"Pin: exact location":p.src===1?"Pin: from the street address":"Pin: approximate \u2014 tap \ud83d\udccd to place it exactly";
+  if(window.PUBubble)try{PUBubble.decorateCard(p,el)}catch(e){}
   if(window.PUOps)try{PUOps.decorateCard(p,i,el)}catch(e){}
   el.hidden=false;dockH();
 }
@@ -638,6 +639,7 @@ setInterval(function(){if(map&&look==="real"&&light==="auto"&&map.isStyleLoaded(
 function mergePlaces(){if(!window.PUAssets)return;var selId=PL[sel]?PL[sel].custom:null,selName=PL[sel]&&!PL[sel].custom?PL[sel].n:null,n0=PL.length;
   MASTER.forEach(function(m){m.hidden=false});
   if(PUAssets.fixes)PUAssets.fixes().forEach(function(f){for(var k=0;k<BASE;k++)if(MASTER[k].n===f.label){if(f.props&&f.props.hidden)MASTER[k].hidden=true;if(f.lng!=null){MASTER[k].ll=[f.lng,f.lat];MASTER[k].src=2}if(f.props&&f.props.rot!=null)MASTER[k].rot=+f.props.rot;if(f.props&&f.props.field)MASTER[k].field=f.props.field;break}});
+  if(window.PUBubble)for(var kb=0;kb<BASE;kb++)if(PUBubble.gone(MASTER[kb].n))MASTER[kb].hidden=true;   /* removed in 80238Bubble (v2.39.0) */
   PL.length=0;MASTER.forEach(function(m){if(!m.hidden)PL.push(m)});
   PUAssets.places().filter(function(a){return a.lng!=null}).sort(function(a,b){return (a.created||0)-(b.created||0)}).forEach(function(a){var pr=a.props||{},c=CAT[pr.cat]?pr.cat:"other";
     PL.push({n:a.label||"New property",cat:c,am:pr.am||"",addr:pr.addr||"",mca:pr.mca||"",ll:[a.lng,a.lat],src:2,pool:c==="pool",custom:a.id,geo:pr.geo||"",rot:pr.rot!=null&&pr.rot!==""?+pr.rot:undefined,field:pr.field||undefined})});
@@ -647,7 +649,7 @@ function mergePlaces(){if(!window.PUAssets)return;var selId=PL[sel]?PL[sel].cust
 /* remove a built-in park or pool from the map for the whole team (its items, reports and history stay); bring it back from Places */
 function hidePlace(n){if(!confirm("Remove "+n+" from the map for the whole team?\n\nIts mapped items, reports and history stay. You can put it back any time: Places \u2192 Removed places."))return;
   PUAssets.saveFix(n,null,null,{hidden:true}).then(function(){closeCard();toast(n+" removed from the map. Places \u2192 Removed places puts it back.",4200)},function(){})}
-function showPlace(n){PUAssets.saveFix(n,null,null,{hidden:false}).then(function(){toast(n+" is back on the map.");if(!$("sheet").hidden)drawList()},function(){})}
+function showPlace(n){PUAssets.saveFix(n,null,null,{hidden:false}).then(function(){if(window.PUBubble&&PUBubble.gone(n))PUBubble.restore(n).then(mergePlaces);toast(n+" is back on the map.");if(!$("sheet").hidden)drawList()},function(){})}
 function uniqueName(n,except){n=String(n||"").trim();return !PL.some(function(p){return p.n.toLowerCase()===n.toLowerCase()&&p.custom!==except})}
 /* add / edit a property */
 function propForm(p){closeAll();closeCard();var editing=!!(p&&p.custom),d=document.getElementById("propSheet");
@@ -708,7 +710,7 @@ window.__pu={PL:PL,pick:pick,tourStart:tourStart,tour:function(){return tour},ro
 var namesOn=true;function setNames(on){namesOn=on;if(!map)return;["pu-label","pu-sel-label","pu-dot","pu-glow"].forEach(function(id){if(map.getLayer(id))map.setLayoutProperty(id,"visibility",on?"visible":"none")})}
 function setTempLook(l){if(look===l)return;if(!prevLook)prevLook=look;look=l;sat=look==="sat";if(map)map.setStyle(styleFor())}
 function restoreLook(){if(prevLook){look=prevLook;prevLook=null;sat=look==="sat";if(map)map.setStyle(styleFor())}}
-window.PU={openSnowRules:function(i){openSnow(i)},map:function(){return map},look:function(){return look},setTempLook:setTempLook,restoreLook:restoreLook,setNames:setNames,PL:PL,pick:pick,openApps:function(){openApps()},selected:function(){return sel},toast:toast,padFor:padFor,std:function(){return look==="real"&&!offMode},offline:function(){return offMode},previewOffline:previewOffline,previewing:function(){return offPreview},reloadOffline:function(){if(offMode&&map)map.setStyle(styleFor(),{diff:false})},moveMode:moveMode,
+window.PU={openSnowRules:function(i){openSnow(i)},map:function(){return map},look:function(){return look},setTempLook:setTempLook,restoreLook:restoreLook,setNames:setNames,PL:PL,pick:pick,openApps:function(){openApps()},selected:function(){return sel},toast:toast,padFor:padFor,std:function(){return look==="real"&&!offMode},offline:function(){return offMode},previewOffline:previewOffline,previewing:function(){return offPreview},reloadOffline:function(){if(offMode&&map)map.setStyle(styleFor(),{diff:false})},moveMode:moveMode,mergePlaces:function(){mergePlaces()},
   closeAll:function(){closeMenu();closeSheet();closeApps();$("snow").hidden=true;closeCard();if(tour)tourStop()}};
 })();
 </script>
@@ -730,5 +732,6 @@ window.PU={openSnowRules:function(i){openSnow(i)},map:function(){return map},loo
 <script src="signature.js"></script>
 <script src="faceblur.js"></script>
 <script src="quickadd.js"></script>
+<script src="bubble.js"></script>
 <script src="icons3d.js"></script>
 </body></html>

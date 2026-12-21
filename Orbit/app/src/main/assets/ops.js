@@ -397,12 +397,14 @@
       (ro() ? "" : '<div class="as-act">' + (ended ? '<button id="rnRe">Reopen</button>' : '<button class="p" id="rnEnd">' + (KIND[k].pool || k !== "storm" ? "Mark finished" : "End storm") + '</button>') + '<button class="d" id="rnDel">Delete</button></div>');
     if (k === "storm") { var ut = usageTot(run), uc = costOf(ut); if (ut.hours || ut.bags) $("rnRows").insertAdjacentHTML("beforebegin", '<p class="src" style="margin:2px 0 6px">\u23f1 ' + ut.hours + " crew hours \u00b7 \ud83e\uddc2 " + ut.bags + " bags of ice melt" + (uc != null ? " \u00b7 about " + money(uc) : "") + "</p>"); }
     $("rnQ").value = runQ; $("rnQ").oninput = function () { runQ = this.value; rows(); };
+    if (k === "storm" && window.PUBubble && !ended) PUBubble.load(true).then(function (d) { if (d && $("rnRows")) rows(); });
     function rows() { var box = $("rnRows"), q = runQ.trim().toLowerCase(); box.innerHTML = "";
       var list = parks.filter(function (p) { return !q || p.n.toLowerCase().indexOf(q) >= 0; });
       list = nearSort(list, function (p) { return p.n; }); if (!(A.me && A.me())) list.sort(function (x, y) { return (y.mapped - x.mapped) || x.n.localeCompare(y.n); });
       list.sort(function (x, y) { return (x.all && x.done === x.all ? 1 : 0) - (y.all && y.done === y.all ? 1 : 0); });
       list.forEach(function (p) { var r = document.createElement("button"); r.className = "op-row", r.innerHTML = "<span><b></b><small></small></span>" + '<span class="when ' + (p.done === p.all ? "ok" : p.done ? "soon" : "") + '">' + (p.done || p.mapped ? p.done + " / " + p.all : "not yet") + "</span>";
         r.querySelector("b").textContent = p.n; r.querySelector("small").textContent = (p.mapped ? plural(p.all - (hasMail(p.n) ? 1 : 0), "mapped item") : "nothing mapped") + (hasMail(p.n) ? " \u00b7 mailboxes" : "");
+        if (k === "storm" && window.PUBubble) { var bc = PUBubble.cleared(p.n, run.props.started, run.props.ended); if (bc) r.querySelector("small").textContent += " \u00b7 \ud83e\udee7 cleared " + new Date(bc.at).toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) + (bc.by ? " by " + bc.by : "") + " in 80238Bubble"; }
         r.onclick = function () { push(screenRunPark(run.id, p.n)); }; box.appendChild(r); });
       if (!list.length) box.innerHTML = '<div class="empty">No park matches.</div>'; }
     rows(); if (k === "storm") costBox(b);
@@ -895,6 +897,8 @@
   function hashGo() { var h = location.hash || ""; if (!h || h === "#") return; var m;
     if (h === "#due") go("due"); else if (h === "#tasks") go("tasks"); else if (h === "#storm") go("storm"); else if (h === "#irrigation") go("irrigation"); else if (h === "#work") go("hub"); else if (h === "#tags") go("tags"); else if (h === "#summary") go("summary");
     else if ((m = /^#tool=([a-z0-9-]+)$/.exec(h)) && EXTRA.some(function (x) { return x.id === m[1]; })) go(m[1]);
+    else if ((m = /^#park=([a-z0-9-]+)$/.exec(h))) { var pl = (window.PU && PU.PL) || [], ix = -1; pl.forEach(function (q, j) { if (ix < 0 && String(q.n).toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") === m[1]) ix = j; });
+      if (ix < 0 || !(window.PU && PU.pick)) return; PU.pick(ix); }
     else if ((m = /^#asset=(.+)$/.exec(h))) { var a = A.byId(decodeURIComponent(m[1])); if (a) A.openAsset(a.id, true); else return; } else return;
     try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {} }
   window.bombaOpen = function (what) { go(what === "due" || what === "tasks" || what === "storm" ? what : "hub"); };
