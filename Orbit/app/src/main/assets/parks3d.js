@@ -221,7 +221,7 @@
       used.push([0, 0, Math.max(pw, pd) * .75]);
     }
 
-    /* --- amenities from Bubble --- */
+    /* --- amenities from 80238Bubble --- */
     if (has(p, /Playground|Play area|Play structures/)) { var sp = spot(6.5, 2, rad * .75); if (sp) playground(sp[0], sp[1]); }
     if (has(p, /Basketball/)) { var sb = spot(9, 0, rad * .8); if (sb) court(sb[0], sb[1], "basket", 0); }
     if (has(p, /Pickleball/)) { var spk = spot(10, 0, rad * .85); if (spk) court(spk[0], spk[1], "pickle", 0); }

@@ -24,16 +24,16 @@ All of them join the same wall: same wall code = same screens. See CONNECTING.md
 - The build recipe (`.github/workflows/build.yml`) is the one file a zip upload never changes. Edit it on GitHub by hand.
 
 ## The 3D map (Park Universe home)
-- **Bubble 3D** (default): Bubble's Mapbox street map tilted into 3D with standing buildings, the same coloured park dots and names, low-poly trees and the park models.
+- **80238Bubble 3D** (default): 80238Bubble's Mapbox street map tilted into 3D with standing buildings, the same coloured park dots and names, low-poly trees and the park models.
 - **Realistic 3D**: Mapbox's real 3D buildings, trees, roads, shops and companies.
   **Satellite** (menu ⋮): aerial photo with 3D buildings, plus low-poly trees grown from the real parks and streets.
-- Every park and pool has a MetroGovernor-style 3D model built from its real amenity list in Bubble
+- Every park and pool has a MetroGovernor-style 3D model built from its real amenity list in 80238Bubble
   (benches, playgrounds, courts, pergolas, grills, fire pits, garden plots and more). Lamps glow at night.
 - **Fly over** tours all 79 places; the Places list can tour just pools, saved places or a filter.
 - Files: `Orbit/app/src/main/assets/index.html` (map, parks and pools lists), `parks3d.js` (3D models),
   `assets.js` (asset inventory), `vendor/` (Mapbox + three.js, built in).
 - To add or fix a park: edit `var P=` (parks) or `var POOLS=` (pools) in `index.html`.
-- The Mapbox key must allow `https://bombarules.github.io` (same key as Bubble). The app loads its pages
+- The Mapbox key must allow `https://bombarules.github.io` (same key as 80238Bubble). The app loads its pages
   from that address inside the phone.
 
 ## Asset inventory
@@ -241,6 +241,9 @@ Work → **Add to the map**:
 ## Tag scanners (v2.9)
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
+
+## v2.38.2
+- Bubble is now called by its new name, **80238Bubble**, everywhere in the app (menu: Map look: 80238Bubble 3D).
 
 ## v2.38.1
 - Two new record types from the ParkPoolCheck phone app (v2.7) are known now, so they stay off the map and asset lists: **Vault pack** (one record the BombaVault refresh saves for the phone: how-tos, repeat problems, equipment service dates, season playbooks, today's route) and **Equipment service** (a "Serviced" tap on the phone, which the vault adds to that equipment's Service log).

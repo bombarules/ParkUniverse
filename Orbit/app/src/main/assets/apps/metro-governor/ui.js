@@ -358,7 +358,7 @@ function renderPanel(){
     h+='<h3>Save code</h3><p>Copy this code to move your term to another phone, or paste one in to load it.</p><textarea id="saveCode" spellcheck="false"></textarea><div class="btns"><button class="btn ghost" data-act="export">Show my code</button><button class="btn ghost" data-act="import">Load pasted code</button></div>';
     if(!IN_APP) h+='<h3>Android app</h3><p>Install Metro Governor on an Android phone. Your browser term and the app keep separate saves; use a save code to move between them.</p><div class="btns"><a class="btn" href="'+APK_URL+'" rel="noopener" data-act="apk">Download MetroGovernor.apk</a></div>';
     h+='<h3>New term</h3><div class="btns"><button class="btn ghost" data-act="reset">Start over</button></div>';
-    h+='<h3>Built from your repos</h3><p>Bubble: the 72 places and the Mapbox maps. ParkCommand: the seven pools, weather holds and the Barlow fonts. AquaticsTech: pool plant upkeep and parts log. VoluntTold: field reports and volunteer days. bomba-live: the Bomba Live news channel. Orbit, ParkCommand and Bubble: the Android build setup.</p>';
+    h+='<h3>Built from your repos</h3><p>80238Bubble: the 72 places and the Mapbox maps. ParkCommand: the seven pools, weather holds and the Barlow fonts. AquaticsTech: pool plant upkeep and parts log. VoluntTold: field reports and volunteer days. bomba-live: the Bomba Live news channel. Orbit, ParkCommand and 80238Bubble: the Android build setup.</p>';
   }
   $("pTitle").textContent=title; $("pBody").innerHTML=h;
   if(name==="settings"&&UI._code) $("saveCode").value=UI._code;
@@ -520,7 +520,7 @@ $("regionClose").addEventListener("click",closeRegion);
 $("openRegion").addEventListener("click",openRegion);
 $("office").addEventListener("click",openRegion);
 
-/* ---------- parks atlas (real places from Bubble on Mapbox streets) ---------- */
+/* ---------- parks atlas (real places from 80238Bubble on Mapbox streets) ---------- */
 var amap=null, amk=[], sat=false;
 function openAtlas(){
   $("atlas").classList.remove("hidden");
