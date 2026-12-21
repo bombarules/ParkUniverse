@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.38.1
+- Two new record types from the ParkPoolCheck phone app (v2.7) are known now, so they stay off the map and asset lists: **Vault pack** (one record the BombaVault refresh saves for the phone: how-tos, repeat problems, equipment service dates, season playbooks, today's route) and **Equipment service** (a "Serviced" tap on the phone, which the vault adds to that equipment's Service log).
+
 ## v2.38.0
 - **📖 Guide** on the irrigation and pool checklists opens the matching note in your Obsidian vault (BombaVault): the Fall blowout or Spring startup playbook, the Pool opening playbook, or that pool's winterizing page. Tap *change* under it if your vault has another name.
 
