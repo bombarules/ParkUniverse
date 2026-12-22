@@ -11,8 +11,8 @@ android {
         applicationId 'com.orbit.hub'
         minSdk 26
         targetSdk 34
-        versionCode 114
-        versionName '2.41.13'
+        versionCode 115
+        versionName '2.41.14'
         ndk {
             // The WebRTC library ships every CPU type; phones only need these two.
             abiFilters 'arm64-v8a', 'armeabi-v7a'

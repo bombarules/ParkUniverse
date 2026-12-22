@@ -242,6 +242,12 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.14
+- **Start view**: opens on the view picked on the phone, Quebec St to Peoria St, and the globe button returns to it.
+- The ⋮ menu, the bell list and the + menu open centered just above the bottom bar, on phones and computers.
+- **Log out** in the ⋮ menu. It logs out this device only.
+- The map no longer moves by itself after loading, so it can be dragged right away on the web page.
+
 ## v2.41.13
 - **Start view**: the map opens flat, north up, with every place centered above the dock. The globe button returns to the same view.
 
