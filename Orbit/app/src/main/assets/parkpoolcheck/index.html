@@ -669,7 +669,7 @@ async function puGet(token) {
 }
 // Issues go to ParkUniverse as Field Reports ("frrep" items), the same record the Field Reports app makes.
 // Field Reports hold one photo, inline: the first photo goes there (1200 px), the rest are listed in the notes.
-const FR_CAT = {"Trash full": ["Trash Cans", "Low"], "Graffiti": ["Graffiti", "Medium"], "Broken bench": ["Parks", "Medium"], "Leak": ["Water irrigation", "Medium"], "Light out": ["Electrical", "Medium"], "Dog waste": ["Parks", "Low"], "Playground": ["Playground", "Medium"], "Sign damaged": ["Signs", "Low"], "Pool problem": ["Pools", "Medium"], "Event": ["Events", "Low"], "Other": ["Parks", "Medium"]};
+const FR_CAT = {"Trash full": ["Trash Cans", "Low"], "Graffiti": ["Graffiti", "Medium"], "Broken bench": ["Parks", "Medium"], "Leak": ["Water irrigation", "Medium"], "Light out": ["Electrical", "Medium"], "Dog waste": ["Parks", "Low"], "Playground": ["Playground", "Medium"], "Sign damaged": ["Signs", "Low"], "Pool problem": ["Pools", "Medium"], "Event": ["Events", "Low"], "Snow": ["Snow", "Low"], "Other": ["Parks", "Medium"]};
 async function frPhoto(name) {
   const r = await PH.get(name).catch(() => null); if (!r) return "";
   const u = URL.createObjectURL(r.blob);
@@ -679,9 +679,9 @@ async function frPhoto(name) {
 async function puSendIssues(token, uid) {
   let n = 0, fail = null;
   for (const q of [...D.park.iq]) {
-    const qs = SITES.find(x => x.name === q.site), cm0 = FR_CAT[q.issue] || FR_CAT.Other, cm = (qs && qs.type === "Pool") || /\bpool$/i.test(q.site) ? ["Pools", cm0[1]] : cm0, loc = puName(q.site), title = ((q.repeat >= 3 ? "Repeat (" + q.repeat + "x in 90 days): " : "") + q.issue + (q.note ? ": " + q.note.split("\n")[0] : "")).slice(0, 70);
+    const qs = SITES.find(x => x.name === q.site), cm0 = FR_CAT[q.issue] || FR_CAT.Other, cm = !q.snow && (qs && qs.type === "Pool") || !q.snow && /\bpool$/i.test(q.site) ? ["Pools", cm0[1]] : cm0, loc = puName(q.site), title = (q.snow ? "Snow" + (q.snow === "?" ? "" : ": " + q.snow + " in") : (q.repeat >= 3 ? "Repeat (" + q.repeat + "x in 90 days): " : "") + q.issue + (q.note ? ": " + q.note.split("\n")[0] : "")).slice(0, 70);
     const photo = q.photos.length ? await frPhoto(q.photos[0]) : "";
-    const notes = [q.zone ? "Zone: " + q.zone : "", q.note, "From Park Pool Check (phone) by " + (D.name || "phone"), q.photos.length > 1 ? "All " + q.photos.length + " photos are saved with this report in ParkUniverse's photos." : ""].filter(Boolean).join("\n");
+    const notes = [q.zone ? "Zone: " + q.zone : "", q.note, q.snow && q.snow !== "?" ? "Snow depth: " + q.snow + " in" : "", "From Park Pool Check (phone) by " + (D.name || "phone"), q.photos.length > 1 ? "All " + q.photos.length + " photos are saved with this report in ParkUniverse's photos." : ""].filter(Boolean).join("\n");
     const doc = {created: new Date(q.t).toISOString(), by: uid, cat: cm[0], title, pri: q.repeat >= 3 ? "High" : cm[1], loc, contractor: "", resp: "", cn: "", cc: "", cp: "", ce: "", notes, photo}; if (q.zone) doc.zone = q.zone; if (q.star && photo) doc.star = true;
     // The report goes first: ParkUniverse only takes a photo record for a report it already has.
     const fid = "fr_" + q.id, pics = []; for (const nm of q.photos) { const pr = await PH.get(nm).catch(() => null); if (pr) pics.push([q.photos.indexOf(nm) + 1, pr]); }
@@ -696,8 +696,12 @@ async function puSendIssues(token, uid) {
         if (!up.ok) throw new Error("photo (" + up.status + ")");
         const pw = await puReq("POST", "/rest/v1/photos", [{id: pid, item_id: fid, path, taken_at: new Date(pr.t || q.t).toISOString(), lat: q.lat, lng: q.lon, acc: null}], token, "resolution=merge-duplicates,return=minimal");
         if (pw.code < 200 || pw.code >= 300) throw new Error("photo (" + pw.code + ")"); }
+      if (q.snow) { const t = new Date(q.t + 1000).toISOString();   // a snow record is not a problem to fix, so it arrives Done
+        const f = await puPost([{id: "fu_ph" + q.id, layer: "work", type: "frupd", label: "Done", notes: null, props: {doc: {reportId: q.id, status: "Done", note: "Snow record, nothing to fix", by: uid, created: t}}, deleted: false, created_at: t}], token, "resolution=ignore-duplicates,return=minimal", "Snow record");
+        if (f.code < 200 || f.code >= 300 || f.held) throw new Error("(" + f.code + ")"); }
     } catch (x) { fail = fail || x; continue; }   // one stuck issue never holds up the others; it stays queued
     sentMark("is", [q.us, q.clock, q.site, q.issue, q.note].join("|"));
+    if (q.snow && !D.keepAfterSync) q.photos.forEach(nm => PH.del(nm).catch(() => {}));
     D.park.iq = D.park.iq.filter(x => x.id !== q.id); save(); n++;
   }
   if (fail) throw fail;
@@ -1516,7 +1520,7 @@ function visitCard() {
   const c = D.park.cur; if (!c) return "";
   const s = SITES[c.i], d = dTo("park", c.i);
   return `<div class="card visit"><div class="small">Checked in since ${esc(c.arrived)} · ${Math.floor((Date.now() - c.ts) / 6e4)} min${d >= 0 ? " · " + fmtDist(d) + " away" : ""}</div>
-  <div class="big">${esc(s.name)}</div><div class="small muted">${esc(s.type)}${s.play ? ", playground" : ""}${c.note ? " · note saved" : ""}${c.snow ? " · snow " + esc(c.snow) + " in" : ""}</div>
+  <div class="big">${esc(s.name)}</div><div class="small muted">${esc(s.type)}${s.play ? ", playground" : ""}${c.note ? " · note saved" : ""}${c.snow ? " · snow " + esc(c.snow) + " in" : ""}${c.snowN ? " · " + c.snowN + " snow photo" + (c.snowN === 1 ? "" : "s") : ""}</div>
   <div class="grid"><button class="btn" data-a="issue">${ic("warn")}Report issue</button><button class="btn" data-a="safety">${ic("shield")}Safety check</button>
   <button class="btn" data-a="note">${ic("note")}${c.note ? "Edit note" : "Note"}</button><button class="btn" data-a="snow">${ic("snow")}Snow depth</button>
   <button class="btn" data-site="${c.i}">${ic("check")}${openTasks(c.i).length ? "Tasks (" + openTasks(c.i).length + ")" : "Park info"}</button><button class="btn" data-a="tm" data-i="${c.i}">${ic("people")}Resident said…</button>
@@ -1793,7 +1797,13 @@ const SH = {
     return {title: "Safety check", ans: Array(n).fill(1), html() { return `${CHECKS.slice(0, n).map((c, k) => `<div class="pf"><b>${esc(c)}</b><div class="seg"><button data-pf="${k}:1" class="${this.ans[k] === 1 ? "on" : ""}">Pass</button><button data-pf="${k}:2" class="${this.ans[k] === 2 ? "on fail" : ""}">Fail</button></div></div>`).join("")}<label class="f">Note (optional)<textarea id="cNote"></textarea></label>${micBtn("cNote")}<button class="btn pri full" style="margin-top:12px" data-a="checkSave">Save safety check</button>`; }};
   },
   note() { return {title: "Visit note", focus: 1, html: () => `<label class="f">Saved with this visit's check-in row<textarea id="vNote">${esc(D.park.cur.note)}</textarea></label>${micBtn("vNote")}<button class="btn pri full" style="margin-top:12px" data-a="noteSave">Save note</button>`}; },
-  snow() { return {title: "Snow depth", focus: 1, html: () => `${fld("vSnow", "Inches", D.park.cur.snow)}<button class="btn pri full" style="margin-top:12px" data-a="snowSave">Save</button>`}; },
+  // v2.10: snow photos. They go to Park Universe as a "Snow" report with the depth, already marked Done (a record, not a problem).
+  snow() { return {title: "Snow depth", focus: 1, snow: 1, photos: [], depth: D.park.cur.snow, html() { const n = this.photos.length, had = D.park.cur.snowN || 0; return `${fld("vSnow", "Inches", this.depth)}
+    <h3>Photos${n ? " (" + n + ")" : ""}</h3>${had ? `<div class="small muted">${had} already saved for this visit</div>` : ""}
+    <div class="thumbs" style="justify-content:center">${this.photos.map((p, k) => `<div class="thumb"><img src="${p.url}" alt="Snow photo ${k + 1}"><button class="rm" data-rmph="${k}" aria-label="Remove photo ${k + 1}">×</button></div>`).join("")}</div>
+    <div class="grid" style="margin-top:8px"><label class="btn">${ic("camera")}Take photo<input type="file" id="phCam" accept="image/*" capture="environment" hidden></label><label class="btn">${ic("image")}From gallery<input type="file" id="phLib" accept="image/*" multiple hidden></label></div>
+    <div class="small muted" id="phMsg" style="min-height:18px"></div>
+    <button class="btn pri full" style="margin-top:12px" data-a="snowSave">Save${n ? " with " + n + " photo" + (n === 1 ? "" : "s") : ""}</button>`; }}; },
   pu() { return {title: "Sync with ParkUniverse", html: () => `${fld("puE", "Email", D.email, "email")}<label class="f">Password<input id="puP" type="password" autocomplete="current-password"></label><label class="pf" style="grid-template-columns:auto auto;justify-content:center;gap:10px"><input type="checkbox" id="puStay" ${D.stay !== false ? "checked" : ""} style="width:24px;height:24px"><span>Stay signed in</span></label><button class="btn pri full" style="margin-top:12px" data-a="puGo">${ic("send")}Sync</button><div id="puMsg" class="note"></div>`}; },
   reading() { const L = latest(curPool) || {}; return {title: "Reading · " + POOLS[curPool].name, html: () => `<div class="two">${fld("rFc", "Free Cl (ppm)", "")}${fld("rCc", "Comb Cl (ppm)", "")}${fld("rPh", "pH", "")}${fld("rT", "Temp °F", "", "numeric")}</div><label class="f">Note<input id="rN"></label><div class="note">Last: FC ${fv(L.fc) || "–"}, CC ${fv(L.cc) || "–"}, pH ${fv(L.ph) || "–"}. Range FC ${fv(S().fcLo)}–${fv(S().fcHi)}, pH ${fv(S().phLo)}–${fv(S().phHi)}, CC under ${fv(S().ccMax)}.</div><div id="fErr" class="note c2"></div><button class="btn pri full" style="margin-top:12px" data-a="readSave">Save reading</button>`}; },
   status() { return {title: "Status · " + POOLS[curPool].name, html: () => `<div class="list">${[1, 0, 2].map(s => `<button class="item" data-st="${s}"><div class="t"><div class="n">${STAT[s]}</div></div>${pstat(curPool) === s ? `<span class="pill ok">now</span>` : ""}</button>`).join("")}</div>`}; },
@@ -1836,7 +1846,15 @@ const A = {
     else toast("Issue saved: " + ISSUES[k] + (names.length ? ", " + names.length + " photo" + (names.length === 1 ? "" : "s") : "")); render(); },
   checkSave() { const a = sheet.ans, fail = a.includes(2), s = stamp(); const r = [s.us, s.clock, SITES[D.park.cur.i].name, fail ? "Fail" : "Pass"]; for (let k = 0; k < 5; k++) r.push(k < a.length ? (a[k] === 2 ? "Fail" : "Pass") : ""); r.push(val("cNote").trim()); D.rows.checks.push(r); D.park.log.c.push([Date.now(), r[2], fail ? 0 : 1]); (D.park.cq = D.park.cq || []).push({t: Date.now(), row: r.slice()}); save(); close(); toast("Safety check saved: " + (fail ? "Fail" : "Pass")); render(); },
   noteSave() { D.park.cur.note = val("vNote").trim().replace(/\n/g, " "); save(); close(); toast("Note saved"); render(); },
-  snowSave() { const v = val("vSnow").trim(); if (v && !/^\d{1,3}(\.\d+)?$/.test(v)) { toast("Snow depth: a number like 6 or 6.5", true); return; } D.park.cur.snow = v; save(); close(); toast(v ? "Snow depth " + v + " in" : "Snow depth cleared"); render(); },
+  async snowSave(e) { const v = val("vSnow").trim(); if (v && !/^\d{1,3}(\.\d+)?$/.test(v)) { toast("Snow depth: a number like 6 or 6.5", true); return; }
+    const c = D.park.cur, ph = sheet.photos || [], s = stamp(), site = SITES[c.i].name, names = [];
+    if (ph.length) { e.target.disabled = true; const tag = Date.now().toString(36).slice(-4);
+      try { for (let n = 0; n < ph.length; n++) { const name = `${slug(site)}_${s.iso}_${s.hm.replace(":", "")}_snow_${tag}_${n + 1}.jpg`;
+          await PH.put({name, blob: ph[n].blob, t: Date.now(), site, issue: "Snow", lat: pos ? pos.lat : null, lon: pos ? pos.lon : null}); urlCache[name] = ph[n].url; names.push(name); } }
+      catch (x) { e.target.disabled = false; toast("Photos not saved: phone storage full?", true); return; }
+      (D.park.iq = D.park.iq || []).push({id: "sn" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), us: s.us, clock: s.clock, site, issue: "Snow", note: "", snow: v || "?", photos: names, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, repeat: 0, zone: "", star: false});
+      c.snowN = (c.snowN || 0) + names.length; }
+    c.snow = v; save(); close(); toast((v ? "Snow depth " + v + " in" : names.length ? "Snow" : "Snow depth cleared") + (names.length ? ", " + names.length + " photo" + (names.length === 1 ? "" : "s") + " saved" : "")); render(); },
   stormStart() { const t = Date.now(); D.park.storm = {id: "run-" + t.toString(36) + Math.random().toString(36).slice(2, 7), start: t, pu: ""}; save(); toast("Storm started"); render(); },
   stormEnd(e) { if (!e.target.dataset.armed) { e.target.dataset.armed = 1; e.target.textContent = "Press again to end the storm"; return; } D.park.storm = null; save(); toast("Storm ended"); render(); },
   async pu(e) { if (!puShared()) return open(SH.pu()); if (autoBusy) return; autoBusy = true; toast("Syncing…"); if (e && e.target) e.target.disabled = true;
@@ -2071,7 +2089,7 @@ document.addEventListener("click", e => {
   const mb = e.target.closest("[data-mic]"); if (mb) return micGo(mb);
   const t = e.target.closest("[data-fix],[data-rmph],[data-view],[data-a],[data-go],[data-site],[data-f],[data-pool],[data-dl],[data-sh],[data-pf],[data-st],[data-tk],[data-inc-start]"); if (!t) return;
   const d = t.dataset;
-  if (d.rmph) { sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); }
+  if (d.rmph) { if (sheet.snow) { sheet.depth = val("vSnow"); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); }
   if (d.fix) return open(SH.fix(d.fix));
   if (d.view) return open(SH.photo(d.view));
   if (d.a) { if (d.a === "bg" && e.target !== t) return; A[d.a] && A[d.a](e); return; }
@@ -2090,9 +2108,9 @@ document.addEventListener("input", e => { if (e.target.id === "q") { q = e.targe
 document.addEventListener("change", async e => {
   if ((e.target.id === "phCam" || e.target.id === "phLib") && sheet && sheet.photos) {
     const files = [...e.target.files]; if (!files.length) return;
-    sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value;
+    const sn = sheet.snow; if (sn) { sheet.depth = val("vSnow"); sheet.focus = 0; } else { sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; }
     const m = $("phMsg"); if (m) m.textContent = "Shrinking " + files.length + " photo" + (files.length === 1 ? "" : "s") + "…";
-    const site = D.park.cur ? SITES[D.park.cur.i].name : "", what = ISSUES[sheet.pick] || "";
+    const site = D.park.cur ? SITES[D.park.cur.i].name : "", what = sn ? "Snow" + (sheet.depth ? " " + sheet.depth + " in" : "") : ISSUES[sheet.pick] || "";
     for (const f of files) { try { const blob = await shrink(f, 1600, .7, D.stampOff ? null : stampText(f, site, what)); sheet.photos.push({blob, url: URL.createObjectURL(blob)}); } catch (x) { toast(x.message, true); } }
     return drawSheet();
   }

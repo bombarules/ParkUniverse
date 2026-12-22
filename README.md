@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.6
+- **Check In → Snow depth** takes photos. They arrive in Reports under *Snow* with the depth, already Done.
+
 ## v2.41.5
 - **Check In → Settings**: *Off* is on the right of the Auto check-in switch, like the others.
 
