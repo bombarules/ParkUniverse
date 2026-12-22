@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.0
+- **Crew mode is now Park Check**: Work → *Park Check* opens the real Park Pool Check app (v2.9) inside Park Universe instead of the four-button page. It uses the Park Universe sign-in and syncs by itself; *‹ Map* comes back. To make a phone start there: Park Check → More → Settings → *Start on this page*, or open the web link with `#crew` once.
+- The copy in `assets/parkpoolcheck/` is refreshed from the PhoneParkPoolCheck repo at every build.
+- Repeating **rounds**: the stops are ticked right on the task screen.
+
 ## v2.40.3
 - **Assets** opens with just the type buttons (All, Bench, Trash can, Water meter…). Tap one to see its items; the arrow goes back. Searching shows matches from every type.
 

@@ -102,6 +102,7 @@
   /* Sage light theme for the Work screen (v2.26.0): soft gray-green with forest green, the same look as the map and Reports */
   css += '#opSheet{--glass:rgba(244,247,242,.98);--glass2:#ffffff;--line:#d6dfd3;--ink:#1d2a20;--mut:#5f6f62;--acc:#2f5d3a;--acc2:#2f5d3a;color:var(--ink);background:var(--glass)}' +
     '#opSheet .hd2 h3{font-weight:800}#opSheet .x{background:#ffffff}#opSheet .flyl{background:#ffffff;color:#1d2a20;border:1px solid #d6dfd3}' +
+    '.op-ck{display:flex;align-items:center;gap:12px;width:100%;min-height:48px;padding:8px 4px;border:0;border-bottom:1px solid var(--line);background:none;color:inherit;font:inherit;font-size:16px;text-align:left}.op-ck i{flex:none;width:26px;height:26px;border:2px solid var(--mut);border-radius:8px;display:grid;place-items:center;font-style:normal;font-weight:800;color:#fff}.op-ck.on i{background:#2f5d3a;border-color:#2f5d3a}' +
     '#opSheet .search{background:#ffffff}#opSheet .chips button{background:#ffffff}#opSheet .chips button[aria-pressed=true]{background:#2f5d3a;color:#ffffff}' +
     '#opSheet .op-tile{background:#ffffff;border-color:#d6dfd3}' +
     '#opSheet .op-tile em{background:#2f5d3a;color:#ffffff}#opSheet .op-tile em.hot{background:#ef4444;color:#ffffff}#opSheet .op-tile em.amber{background:#c77d0a;color:#fff}#opSheet .op-tile em:not(.z){cursor:pointer}' +
@@ -249,12 +250,15 @@
   function screenTask(id) { return function () {
     var t = A.byId(id); if (!t) { stack.pop(); return draw(); } t.props = t.props || {};
     var p = t.props, a = p.asset ? A.byId(p.asset) : null, b = $("opBody"); title(t.label || "Task");
-    b.innerHTML = (p.stops && p.stops.length ? '<div class="op-note"><b>' + Object.keys(p.stopsDone || {}).length + " of " + plural(p.stops.length, "stop") + " done</b><br>" + p.stops.map(function (n) { return ((p.stopsDone || {})[n] ? "\u2713 " : "\u25cb ") + esc(n); }).join("<br>") + "</div>" : "") + (a ? '<button class="op-row" id="tkAsset"><img alt="" src="' + A.iconURL(a.type) + '"><span><b></b><small></small></span><span class="go">Open</span></button>' : t.park ? '<div class="op-note">' + esc(t.park) + "</div>" : "") +
+    b.innerHTML = (p.stops && p.stops.length ? '<div class="as-sec" id="tkStN"></div><div id="tkStops"></div>' : "") + (a ? '<button class="op-row" id="tkAsset"><img alt="" src="' + A.iconURL(a.type) + '"><span><b></b><small></small></span><span class="go">Open</span></button>' : t.park ? '<div class="op-note">' + esc(t.park) + "</div>" : "") +
       '<div class="as-f"><label>Status</label><div class="as-seg" id="tkSt"></div></div>' +
       '<div class="as-f"><label for="tkTitle">What needs doing</label><input id="tkTitle" maxlength="80"></div>' + taskFields(p) +
       '<div class="as-f"><label for="tkNotes">Notes</label><textarea id="tkNotes" placeholder="Parts, where exactly, work done"></textarea></div>' +
       '<div class="as-sec">Photos</div><div class="as-act"><button class="p" id="tkCam">\ud83d\udcf7 ' + (isOpen(t) ? "Before photo" : "After photo") + '</button><button id="tkGal">\ud83d\uddbc From gallery</button></div><div class="as-ph" id="tkPh"></div>' +
       '<div id="tkSig"></div><p class="src" id="tkHist"></p><div class="as-act"><button class="d" id="tkDel">Delete task</button></div>';
+    if (p.stops && p.stops.length) { var drawStops = function () { var dn = p.stopsDone || {}, box = $("tkStops"); if (!box) return; $("tkStN").textContent = Object.keys(dn).length + " of " + plural(p.stops.length, "stop") + " done"; box.innerHTML = "";
+      p.stops.forEach(function (n) { var c = document.createElement("button"); c.className = "op-ck" + (dn[n] ? " on" : ""); c.setAttribute("aria-pressed", !!dn[n]); c.disabled = ro() || !isOpen(t); c.innerHTML = '<i aria-hidden="true"></i><span></span>'; c.querySelector("i").textContent = dn[n] ? "\u2713" : ""; c.querySelector("span").textContent = n;
+        c.onclick = function () { var d2 = Object.assign({}, p.stopsDone || {}); if (d2[n]) delete d2[n]; else d2[n] = Date.now(); p.stopsDone = d2; A.save(t).then(drawStops); }; box.appendChild(c); }); }; drawStops(); }
     if (a) { b.querySelector("#tkAsset b").textContent = nameOf(a); b.querySelector("#tkAsset small").textContent = a.park + " \u00b7 " + (a.cond || A.condList(a)[0]); $("tkAsset").onclick = function () { openThing(a.id); }; }
     ["Open", "In progress", "Done"].forEach(function (s, i) { var x = document.createElement("button"); x.textContent = s; x.style.setProperty("--c", ["#ffcf96", "#a8c8ea", "#9ddbb5"][i]); x.setAttribute("aria-pressed", (t.cond || "Open") === s);
       x.onclick = function () { setStatus(t, s); }; $("tkSt").appendChild(x); });

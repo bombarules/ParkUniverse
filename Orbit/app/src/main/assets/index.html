@@ -1,5 +1,7 @@
 <!DOCTYPE html>
-<html lang="en"><head><meta charset="utf-8">
+<html lang="en"><head>
+<script>/* v2.41.0: phones set to start on Park Check go straight there, once per launch (see crewmode.js) */
+try{if(localStorage.getItem("pu-crew-mode")==="true"&&localStorage.getItem("pu-auth")&&!location.hash&&!sessionStorage.getItem("pu-started")){sessionStorage.setItem("pu-started","1");location.replace("parkpoolcheck/index.html")}}catch(e){}</script><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Park Universe</title><link rel="icon" type="image/svg+xml" href="icons/pu.svg"><link rel="icon" type="image/png" sizes="32x32" href="icons/pu-32.png"><link rel="apple-touch-icon" href="icons/pu-180.png">
 <link href="vendor/mapbox-gl.css" rel="stylesheet">
