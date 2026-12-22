@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.3
+- **Check In**: Auto check-in is now *Off* or *Auto*. Off is the default and never pops up a question. The page title no longer gets cut off.
+
 ## v2.41.2
 - **Automatic check-ins are off** on every phone, so visits are not counted twice now that *Check In* logs them. The background visit log (and its notification) stops too. To use it again: Reports → Check-in history → *Log my visits automatically*.
 

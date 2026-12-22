@@ -141,7 +141,7 @@ header h1{flex:1 0 auto}
 .seg button{font-size:16px;padding:8px 12px}
 .gps{padding:6px 2px}
 .tomap{color:var(--ink);background:var(--card2);text-decoration:none;font-weight:700;font-size:16px;border-radius:999px;padding:9px 12px;white-space:nowrap}.tomap[hidden]{display:none}
-.inpu header h1{font-size:18px;flex:1 1 auto;min-width:0}@media (max-width:379px){.inpu #gpsTxt{display:none}}
+.inpu header h1{font-size:17px;flex:1 1 auto;min-width:0}@media (max-width:379px){.inpu #gpsTxt{display:none}}
 .item .n{white-space:normal}
 .pool{text-align:center;align-items:center}
 .banner{border:1px solid var(--yel)}
@@ -359,7 +359,7 @@ let near = {i: -1, since: 0}, farSince = 0, snooze = {}, prompt = null;
 function autoTick() {
   if (!pos || Date.now() - pos.t > 60000 || document.visibilityState === "hidden") return;
   const kind = D.mode === "parks" ? "park" : "pool", st = kind === "park" ? D.park : D.pool, N = kind === "park" ? SITES.length : POOLS.length;
-  if (kind === "pool" && !D.pool.autoAsk) return;
+  if (kind === "pool" ? !D.pool.autoAsk : !D.auto) { if (prompt && prompt.kind === kind) closePrompt(); return; }   // v2.9.1: Off means no GPS questions at all
   if (!st.cur) {
     let best = -1, bd = 1e12; for (let i = 0; i < N; i++) { const d = dTo(kind, i); if (d >= 0 && d < bd) { bd = d; best = i; } }
     const s = best >= 0 && spotOf(kind, best), r = s && s.learned ? ARRIVE_LEARNED : ARRIVE_GUESS;
@@ -1503,7 +1503,7 @@ const NAVS = {parks: [["list", "Parks", "list"], ["storm", "Storm", "storm"], ["
 function go(v) { if (v === "recent" && view !== "recent") { recTab = "today"; allStops = false; histN = 20; } view = v; window.scrollTo(0, 0); render(); }
 function render() {
   const P = D.mode === "pools"; document.body.classList.toggle("pools", P);
-  $("ttl").textContent = P ? "Pool Check" : "Park Check";
+  $("ttl").textContent = IN_PU ? "Check In" : P ? "Pool Check" : "Park Check";
   $("mParks").classList.toggle("on", !P); $("mPools").classList.toggle("on", P);
   if (!NAVS[D.mode].some(n => n[0] === view) && !(P && view === "pool") && !(!P && ["route", "vroute", "nap", "equip", "sync", "reports", "files", "settings"].includes(view)) && !["supplies", "time"].includes(view)) view = NAVS[D.mode][0][0];
   $("nav").innerHTML = NAVS[D.mode].map(n => `<button data-go="${n[0]}" class="${view === n[0] || (view === "pool" && n[0] === "board") || (["route", "vroute"].includes(view) && n[0] === "list") || (["supplies", "time", "equip", "nap", "sync", "reports", "files", "settings"].includes(view) && /more/.test(n[0])) ? "on" : ""}">${ic(n[2])}${n[1]}</button>`).join("");
@@ -1634,7 +1634,7 @@ const V = {
   settings() {
     return `${backTo("more", "More")}<h2>Settings</h2><div class="card"><label class="f" style="margin-top:0">Your name (for ParkUniverse)<input id="sName" value="${esc(D.name)}" autocomplete="name"></label></div>
     <h3>Check-in</h3><div class="card">
-    <div class="pf"><div><b>Auto check-in</b></div><div class="seg"><button data-a="autoOff" class="${D.auto ? "" : "on"}">Ask</button><button data-a="autoOn" class="${D.auto ? "on" : ""}">Auto</button></div></div>
+    <div class="pf"><div><b>Auto check-in</b></div><div class="seg"><button data-a="autoOff" class="${D.auto ? "" : "on"}">Off</button><button data-a="autoOn" class="${D.auto ? "on" : ""}">Auto</button></div></div>
     ${IN_PU ? `<div class="pf"><div><b>Start on this page</b><div class="small muted">When Park Universe opens.</div></div>${onOff("startOn", "startOff", localStorage.getItem(PU_START) === "true")}</div>` : ""}<div class="pf"><div><b>Keep screen on</b><div class="small muted">While checked in. Uses more battery.</div></div>${onOff("koOn", "koOff", D.keepOn)}</div></div>
     <h3>Overdue alerts</h3><div class="card"><div class="two">${fld("odPark", "Parks (days)", String(odPark()), "numeric")}${fld("odPool", "Open pools (days)", String(D.odPool), "numeric")}</div>
     <div class="pf"><div><b>Daily alert</b></div>${onOff("ntOn", "ntOff", D.notify)}</div></div>
