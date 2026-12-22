@@ -335,7 +335,19 @@ setInterval(function(){if(offMode&&!offPreview&&map&&navigator.onLine!==false){o
 function previewOffline(on){if(!map)return;on=!!on;if(on===offPreview&&on===offMode)return;offPreview=on;offMode=on||navigator.onLine===false;map.setStyle(styleFor(),{diff:false})}
 window.addEventListener("online",function(){if(offMode&&!offPreview&&map){offMode=false;map.setStyle(styleFor(),{diff:false});toast("Back online.")}});
 window.addEventListener("offline",function(){if(map&&!map.isStyleLoaded())goOffline()});
-var HOME={center:[-104.8885,39.7745],zoom:12.6,pitch:58,bearing:-22};
+var HOME={center:[-104.8885,39.7745],zoom:12.6,pitch:0,bearing:0};
+/* v2.41.13: the start view is flat, north up, with every place fitted and centered between the top of the screen and the dock */
+function homeCam(more){try{
+  var el=$("map"),w=el.clientWidth,h=el.clientHeight,dk=document.querySelector(".dock"),dr=dk&&dk.getBoundingClientRect(),bot=dr&&dr.height&&dr.top>h/2?h-dr.top:0;
+  var L=PL.filter(function(p){return !p.hidden&&p.ll&&isFinite(p.ll[0])&&isFinite(p.ll[1])&&Math.abs(p.ll[0]-HOME.center[0])<.15&&Math.abs(p.ll[1]-HOME.center[1])<.12});
+  if(w&&h&&L.length>1){
+    var my=function(a){return .5-Math.log(Math.tan(Math.PI/4+a*Math.PI/360))/(2*Math.PI)},X=L.map(function(p){return(p.ll[0]+180)/360}),Y=L.map(function(p){return my(p.ll[1])});
+    var x0=Math.min.apply(0,X),x1=Math.max.apply(0,X),y0=Math.min.apply(0,Y),y1=Math.max.apply(0,Y),side=w<700?44:110,top=44,low=bot+48;
+    var z=Math.min(Math.log2((w-2*side)/(x1-x0)/512),Math.log2((h-top-low)/(y1-y0)/512));z=Math.max(10,Math.min(15,z));
+    var cy=(y0+y1)/2+(low-top)/2/(512*Math.pow(2,z));
+    HOME={center:[(x0+x1)/2*360-180,Math.atan(Math.exp((.5-cy)*2*Math.PI))*360/Math.PI-90],zoom:z,pitch:0,bearing:0}}
+  }catch(e){}
+  return Object.assign({padding:{top:0,bottom:0,left:0,right:0}},HOME,more||{})}
 function note(t){var n=$("note")||document.createElement("div");n.id="note";n.className="note glass";n.textContent=t;document.body.appendChild(n)}
 function toast(t,ms){[].forEach.call(document.querySelectorAll(".toast"),function(o){o.remove()});var n=document.createElement("div");n.className="toast";n.setAttribute("role","status");n.textContent=t;document.body.appendChild(n);setTimeout(function(){n.remove()},ms||3500)}
 function preset(){if(light!=="auto")return light;var h=new Date().getHours();return h>=5&&h<8?"dawn":h>=8&&h<17?"day":h>=17&&h<20?"dusk":"night"}
@@ -385,7 +397,7 @@ function setSel(i){sel=i;window.PU3D&&PU3D.setSel(i);if(map&&map.getLayer("pu-se
 if(window.mapboxgl){
   mapboxgl.accessToken=TOKEN;
   try{
-    map=new mapboxgl.Map({container:"map",style:styleFor(),preserveDrawingBuffer:false,center:HOME.center,zoom:11.2,pitch:0,bearing:0,antialias:true,attributionControl:true,
+    map=new mapboxgl.Map({container:"map",style:styleFor(),preserveDrawingBuffer:false,center:homeCam().center,zoom:HOME.zoom,pitch:0,bearing:0,antialias:true,attributionControl:true,
       config:{basemap:{lightPreset:preset(),showPointOfInterestLabels:true}}});
   }catch(e){note("3D maps need WebGL, which this device or browser doesn't support.")}
 }else note("The map couldn't load. Check your internet connection, then reopen Park Universe.");
@@ -397,7 +409,7 @@ if(map){
     if(e&&e.sourceId&&/satellite|mapbox(?!-dem)/.test(e.sourceId+" "+m)&&look==="sat"){window.__satErr=(e.error&&(e.error.status||""))+" "+m.slice(0,80);
       if(!window.__satWarned){window.__satWarned=1;toast("Satellite photos aren't loading ("+window.__satErr.trim()+"). Switch to Street map, or send Claude a screenshot.",7000)}}
     if(/401|403|token|Unauthorized|Forbidden/i.test(m)&&!$("note"))note("The map was blocked by Mapbox. The access key may not allow this app. Open Mapbox \u2192 Tokens and allow bombarules.github.io.")});
-  map.once("load",function(){if(window.PU3D_WORLD&&models)PU3D_WORLD.attach(map);setTimeout(function(){if(!tour)map.flyTo(Object.assign({},HOME,{duration:3500,essential:true}))},300);geocodeAll()});
+  map.once("load",function(){if(window.PU3D_WORLD&&models)PU3D_WORLD.attach(map);setTimeout(function(){if(!tour)map.easeTo(homeCam({duration:600,essential:true}))},300);geocodeAll()});
   ["pu-hit","pu-dot","pu-label","pu-glow"].forEach(function(id){
     map.on("click",id,function(e){if(moving!==-1)return;if(window.PUAssets&&PUAssets.focus())return;var gl=["as-icons","as-line","as-fill"].filter(function(l){return map.getLayer(l)});if(gl.length&&map.queryRenderedFeatures(e.point,{layers:gl}).length)return;var f=e.features&&e.features[0];if(f){e.originalEvent&&(e.originalEvent.cancelBubble=true);pick(f.properties.i,{from:"map"})}});
     map.on("mouseenter",id,function(){map.getCanvas().style.cursor="pointer"});
@@ -578,7 +590,7 @@ function tourGo(){
   map.once("moveend",function(){if(!tour||id!==tid||tour.paused)return;
     map.easeTo({bearing:b+80,zoom:17.5,duration:6500/s,easing:function(t){return t},essential:true});
     map.once("moveend",function(){if(!tour||id!==tid||tour.paused)return;
-      if(tour.k<tour.order.length-1){tour.k++;tourGo()}else{var n=tour.order.length;tourStop();toast("Fly-over complete \u2014 "+n+" places visited.");map.flyTo(Object.assign({},HOME,{duration:4000,essential:true}))}})})}
+      if(tour.k<tour.order.length-1){tour.k++;tourGo()}else{var n=tour.order.length;tourStop();toast("Fly-over complete \u2014 "+n+" places visited.");map.flyTo(homeCam({duration:4000,essential:true}))}})})}
 function tourPause(byUser){if(!tour)return;tour.paused=true;tid++;map.stop();tourUI();if(byUser)toast("Fly-over paused. Tap \u25b6 to keep going.")}
 function tourResume(){if(!tour)return;tour.paused=false;tourGo()}
 function tourStep(d){if(!tour)return;tour.k=(tour.k+d+tour.order.length)%tour.order.length;tid++;map.stop();tourGo()}
@@ -588,7 +600,7 @@ $("tPrev").onclick=function(){tourStep(-1)};$("tNext").onclick=function(){tourSt
 $("tSpd").onclick=function(){spd=(spd+1)%SPEEDS.length;this.innerHTML=["1&times;","2&times;","&frac12;&times;"][spd];this.setAttribute("aria-label",["Normal speed","Fast","Slow"][spd]);if(tour&&!tour.paused){tid++;map.stop();tourGo()}};
 
 /* ---------------- top controls & menu ---------------- */
-$("bView").onclick=function(){if(tour)tourStop();closeCard();map&&map.flyTo(Object.assign({},HOME,{duration:2200,essential:true}))};
+$("bView").onclick=function(){if(tour)tourStop();closeCard();map&&map.flyTo(homeCam({duration:2200,essential:true}))};
 if(!window.PoolBridge)fetch("https://api.github.com/repos/bombarules/ParkUniverse/releases/latest",{headers:{Accept:"application/vnd.github+json"}}).then(function(r){return r.ok?r.json():null}).then(function(j){var m=j&&/^v?(\d+(?:\.\d+)+)/.exec(j.tag_name||"");if(m){window.PU_WEB_VER=m[1];try{menuText()}catch(e){}}}).catch(function(){});
 function menuText(){if(window.__satErr)$("m3dStat").dataset.sat=" \u00b7 satellite: "+window.__satErr;if(window.PUSync)$("mSyncT").textContent=PUSync.status();$("m3dStat").textContent="3D models: "+(window.PU3D?PU3D.status():"not loaded")+($("m3dStat").dataset.sat||"")+" \u00b7 v"+(window.PoolBridge&&PoolBridge.version?PoolBridge.version():(window.PU_WEB_VER||"…"));$("mSatT").textContent="Map look: "+{map:"80238Bubble 3D",real:"Realistic 3D",sat:"Satellite"}[look];$("mLightT").textContent="Light: "+{auto:"Auto",day:"Day",dusk:"Dusk",night:"Night",dawn:"Dawn"}[light];$("m3dT").textContent=models?"Hide 3D models":"Show 3D models";$("mLight").hidden=look!=="real"}
 $("bMenu").onclick=function(){var m=$("menu"),o=m.hidden;closeAll();m.hidden=!o;this.setAttribute("aria-expanded",o);menuText()};
@@ -646,7 +658,7 @@ function openSnow(i){var p=PL[i],s=SNOW[slug(p.n)]||{},ph="",el=$("snow");
 
 /* ---------------- housekeeping ---------------- */
 function closeAll(){closeMenu();closeSheet();closeApps();$("snow").hidden=true;window.PUAssets&&PUAssets.close()}
-window.bombaHome=function(){closeAll();endMove();if(tour)tourStop();closeCard();map&&map.flyTo(Object.assign({},HOME,{duration:1800,essential:true}))};
+window.bombaHome=function(){closeAll();endMove();if(tour)tourStop();closeCard();map&&map.flyTo(homeCam({duration:1800,essential:true}))};
 document.addEventListener("keydown",function(e){if(e.key==="Escape"){if(tour)tourStop();else closeAll()}});
 setInterval(function(){if(map&&look==="real"&&light==="auto"&&map.isStyleLoaded())try{map.setConfigProperty("basemap","lightPreset",preset());window.PU3D&&PU3D.setLight(preset())}catch(e){}},300000);
 function mergePlaces(){if(!window.PUAssets)return;var selId=PL[sel]?PL[sel].custom:null,selName=PL[sel]&&!PL[sel].custom?PL[sel].n:null,n0=PL.length;
