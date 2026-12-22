@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.40.2
+- **Assets** list: full page on phones, one row of filters with icon and count (the second row of the same counts is gone), and three or more of the same item at one park fold into one row you tap to open.
+
 ## v2.40.1
 - **Places** opens as a full page on phones, with all eight filters showing in two rows. Filter buttons on every other screen wrap too, so nothing slides sideways.
 
