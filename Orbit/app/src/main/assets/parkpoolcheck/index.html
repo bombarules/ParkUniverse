@@ -1635,7 +1635,7 @@ const V = {
   settings() {
     return `${backTo("more", "More")}<h2>Settings</h2><div class="card"><label class="f" style="margin-top:0">Your name (for ParkUniverse)<input id="sName" value="${esc(D.name)}" autocomplete="name"></label></div>
     <h3>Check-in</h3><div class="card">
-    <div class="pf"><div><b>Auto check-in</b></div><div class="seg"><button data-a="autoOff" class="${D.auto ? "" : "on"}">Off</button><button data-a="autoOn" class="${D.auto ? "on" : ""}">Auto</button></div></div>
+    <div class="pf"><div><b>Auto check-in</b></div><div class="seg"><button data-a="autoOn" class="${D.auto ? "on" : ""}">Auto</button><button data-a="autoOff" class="${D.auto ? "" : "on"}">Off</button></div></div>
     ${IN_PU ? `<div class="pf"><div><b>Start on this page</b><div class="small muted">When Park Universe opens.</div></div>${onOff("startOn", "startOff", localStorage.getItem(PU_START) === "true")}</div>` : ""}<div class="pf"><div><b>Keep screen on</b><div class="small muted">While checked in. Uses more battery.</div></div>${onOff("koOn", "koOff", D.keepOn)}</div></div>
     <h3>Overdue alerts</h3><div class="card"><div class="two">${fld("odPark", "Parks (days)", String(odPark()), "numeric")}${fld("odPool", "Open pools (days)", String(D.odPool), "numeric")}</div>
     <div class="pf"><div><b>Daily alert</b></div>${onOff("ntOn", "ntOff", D.notify)}</div></div>
