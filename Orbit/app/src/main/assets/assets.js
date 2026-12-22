@@ -351,6 +351,7 @@
 .as-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;border-radius:28px 28px 0 0;z-index:11;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);max-width:640px;margin:0 auto}\
 .as-grp>span{flex:1;min-width:0}.as-grp em{flex:none;font-style:normal;font-weight:800;font-size:14px;padding:3px 11px;border-radius:99px;background:rgba(29,42,32,.08)}.as-grp .ar{flex:none;font-style:normal;font-size:22px;color:var(--mut);transition:transform .15s}.as-grp[aria-expanded=true] .ar{transform:rotate(90deg)}.as-row.in{padding-left:18px}\
 #asChips{gap:6px}#asChips button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:13.5px}#asChips button img{width:20px;height:20px;margin-left:-4px}#asChips button em{font-style:normal;opacity:.75}\
+#asListBack:not([hidden])+h3{font-size:18px;white-space:normal;line-height:1.15}#asList.home #asChips{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px!important}#asList.home #asChips button{border-radius:18px;padding:16px 14px;font-size:16px;gap:10px;color:var(--ink);background:rgba(29,42,32,.05);text-align:left;min-width:0}#asList.home #asChips button img{width:30px;height:30px;margin:0;flex:none}#asList.home #asChips button span{flex:1;min-width:0}\
 @media (max-width:899px){#asList{top:0;max-height:none;max-width:none;border-radius:0;padding-top:env(safe-area-inset-top,0px)}}\
 .as-row .ck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;color:#fff}.as-row.sel{background:rgba(47,93,58,.08)}.as-row.sel .ck{background:var(--acc,#2f5d3a);border-color:transparent}\
 .as-bulk{border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.98)}.as-bulk[hidden]{display:none}.bk-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.bk-top button{border:0;background:none;color:var(--acc,#2f5d3a);font-weight:800;font-size:14px}\
@@ -409,9 +410,9 @@
   var st = document.createElement("style"); st.textContent = css; document.head.appendChild(st);
   var shell = document.createElement("div");
   shell.innerHTML = '<div class="scrim" id="asScrim" hidden></div>' +
-    '<div class="as-sheet glass" id="asList" hidden role="dialog" aria-label="List"><div class="hd2"><h3 id="asListT">Assets</h3><button class="flyl" id="asSelBtn" aria-pressed="false">Select</button><button class="flyl" id="asAddBtn">\uff0b Add</button><button class="x" style="position:static" id="asListX" aria-label="Close">&#10005;</button></div>' +
+    '<div class="as-sheet glass" id="asList" hidden role="dialog" aria-label="List"><div class="hd2"><button class="x" style="position:static" id="asListBack" aria-label="Back to all types" hidden>&larr;</button><h3 id="asListT">Assets</h3><button class="flyl" id="asSelBtn" aria-pressed="false">Select</button><button class="flyl" id="asAddBtn">\uff0b Add</button><button class="x" style="position:static" id="asListX" aria-label="Close">&#10005;</button></div>' +
     '<div class="as-body"><input class="search" id="asQ" type="search" placeholder="Search names, species, notes" autocomplete="off"><div class="chips" id="asChips" style="margin:8px 0"></div><div id="asRows"></div>' +
-    '<div class="as-act"><button id="asCsv">Export spreadsheet (CSV)</button><button id="asGeo">Export map file (GeoJSON)</button></div></div></div>' +
+    '<div class="as-act" id="asExp"><button id="asCsv">Export spreadsheet (CSV)</button><button id="asGeo">Export map file (GeoJSON)</button></div></div></div>' +
     '<div class="as-sheet glass" id="asSheet" hidden role="dialog" aria-label="Details"><div class="hd2"><button class="x" style="position:static" id="asBack" aria-label="Back">&larr;</button><h3 id="asT"></h3><button class="x" style="position:static" id="asX" aria-label="Close">&#10005;</button></div><div class="as-body" id="asBody"></div></div>' +
     '<div class="ly-bar glass" id="lyBar" hidden><div class="ly-top"><b id="lyT"></b><button id="lyRules" hidden>Rules</button><button id="lyEdit" aria-pressed="false" title="Edit lines and outlines">\u270f\ufe0f Edit</button><button id="lyList">List</button><button id="lyDl">\u2b07</button><button class="ok" id="lyDone">Done</button></div><div class="ly-types" id="lyTypes"></div></div>' +
     '<div class="dr-bar glass" id="drBar" hidden><div class="dr-names" id="drNames" hidden></div><div class="dr-info" id="drInfo"></div><div class="dr-btns dr-ed" id="drEd" hidden><button id="drDelPt" hidden>\ud83d\uddd1 Delete point</button><button class="d" id="drDelLine" hidden>\ud83d\uddd1 Remove line</button></div><div class="dr-btns"><button id="drUndo">\u21b6 Undo</button><button id="drPt">\uff0b Point at +</button><button id="drSat">Satellite</button><button class="p" id="drOk">Finish</button><button id="drX">\u2715</button></div></div>' +
@@ -428,17 +429,20 @@
   /* --- list --- */
   var openG = {}, listCtx = {}, fType = "all", fSrc = "";   /* fSrc: "", "@td" (from a T-Deck), "@review" (T-Deck, not reviewed yet), "by:<name>" */
   function inCtx(a) { return !isPlace(a) && !isRec(a) && (!listCtx.park || a.park === listCtx.park) && (!listCtx.layer || layerOf(a) === listCtx.layer); }
-  function openList(ctx) { if (PU.closeAll && !focusLayer) PU.closeAll(); selMode = false; sel = {}; if ($("asSelBtn")) { $("asSelBtn").setAttribute("aria-pressed", "false"); $("asSelBtn").textContent = "Select"; } listCtx = ctx || {}; listCtx.fromList = true; fType = listCtx.type || "all"; fSrc = ""; $("asQ").value = ""; showSheet("asList"); drawList(); }
+  function openList(ctx) { if (PU.closeAll && !focusLayer) PU.closeAll(); selMode = false; sel = {}; if ($("asSelBtn")) { $("asSelBtn").setAttribute("aria-pressed", "false"); $("asSelBtn").textContent = "Select"; } listCtx = ctx || {}; listCtx.fromList = true; fType = listCtx.type || (listCtx.park ? "all" : ""); fSrc = ""; $("asQ").value = ""; showSheet("asList"); drawList(); }
   function drawList() {
-    var chips = $("asChips"); chips.innerHTML = "";
+    /* v2.40.3: the page opens with just the type buttons (fType ""). Tap one for its items; the arrow goes back. A park's own list skips this. */
+    var chips = $("asChips"), pick = !listCtx.park, q = $("asQ").value.trim().toLowerCase(); chips.innerHTML = "";
+    if (!fType) { var kinds = {}; ASSETS.forEach(function (a) { if (inCtx(a)) kinds[a.type] = 1; }); if (Object.keys(kinds).length < 2) { fType = "all"; pick = false; } }
+    var home = !fType && !q && !selMode; $("asList").classList.toggle("home", home); $("asListBack").hidden = home || !pick; $("asExp").hidden = home; $("asSelBtn").hidden = home || RO;
     var types = TYPES.filter(function (t) { return !listCtx.layer || t[2] === listCtx.layer; });
-    [["all", "All"]].concat(types.map(function (t) { return [t[0], t[1]]; })).forEach(function (f) {
-      var n = f[0] === "all" ? null : ASSETS.filter(function (a) { return a.type === f[0] && inCtx(a); }).length;
+    if (home || !pick) [["all", "All"]].concat(types.map(function (t) { return [t[0], t[1]]; })).forEach(function (f) {
+      var n = f[0] === "all" ? (home ? ASSETS.filter(inCtx).length : null) : ASSETS.filter(function (a) { return a.type === f[0] && inCtx(a); }).length;
       if (n === 0 && f[0] !== fType) return;
-      var b = document.createElement("button"); if (n != null) { b.innerHTML = '<img alt="" src="' + iconURL(f[0]) + '"><span></span><em></em>'; b.querySelector("span").textContent = f[1].replace(/ \(.*\)$/, ""); b.querySelector("em").textContent = n; } else b.textContent = f[1]; b.setAttribute("aria-pressed", fType === f[0]); b.onclick = function () { fType = f[0]; drawList(); }; chips.appendChild(b); });
+      var b = document.createElement("button"); if (n != null) { b.innerHTML = (f[0] === "all" ? "" : '<img alt="" src="' + iconURL(f[0]) + '">') + '<span></span><em></em>'; b.querySelector("span").textContent = f[1].replace(/ \(.*\)$/, ""); b.querySelector("em").textContent = n; } else b.textContent = f[1]; b.setAttribute("aria-pressed", fType === f[0]); b.onclick = function () { fType = f[0]; if (home) listCtx.type = f[0]; drawList(); $("asRows").parentNode.scrollTop = 0; }; chips.appendChild(b); });
     /* T-Deck contractor marks: show them, the ones still to review, or one contractor's */
     var tds = ASSETS.filter(function (a) { return inCtx(a) && isTD(a); });
-    if (tds.length) {
+    if (tds.length && !home) {
       var byN = {}; tds.forEach(function (a) { var n = (a.props || {}).by || "Unnamed"; byN[n] = (byN[n] || 0) + 1; });
       var rev = tds.filter(function (a) { return !(a.props || {}).reviewedAt; }).length;
       [["", "All sources"], ["@td", "\ud83d\udcdf T-Deck " + tds.length], ["@review", "Needs review " + rev]].concat(Object.keys(byN).sort().map(function (n) { return ["by:" + n, n + " " + byN[n]]; })).forEach(function (f, i) {
@@ -446,13 +450,13 @@
         var b = document.createElement("button"); b.textContent = f[1]; b.setAttribute("aria-pressed", fSrc === f[0]); if (i === 0) b.style.marginLeft = "10px";
         b.onclick = function () { fSrc = f[0]; drawList(); }; chips.appendChild(b); });
     }
-    var q = $("asQ").value.trim().toLowerCase();
-    var list = ASSETS.filter(function (a) { return inCtx(a) && (fType === "all" || a.type === fType) && srcOk(a) &&
+    var list = ASSETS.filter(function (a) { return inCtx(a) && (!fType || fType === "all" || a.type === fType) && srcOk(a) &&
       (!q || (tOf(a).name + " " + a.park + " " + (a.label || "") + " " + (a.notes || "") + " " + JSON.stringify(a.props || {})).toLowerCase().indexOf(q) >= 0); });
     var noun = listCtx.layer ? { assets: "asset", trees: "tree", irrigation: "irrigation item", fields: "field item", snow: "snow item" }[listCtx.layer] : "item";
     if (!listCtx.layer) noun = "asset";
     $("asListT").textContent = (listCtx.park ? listCtx.park + " \u00b7 " : "") + list.length + " " + noun + (list.length === 1 ? "" : "s");
-    var rows = $("asRows"); rows.innerHTML = "";
+    if (!home && pick && fType && fType !== "all") $("asListT").textContent = (T[fType] || T.other).name.replace(/ \(.*\)$/, "");
+    var rows = $("asRows"); rows.innerHTML = ""; if (home) { shownList = []; drawBulk(); return; }
     if (!list.length) { rows.innerHTML = '<div class="empty">Nothing here yet. Tap \uff0b Add to start mapping.</div>'; return; }
     list.sort(function (a, b) { return (a.park || "").localeCompare(b.park || "") || (a.type || "").localeCompare(b.type || "") || (b.updated - a.updated); });
     var near = me ? [me.lng, me.lat] : null;
@@ -475,6 +479,7 @@
     shownList = list; drawBulk();
   }
   $("asQ").oninput = drawList;
+  $("asListBack").onclick = function () { fType = ""; fSrc = ""; listCtx.type = ""; $("asQ").value = ""; if (selMode) setSel(false); else drawList(); };
   /* v2.30.0: bulk edits. Select, tick several items, then set their condition, move them to another park, or remove them together */
   var selMode = false, sel = {}, shownList = [];
   function plural(n, w) { return n + " " + w + (n === 1 ? "" : "s"); }
@@ -506,7 +511,7 @@
       run(function (a) { return delAsset(a); }, plural(n, "item") + " removed"); };
   }
   function setRO(on) { RO = !!on; $("asAddBtn").hidden = RO; $("asSelBtn").hidden = RO; if (RO && selMode) setSel(false); if (focusLayer) drawLayerBar(); }
-  $("asAddBtn").onclick = function () { if (listCtx.layer && listCtx.layer !== "assets") { showSheet(null); openLayer(listCtx.layer, listCtx.park); return; } startAdd({ park: listCtx.park, type: fType !== "all" ? fType : null, layer: listCtx.layer }); };
+  $("asAddBtn").onclick = function () { if (listCtx.layer && listCtx.layer !== "assets") { showSheet(null); openLayer(listCtx.layer, listCtx.park); return; } startAdd({ park: listCtx.park, type: fType && fType !== "all" ? fType : null, layer: listCtx.layer }); };
 
   /* --- add a point (type -> GPS or + crosshair) --- */
   var gpsWait = null;
