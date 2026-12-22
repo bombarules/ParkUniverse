@@ -156,7 +156,7 @@
   }
   function afterAuth() { return loadProfile().then(function () { emit(); if (canRead()) { goLive(); return syncNow(); } }); }
   function signIn(email, pw) { var em = String(email).trim().toLowerCase(); return sb.auth.signInWithPassword({ email: em, password: pw }).then(function (r) { if (r.error) throw r.error; session = r.data.session; LS.set("pu-last-email", em); return afterAuth(); }); }
-  function signOut() { stopLive(); return sb.auth.signOut().catch(function () {}).then(function () { session = null; profile = null; LS.set("pu-wm-items", null); LS.set("pu-wm-photos", null); LS.set("pu-profile", null);
+  function signOut() { stopLive(); return sb.auth.signOut({ scope: "local" }).catch(function () {}).then(function () { session = null; profile = null; LS.set("pu-wm-items", null); LS.set("pu-wm-photos", null); LS.set("pu-profile", null);
     if (window.PUAssets && PUAssets.setReadOnly) PUAssets.setReadOnly(false); emit(); gate("signin"); }); }
   function callAdmin(body) {
     var h = { "Content-Type": "application/json", apikey: KEY }; if (session) h.Authorization = "Bearer " + session.access_token;
@@ -401,7 +401,7 @@
     setInterval(function () { if (session && !document.hidden) syncNow(); else emit(); }, 60000);
   }
   window.PUSync = { auth: function () { return session ? { url: URL_, key: KEY, token: session.access_token } : null; }, open: open, syncNow: syncNow, status: statusText, onStatus: function (f) { statusCbs.push(f); }, download: download, role: role, backup: backup, restoreFile: restoreFile,
-    signIn: function (e, p) { return signIn(e, p).then(afterGate); }, signOut: signOut, signedIn: function () { return !!session; }, gated: gated,
+    signIn: function (e, p) { return signIn(e, p).then(afterGate); }, signOut: signOut, pending: pendingCount, email: function () { return session && session.user && session.user.email || ""; }, signedIn: function () { return !!session; }, gated: gated,
     who: function () { return profile && String(profile.name || "").trim() ? String(profile.name).trim() : session && session.user && session.user.email ? session.user.email.split("@")[0] : ""; }, _state: function () { return { session: !!session, profile: profile, busy: busy, lastErr: lastErr }; }, _client: function () { return sb; } };
   if (window.PUAssets && PUAssets.ready) PUAssets.ready.then(start); else start();
 })();

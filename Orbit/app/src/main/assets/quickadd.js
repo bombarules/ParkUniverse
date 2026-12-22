@@ -45,7 +45,7 @@
   var css = "#qaBtn{position:fixed;right:12px;bottom:calc(var(--dockH,84px) + 12px);z-index:5;width:42px;height:42px;border-radius:13px;border:0;background:var(--acc,#2f5d3a);color:#fff;font-size:24px;font-weight:400;line-height:1;box-shadow:0 4px 12px rgba(0,0,0,.22);display:flex;align-items:center;justify-content:center}" +
     "#qaBtn[aria-expanded=true]{transform:rotate(45deg)}#card:not([hidden])~#qaBtn{display:none}" +
     ".gated #qaBtn,.touring #qaBtn,.placing #qaBtn,.layering #qaBtn,.walking #qaBtn,.gated #qaMenu{display:none}" +
-    "#qaMenu{position:fixed;right:12px;bottom:calc(var(--dockH,84px) + 62px);z-index:7;display:flex;flex-direction:column;gap:6px;width:min(300px,calc(100% - 28px))}" +
+    "#qaMenu{position:fixed;left:0;right:0;margin:0 auto;bottom:calc(var(--dockH,84px) + 62px);z-index:7;display:flex;flex-direction:column;gap:6px;width:min(300px,calc(100% - 28px))}" +
     "#qaMenu>button{display:flex;align-items:center;gap:12px;text-align:left;padding:10px 14px;border:0;border-radius:16px;background:var(--glass2,#fff);color:var(--ink,#1b2a1f);box-shadow:0 6px 18px rgba(0,0,0,.18);font:inherit;position:relative;z-index:2}" +
     "#qaMenu>button i{font-style:normal;font-size:24px;width:30px;text-align:center}#qaMenu>button i img{width:30px;height:30px}#qaMenu b{display:block;font-size:15px}#qaMenu small{display:block;font-size:12.5px;color:var(--mut,#5b6b5f)}" +
     "#qaMenu .qa-bg{position:fixed;inset:0;z-index:1;background:rgba(0,0,0,.15)}";
