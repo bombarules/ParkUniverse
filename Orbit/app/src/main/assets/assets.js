@@ -349,6 +349,9 @@
   /* ---------------- UI ---------------- */
   var css = '\
 .as-sheet{position:fixed;left:0;right:0;bottom:0;max-height:88vh;border-radius:28px 28px 0 0;z-index:11;display:flex;flex-direction:column;padding-bottom:env(safe-area-inset-bottom,0px);max-width:640px;margin:0 auto}\
+.as-grp>span{flex:1;min-width:0}.as-grp em{flex:none;font-style:normal;font-weight:800;font-size:14px;padding:3px 11px;border-radius:99px;background:rgba(29,42,32,.08)}.as-grp .ar{flex:none;font-style:normal;font-size:22px;color:var(--mut);transition:transform .15s}.as-grp[aria-expanded=true] .ar{transform:rotate(90deg)}.as-row.in{padding-left:18px}\
+#asChips{gap:6px}#asChips button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;font-size:13.5px}#asChips button img{width:20px;height:20px;margin-left:-4px}#asChips button em{font-style:normal;opacity:.75}\
+@media (max-width:899px){#asList{top:0;max-height:none;max-width:none;border-radius:0;padding-top:env(safe-area-inset-top,0px)}}\
 .as-row .ck{flex:none;width:24px;height:24px;border-radius:7px;border:2px solid var(--line);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:900;color:#fff}.as-row.sel{background:rgba(47,93,58,.08)}.as-row.sel .ck{background:var(--acc,#2f5d3a);border-color:transparent}\
 .as-bulk{border-top:1px solid var(--line);padding:10px 14px calc(10px + env(safe-area-inset-bottom,0px));background:rgba(255,255,255,.98)}.as-bulk[hidden]{display:none}.bk-top{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}.bk-top button{border:0;background:none;color:var(--acc,#2f5d3a);font-weight:800;font-size:14px}\
 .bk-act{display:flex;gap:8px}.bk-act select{flex:1;min-width:0;padding:10px;border-radius:12px;border:1px solid var(--line);background:#fff;font:inherit;font-size:14px;color:inherit}.bk-act .d{padding:10px 14px;border-radius:12px;border:1px solid #e7b4a8;background:#fff;color:#b42323;font-weight:800}\
@@ -381,8 +384,6 @@
 .as-hero{width:100%;max-height:42vh;object-fit:cover;border-radius:14px;display:block;margin-top:6px}\
 .as-act{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px}.as-act button{flex:1 1 40%;padding:10px 8px;border-radius:12px;border:1px solid var(--line);background:rgba(29,42,32,.06);font-weight:700;font-size:13.5px}\
 .as-act .p{background:linear-gradient(135deg,#3a6e46,#2f5d3a);color:#ffffff;border-color:transparent}.as-act .d{color:#ff8a80;border-color:rgba(255,138,128,.4)}\
-.as-sum{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 10px}.as-sum span{display:inline-flex;align-items:center;gap:4px;font-size:12.5px;background:rgba(29,42,32,.07);border:1px solid var(--line);border-radius:99px;padding:2px 9px 2px 3px}\
-.as-sum img{width:20px;height:20px}\
 .as-view{position:fixed;inset:0;background:#000;z-index:30;display:flex;align-items:center;justify-content:center}.as-view img{max-width:100%;max-height:100%}\
 .as-view button{position:absolute;top:calc(12px + env(safe-area-inset-top,0px));right:12px;width:42px;height:42px;border-radius:12px;border:0;background:rgba(29,42,32,.15);color:#fff;font-size:18px}\
 .as-view .as-share{top:auto;bottom:calc(46px + env(safe-area-inset-bottom,0px));right:50%;transform:translateX(50%);width:auto;height:auto;padding:10px 16px;border-radius:14px;background:rgba(255,255,255,.92);color:#111;font-size:14px;font-weight:800}\
@@ -409,7 +410,7 @@
   var shell = document.createElement("div");
   shell.innerHTML = '<div class="scrim" id="asScrim" hidden></div>' +
     '<div class="as-sheet glass" id="asList" hidden role="dialog" aria-label="List"><div class="hd2"><h3 id="asListT">Assets</h3><button class="flyl" id="asSelBtn" aria-pressed="false">Select</button><button class="flyl" id="asAddBtn">\uff0b Add</button><button class="x" style="position:static" id="asListX" aria-label="Close">&#10005;</button></div>' +
-    '<div class="as-body"><input class="search" id="asQ" type="search" placeholder="Search names, species, notes" autocomplete="off"><div class="chips" id="asChips" style="margin:8px 0"></div><div class="as-sum" id="asSum"></div><div id="asRows"></div>' +
+    '<div class="as-body"><input class="search" id="asQ" type="search" placeholder="Search names, species, notes" autocomplete="off"><div class="chips" id="asChips" style="margin:8px 0"></div><div id="asRows"></div>' +
     '<div class="as-act"><button id="asCsv">Export spreadsheet (CSV)</button><button id="asGeo">Export map file (GeoJSON)</button></div></div></div>' +
     '<div class="as-sheet glass" id="asSheet" hidden role="dialog" aria-label="Details"><div class="hd2"><button class="x" style="position:static" id="asBack" aria-label="Back">&larr;</button><h3 id="asT"></h3><button class="x" style="position:static" id="asX" aria-label="Close">&#10005;</button></div><div class="as-body" id="asBody"></div></div>' +
     '<div class="ly-bar glass" id="lyBar" hidden><div class="ly-top"><b id="lyT"></b><button id="lyRules" hidden>Rules</button><button id="lyEdit" aria-pressed="false" title="Edit lines and outlines">\u270f\ufe0f Edit</button><button id="lyList">List</button><button id="lyDl">\u2b07</button><button class="ok" id="lyDone">Done</button></div><div class="ly-types" id="lyTypes"></div></div>' +
@@ -425,7 +426,7 @@
   $("asBack").onclick = function () { stopGPSWait(); setSel(null); if (backFn) { var f = backFn; backFn = null; showSheet(null); f(); return; } if (focusLayer && !listCtx.fromList) { showSheet(null); } else openList(listCtx); };
 
   /* --- list --- */
-  var listCtx = {}, fType = "all", fSrc = "";   /* fSrc: "", "@td" (from a T-Deck), "@review" (T-Deck, not reviewed yet), "by:<name>" */
+  var openG = {}, listCtx = {}, fType = "all", fSrc = "";   /* fSrc: "", "@td" (from a T-Deck), "@review" (T-Deck, not reviewed yet), "by:<name>" */
   function inCtx(a) { return !isPlace(a) && !isRec(a) && (!listCtx.park || a.park === listCtx.park) && (!listCtx.layer || layerOf(a) === listCtx.layer); }
   function openList(ctx) { if (PU.closeAll && !focusLayer) PU.closeAll(); selMode = false; sel = {}; if ($("asSelBtn")) { $("asSelBtn").setAttribute("aria-pressed", "false"); $("asSelBtn").textContent = "Select"; } listCtx = ctx || {}; listCtx.fromList = true; fType = listCtx.type || "all"; fSrc = ""; $("asQ").value = ""; showSheet("asList"); drawList(); }
   function drawList() {
@@ -434,7 +435,7 @@
     [["all", "All"]].concat(types.map(function (t) { return [t[0], t[1]]; })).forEach(function (f) {
       var n = f[0] === "all" ? null : ASSETS.filter(function (a) { return a.type === f[0] && inCtx(a); }).length;
       if (n === 0 && f[0] !== fType) return;
-      var b = document.createElement("button"); b.textContent = f[1] + (n ? " " + n : ""); b.setAttribute("aria-pressed", fType === f[0]); b.onclick = function () { fType = f[0]; drawList(); }; chips.appendChild(b); });
+      var b = document.createElement("button"); if (n != null) { b.innerHTML = '<img alt="" src="' + iconURL(f[0]) + '"><span></span><em></em>'; b.querySelector("span").textContent = f[1].replace(/ \(.*\)$/, ""); b.querySelector("em").textContent = n; } else b.textContent = f[1]; b.setAttribute("aria-pressed", fType === f[0]); b.onclick = function () { fType = f[0]; drawList(); }; chips.appendChild(b); });
     /* T-Deck contractor marks: show them, the ones still to review, or one contractor's */
     var tds = ASSETS.filter(function (a) { return inCtx(a) && isTD(a); });
     if (tds.length) {
@@ -451,13 +452,18 @@
     var noun = listCtx.layer ? { assets: "asset", trees: "tree", irrigation: "irrigation item", fields: "field item", snow: "snow item" }[listCtx.layer] : "item";
     if (!listCtx.layer) noun = "asset";
     $("asListT").textContent = (listCtx.park ? listCtx.park + " \u00b7 " : "") + list.length + " " + noun + (list.length === 1 ? "" : "s");
-    var by = {}; ASSETS.filter(inCtx).forEach(function (a) { by[a.type] = (by[a.type] || 0) + 1; });
-    $("asSum").innerHTML = Object.keys(by).map(function (k) { return '<span><img alt="" src="' + iconURL(k) + '">' + by[k] + " " + esc((T[k] || T.other).name.toLowerCase()) + "</span>"; }).join("");
     var rows = $("asRows"); rows.innerHTML = "";
     if (!list.length) { rows.innerHTML = '<div class="empty">Nothing here yet. Tap \uff0b Add to start mapping.</div>'; return; }
     list.sort(function (a, b) { return (a.park || "").localeCompare(b.park || "") || (a.type || "").localeCompare(b.type || "") || (b.updated - a.updated); });
     var near = me ? [me.lng, me.lat] : null;
-    list.forEach(function (a) { var t = tOf(a), b = document.createElement("button"); b.className = "as-row";
+    /* v2.40.2: three or more of the same thing at one park fold into one row; tap to open it. Searching or selecting shows every item. */
+    var gk = function (a) { return a.type + "|" + a.park; }, gn = {}, seen = {}, fold = !selMode && !q; list.forEach(function (a) { gn[gk(a)] = (gn[gk(a)] || 0) + 1; }); if (Object.keys(gn).length < 2) fold = false;
+    list.forEach(function (a) { var k = gk(a), grp = fold && gn[k] >= 3;
+      if (grp && !seen[k]) { seen[k] = 1; var g = document.createElement("button"), bad = list.filter(function (x) { return gk(x) === k && isBad(x); }).length, op = !!openG[k]; g.className = "as-row as-grp"; g.setAttribute("aria-expanded", op);
+        g.innerHTML = '<img class="i" alt="" src="' + iconURL(a.type) + '"><span><b></b><small></small></span><em></em><i class="ar">\u203a</i>'; g.querySelector("b").textContent = tOf(a).name; g.querySelector("small").textContent = (listCtx.park ? "" : a.park) + (bad ? (listCtx.park ? "" : " \u00b7 ") + bad + " need" + (bad === 1 ? "s" : "") + " attention" : ""); if (bad) g.querySelector("small").style.color = COND_COL[2]; g.querySelector("em").textContent = gn[k];
+        g.onclick = function () { openG[k] = !openG[k]; var y = rows.parentNode.scrollTop; drawList(); rows.parentNode.scrollTop = y; }; rows.appendChild(g); }
+      if (grp && !openG[k]) return;
+      var t = tOf(a), b = document.createElement("button"); b.className = "as-row" + (grp ? " in" : "");
       b.innerHTML = '<img class="i" alt="" src="' + iconURL(a.type) + '"><span><b></b><small></small></span>';
       b.querySelector("b").textContent = (a.label || t.name);
       var sm = summary(a);
