@@ -241,12 +241,23 @@
         field("syNName", "Name", "text", "First Last") + field("syNEmail", "Email", "email", "name@mca80238.com") + field("syNPw", "Starting password (8+ characters)", "text", "", 'autocomplete="off"') +
         '<div class="as-f"><label for="syNRole">Role</label><select id="syNRole"><option value="editor">Editor \u2014 can add and change</option><option value="viewer">Viewer \u2014 look only</option><option value="admin">Admin \u2014 everything + people</option></select></div>' +
         '<div class="sy-err" id="syErr" hidden></div><div class="as-act"><button class="p" id="syAdd">Add person</button></div><p class="src">Give them the email and starting password. They sign in from Team sync on their phone.</p>' : "") +
-      backupBlock() + '<div class="as-act"><button class="d" id="syOut">Sign out</button></div>';
+      (r === "admin" ? '<div class="as-sec">Weekly backup</div><div id="syWk"><div class="mut">Checking\u2026</div></div>' : "") + backupBlock() + '<div class="as-act"><button class="d" id="syOut">Sign out</button></div>';
     if ($("syNow")) $("syNow").onclick = function () { syncNow().then(render); };
     $("syOut").onclick = function () { signOut().then(render); };
     wireBackup();
-    if (r === "admin") { loadUsers(); $("syAdd").onclick = addPerson; }
+    if (r === "admin") { loadWeekly(); loadUsers(); $("syAdd").onclick = addPerson; }
   }
+  /* v2.40.0: the server backs everything up every Sunday and practices restoring it (pu-backup). Admins see the result here. */
+  function callBackup(action, id) { return fetch(URL_ + "/functions/v1/pu-backup", { method: "POST", headers: { "Content-Type": "application/json", apikey: KEY, Authorization: "Bearer " + session.access_token }, body: JSON.stringify({ action: action, id: id }) })
+    .then(function (r) { return r.json().catch(function () { return { error: "Server error " + r.status }; }); }).then(function (j) { if (j.error) throw new Error(j.error); return j; }); }
+  function loadWeekly() { if (!session || !$("syWk")) return; callBackup("status").then(function (j) { var box = $("syWk"); if (!box) return; var l = (j.backups || [])[0], sv = (j.backups || []).filter(function (x) { return x.saved_at; })[0];
+      var day = function (t) { return new Date(t).toLocaleDateString(undefined, { weekday: "short", month: "short", day: "numeric" }); }, n = l ? Object.keys(l.tables || {}).reduce(function (s, k) { return s + (+l.tables[k] || 0); }, 0) : 0;
+      box.innerHTML = '<p class="sy-status"></p><p class="sy-status"></p><div class="as-act"><button class="p" id="syWkGet"' + (l ? "" : " disabled") + '>\u2b07 Save a copy off the server</button><button id="syWkRun">Back up now</button></div><p class="src">Every Sunday night the server saves all records and photos, then practices restoring them. It keeps the last 8 weeks. Save a copy to OneDrive or a computer about once a month. The file has private reports in it, so keep it somewhere only you can open.</p>';
+      var p = box.querySelectorAll(".sy-status"); p[0].textContent = !l ? "No backup yet." : "Last backup " + day(l.at) + ": " + n.toLocaleString() + " records, " + (l.bytes / 1048576).toFixed(1) + " MB. " + (l.ok ? "\u2713 Practice restore passed." : l.ok === false ? "\u26a0 Practice restore FAILED." : "Practice restore not run yet.");
+      p[1].textContent = sv ? "Last copy taken off the server: " + day(sv.saved_at) + "." : "No copy taken off the server yet.";
+      $("syWkGet").onclick = function () { var b = this; b.disabled = true; callBackup("link").then(function (x) { toast("Downloading " + x.name + ". Move it to OneDrive when it finishes.", 5000); location.href = x.url; setTimeout(loadWeekly, 1500); }, function (x) { toast(friendly(x.message)); b.disabled = false; }); };
+      $("syWkRun").onclick = function () { var b = this; b.disabled = true; b.textContent = "Backing up\u2026"; callBackup("run").then(function (x) { if ($("syWkRun")) $("syWkRun").textContent = "Checking it\u2026"; return callBackup("check", x.id); }).then(function (x) { toast(x.ok ? "Backed up, and the practice restore passed." : "Backed up, but the practice restore failed.", 4000); loadWeekly(); }, function (x) { toast(friendly(x.message), 5000); loadWeekly(); }); };
+    }, function (x) { var box = $("syWk"); if (box) box.innerHTML = '<div class="mut"></div>', box.firstChild.textContent = friendly(x.message); }); }
   function friendly(t) { return /failed to fetch|network|load failed|networkerror/i.test(String(t)) ? "Can't reach the server \u2014 check your connection and try again." : t; }
   function err(t) { var e = $("syErr"); if (e) { e.textContent = friendly(t); e.hidden = !t; } }
   function backupBlock() { return '<div class="as-sec">Backup (OneDrive)</div><div class="as-act"><button id="syBk">\u2b07 Back up everything</button><button id="syBkP">\u2b07 Back up with photos</button><button id="syRs">\u2b06 Restore a backup</button></div>' +
@@ -391,6 +402,6 @@
   }
   window.PUSync = { auth: function () { return session ? { url: URL_, key: KEY, token: session.access_token } : null; }, open: open, syncNow: syncNow, status: statusText, onStatus: function (f) { statusCbs.push(f); }, download: download, role: role, backup: backup, restoreFile: restoreFile,
     signIn: function (e, p) { return signIn(e, p).then(afterGate); }, signOut: signOut, signedIn: function () { return !!session; }, gated: gated,
-    who: function () { return profile && profile.name ? profile.name : session && session.user && session.user.email ? session.user.email.split("@")[0] : ""; }, _state: function () { return { session: !!session, profile: profile, busy: busy, lastErr: lastErr }; }, _client: function () { return sb; } };
+    who: function () { return profile && String(profile.name || "").trim() ? String(profile.name).trim() : session && session.user && session.user.email ? session.user.email.split("@")[0] : ""; }, _state: function () { return { session: !!session, profile: profile, busy: busy, lastErr: lastErr }; }, _client: function () { return sb; } };
   if (window.PUAssets && PUAssets.ready) PUAssets.ready.then(start); else start();
 })();

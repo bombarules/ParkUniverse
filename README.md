@@ -242,6 +242,12 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.40.0
+- **Crew mode** (Work → Crew mode, or open the app link with `#crew`): a simple home with four big buttons, *Check in*, *Today's jobs*, *Report a problem* and *Done*. It is remembered per phone; *Open the full app* turns it off. Check-ins feed the same time sheets.
+- **Repeating tasks** now work without mapping items first: pick the parks, or use every park that has a playground, field, court and so on. Weekly jobs can run on chosen days (Mon, Wed, Fri). A **round** is one job with a stop to tick at each park. Daily and weekly jobs no longer pile up: no new one is made while the last is still open. New quick start: *Trash round*.
+- **Weekly backup** (admins, Team sync → Weekly backup): every Sunday night the server saves all records and photos to a private file, then practices restoring it and compares every row. Keeps 8 weeks. *Save a copy off the server* downloads the newest one. A late or failed backup shows up in the red waiting list. Server code: `server/pu-backup`.
+- Names with a stray space no longer keep assigned tasks out of *Mine*.
+
 ## v2.39.0
 - **Linked with 80238Bubble.** Park Universe now reads 80238Bubble's data (signed-in team members only; photos are never downloaded):
   - **Park card**: 🫧 *Open in 80238Bubble* plus that park's money spent this year, resident happiness, visitors counted and open 80238Bubble issues.

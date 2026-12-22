@@ -34,7 +34,7 @@
   /* visits = checkin records, ended ones (an open visit counts up to now) */
   function visits(a, b) { var now = Date.now();
     return recs("checkin").filter(function (v) { var p = v.props || {}; return p.inAt && p.who && p.inAt >= a && p.inAt < b; })
-      .map(function (v) { var p = v.props, out = p.outAt || Math.min(now, p.inAt + 12 * HOUR); return { who: p.who, park: v.park, inAt: p.inAt, outAt: Math.max(out, p.inAt), open: !p.outAt, src: p.source || (p.auto ? "auto" : "") }; })
+      .map(function (v) { var p = v.props, out = p.outAt || Math.min(now, p.inAt + 12 * HOUR); return { who: String(p.who).trim(), park: v.park, inAt: p.inAt, outAt: Math.max(out, p.inAt), open: !p.outAt, src: p.source || (p.auto ? "auto" : "") }; })
       .sort(function (x, y) { return x.inAt - y.inAt; }); }
   /* minutes on site with overlapping visits merged, so two records for one stop don't count twice */
   function onSite(list) { var t = 0, end = 0; list.slice().sort(function (x, y) { return x.inAt - y.inAt; }).forEach(function (v) { var s = Math.max(v.inAt, end); if (v.outAt > s) t += v.outAt - s; end = Math.max(end, v.outAt); }); return t / MIN; }
