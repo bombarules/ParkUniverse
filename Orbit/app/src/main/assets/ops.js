@@ -212,7 +212,7 @@
     title((ctx.park ? ctx.park + " \u00b7 " : "") + "Tasks");
     if (!ro()) action("\uff0b Task", function () { push(screenTaskNew({ park: ctx.park || "", asset: ctx.asset || "" })); });
     var b = $("opBody"); b.innerHTML = '<div class="chips" id="opChips" style="margin:0 0 6px"></div><div id="opRows"></div>';
-    var sets = [["open", "Open", all.filter(isOpen)], ["mine", "Mine", all.filter(function (t) { return isOpen(t) && mine && (t.props || {}).assignee === mine; })], ["done", "Done", all.filter(function (t) { return !isOpen(t); })]];
+    var sets = [["open", "Open", all.filter(isOpen)], ["mine", "Mine", all.filter(function (t) { return isOpen(t) && mine && String((t.props || {}).assignee || "").trim() === mine; })], ["done", "Done", all.filter(function (t) { return !isOpen(t); })]];
     sets.forEach(function (s) { var c = document.createElement("button"); c.textContent = s[1] + " " + s[2].length; c.setAttribute("aria-pressed", taskFilter === s[0]); c.onclick = function () { taskFilter = s[0]; redraw(); }; $("opChips").appendChild(c); });
     var list = sets.filter(function (s) { return s[0] === taskFilter; })[0][2].slice();
     if (taskFilter === "done") list.sort(function (x, y) { return ((y.props || {}).doneAt || 0) - ((x.props || {}).doneAt || 0); });
@@ -249,7 +249,7 @@
   function screenTask(id) { return function () {
     var t = A.byId(id); if (!t) { stack.pop(); return draw(); } t.props = t.props || {};
     var p = t.props, a = p.asset ? A.byId(p.asset) : null, b = $("opBody"); title(t.label || "Task");
-    b.innerHTML = (a ? '<button class="op-row" id="tkAsset"><img alt="" src="' + A.iconURL(a.type) + '"><span><b></b><small></small></span><span class="go">Open</span></button>' : t.park ? '<div class="op-note">' + esc(t.park) + "</div>" : "") +
+    b.innerHTML = (p.stops && p.stops.length ? '<div class="op-note"><b>' + Object.keys(p.stopsDone || {}).length + " of " + plural(p.stops.length, "stop") + " done</b><br>" + p.stops.map(function (n) { return ((p.stopsDone || {})[n] ? "\u2713 " : "\u25cb ") + esc(n); }).join("<br>") + "</div>" : "") + (a ? '<button class="op-row" id="tkAsset"><img alt="" src="' + A.iconURL(a.type) + '"><span><b></b><small></small></span><span class="go">Open</span></button>' : t.park ? '<div class="op-note">' + esc(t.park) + "</div>" : "") +
       '<div class="as-f"><label>Status</label><div class="as-seg" id="tkSt"></div></div>' +
       '<div class="as-f"><label for="tkTitle">What needs doing</label><input id="tkTitle" maxlength="80"></div>' + taskFields(p) +
       '<div class="as-f"><label for="tkNotes">Notes</label><textarea id="tkNotes" placeholder="Parts, where exactly, work done"></textarea></div>' +
@@ -794,7 +794,7 @@
    * 8. THE WORK HUB + DOCK BUTTON
    * ====================================================================== */
   function screenHub() {
-    title("Work"); var c = dueCounts(), ot = openTasks(), mine = who() ? ot.filter(function (t) { return (t.props || {}).assignee === who(); }).length : 0, storm = activeStorm(), b = $("opBody"), fr = frIndex(), frOpenN = 0;
+    title("Work"); var c = dueCounts(), ot = openTasks(), mine = who() ? ot.filter(function (t) { return String((t.props || {}).assignee || "").trim() === who(); }).length : 0, storm = activeStorm(), b = $("opBody"), fr = frIndex(), frOpenN = 0;
     Object.keys(fr.by || {}).forEach(function (k) { frOpenN += fr.by[k].open; });
     var sp = storm ? (function () { var tk = Object.keys(ticksOf(storm)).length; return plural(tk, "check-off") + " so far"; })() : "Check off walks, ramps and routes";
     var tiles = [
@@ -843,7 +843,7 @@
     $("hubWho").textContent = signed ? "Signed in as " + (who() || "your team account") + " \u00b7 work syncs to the team" + (ro() ? " \u00b7 view only" : "") : "Not signed in \u00b7 work stays on this phone until you sign in (Menu \u22ee \u2192 Team sync)";
   }
   var SECS = [["today", "Today", "plan, what\u2019s due, tasks", "check"], ["field", "Field", "mapping, snow, irrigation, tags", "tree"], ["pools", "Pools", "checklists, readings, supplies", "swim"], ["office", "Office", "reports, time, director", "page"]];
-  var SEC_OF = { plan: "today", due: "today", tasks: "today", recur: "today", wrapup: "today", reports: "office", reports2: "office", activity: "office",
+  var SEC_OF = { crewmode: "today", plan: "today", due: "today", tasks: "today", recur: "today", wrapup: "today", reports: "office", reports2: "office", activity: "office",
     fill: "field", storm: "field", irrigation: "field", scan: "field", tags: "field", offline: "field", parkvisits: "field", encounters: "field",
     pools: "pools", pooldata: "pools", supplies: "pools", timesheets: "office", summary: "office", impact: "office" };
   var EXTRA = [];

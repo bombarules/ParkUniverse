@@ -103,42 +103,62 @@
   function recurs() { return A.all().filter(function (a) { return a.type === "recur"; }); }
   function addPeriod(d, n, unit, k) { var x = new Date(d.getTime()); if (unit === "day") x.setDate(x.getDate() + n * k); else if (unit === "week") x.setDate(x.getDate() + 7 * n * k);
     else { var day = d.getDate(); x.setDate(1); if (unit === "month") x.setMonth(x.getMonth() + n * k); else x.setFullYear(x.getFullYear() + n * k); var last = new Date(x.getFullYear(), x.getMonth() + 1, 0).getDate(); x.setDate(Math.min(day, last)); } return x; }
+  /* v2.40.0: what the park list itself says is at each park, so rounds work without mapping every item first */
+  var AMEN = [["playground", "Playground", /playground|play area|play structure/i], ["field", "Sports field", /field|baseball|softball|soccer/i], ["court", "Court (basketball, tennis, pickleball)", /court|volleyball/i],
+    ["picnic", "Picnic tables or grill", /picnic|grill/i], ["dog", "Dog area", /dog/i], ["fountain", "Fountain or splash pad", /fountain|splash|water feature/i], ["restroom", "Restroom", /restroom|bathroom/i]];
+  function round(r) { var p = r.props || {}; return !!p.round && ["parks", "amen", "type", "pools"].indexOf((p.where || {}).mode) >= 0; }
   function targets(r) { var w = (r.props || {}).where || {};
     if (w.mode === "park") return w.park ? [w.park] : [];
+    var on = {}; PU.PL.forEach(function (p) { on[p.n] = 1; });
+    if (w.mode === "parks") return (w.parks || []).filter(function (n) { return on[n]; });
+    if (w.mode === "amen") { var am = AMEN.filter(function (x) { return x[0] === w.amen; })[0]; return am ? PU.PL.filter(function (p) { return am[2].test(p.am || ""); }).map(function (p) { return p.n; }).sort() : []; }
     if (w.mode === "pools") return PU.PL.filter(function (p) { return p.pool; }).map(function (p) { return p.n; });
     if (w.mode === "type") { var m = {}; U.things().forEach(function (a) { if (a.type === w.type) m[a.park] = 1; }); return Object.keys(m).sort(); }
     return []; }
   function occurrences(r, until) { var p = r.props || {}, s = U.parseYmd(p.start), n = Math.max(1, +p.every || 1), out = []; if (!s) return out;
     var today = U.parseYmd(U.ymd()), lo = addPeriod(today, n, p.unit, -1).getTime();
+    if (hasDays(p)) { for (var j = 0; j < 80; j++) { var e = new Date(today.getFullYear(), today.getMonth(), today.getDate() + j); if (e.getTime() > until) break; if (onDay(p, s, n, e)) out.push(e); } return out; }
     for (var k = 0; k < 2000; k++) { var d = addPeriod(s, n, p.unit, k); if (d.getTime() > until) break; if (d.getTime() >= lo) out.push(d); } return out; }
+  /* weekly on chosen days, e.g. Mon, Wed, Fri (props.days = [1,3,5]); "every 2 weeks" counts weeks from the start date's week */
+  function hasDays(p) { return p.unit === "week" && p.days && p.days.length > 0; }
+  function sun(d) { return Date.UTC(d.getFullYear(), d.getMonth(), d.getDate() - d.getDay()); }
+  function onDay(p, s, n, d) { return d >= s && p.days.indexOf(d.getDay()) >= 0 && Math.round((sun(d) - sun(s)) / (7 * DAY)) % n === 0; }
   function nextDue(r) { var p = r.props || {}, s = U.parseYmd(p.start), n = Math.max(1, +p.every || 1), t = U.parseYmd(U.ymd()).getTime(); if (!s) return null;
+    if (hasDays(p)) { var b = new Date(Math.max(t, s.getTime())); for (var j = 0; j < 7 * n + 7; j++) { var e = new Date(b.getFullYear(), b.getMonth(), b.getDate() + j); if (onDay(p, s, n, e)) return e; } return null; }
     for (var k = 0; k < 2000; k++) { var d = addPeriod(s, n, p.unit, k); if (d.getTime() >= t) return d; } return null; }
   function genId(r, d, park) { return "t-r-" + r.id.replace(/^recur-/, "") + "-" + U.ymd(d).replace(/-/g, "") + "-" + U.slug(park).slice(0, 24); }
   var genBusy = false;
   function generate() {
     if (genBusy || U.ro()) return Promise.resolve(0); genBusy = true; var made = 0, q = Promise.resolve();
     recurs().forEach(function (r) { var p = r.props || {}; if (p.paused) return; var lead = Math.max(0, +p.lead || 0), until = U.parseYmd(U.ymd()).getTime() + lead * DAY, done = {}; (p.made || []).forEach(function (x) { done[x] = 1; });
-      var parks = targets(r), fresh = [];
-      occurrences(r, until).forEach(function (d) { parks.forEach(function (pk) { var id = genId(r, d, pk); if (done[id] || A.byId(id)) return; fresh.push({ id: id, d: d, pk: pk }); }); });
+      var parks = targets(r), fresh = [], isRound = round(r), list = isRound ? (parks.length ? ["Round"] : []) : parks;
+      /* daily and weekly jobs don't pile up: while the last one is still open, or was finished on or after this date, no new one is made */
+      var often = p.unit === "day" || p.unit === "week", last = {}; if (often) A.all().forEach(function (t) { if (t.type !== "task" || t.deleted || (t.props || {}).recur !== r.id) return; var key = isRound ? "Round" : t.park, m = last[key] || (last[key] = { open: false, done: "" });
+        if ((t.cond || "Open") !== "Done") m.open = true; else if (t.props.doneAt && t.props.due < U.ymd() && U.ymd(t.props.doneAt) > m.done) m.done = U.ymd(t.props.doneAt); });
+      occurrences(r, until).forEach(function (d) { list.forEach(function (pk) { var id = genId(r, d, pk), m = last[pk]; if (done[id] || A.byId(id)) return; if (often) { if (m && (m.open || m.done >= U.ymd(d))) return; last[pk] = { open: true, done: "" }; } fresh.push({ id: id, d: d, pk: pk }); }); });
       if (!fresh.length) return;
-      fresh.forEach(function (f) { q = q.then(function () { return A.save({ id: f.id, type: "task", created: Date.now(), photoCount: 0, park: f.pk, label: String(p.title || "Task").slice(0, 80), notes: p.notes || "", cond: "Open",
-        props: { asset: "", assignee: p.assignee || "", due: U.ymd(f.d), pri: p.pri || "Normal", by: "repeat", src: "recur", recur: r.id } }).then(function () { made++; }); }); });
+      fresh.forEach(function (f) { q = q.then(function () { return A.save({ id: f.id, type: "task", created: Date.now(), photoCount: 0, park: isRound ? "" : f.pk, label: String(p.title || "Task").slice(0, 80), notes: p.notes || "", cond: "Open",
+        props: Object.assign({ asset: "", assignee: p.assignee || "", due: U.ymd(f.d), pri: p.pri || "Normal", by: "repeat", src: "recur", recur: r.id }, isRound ? { stops: parks, stopsDone: {} } : {}) }).then(function () { made++; }); }); });
       q = q.then(function () { var cur = A.byId(r.id); if (!cur) return; cur.props.made = (cur.props.made || []).concat(fresh.map(function (f) { return f.id; })).slice(-400); return A.save(cur); }); });
     return q.then(function () { genBusy = false; if (made && O.refreshBadges) O.refreshBadges(); return made; }, function () { genBusy = false; return made; }); }
-  function schedText(p) { var n = Math.max(1, +p.every || 1); return n === 1 ? (p.unit === "day" ? "Every day" : p.unit === "week" ? "Every week" : p.unit === "month" ? "Every month" : "Every year") : "Every " + n + " " + UNIT[p.unit] + "s"; }
+  var DAYN = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"];
+  function schedText(p) { var n = Math.max(1, +p.every || 1); if (hasDays(p)) return (n === 1 ? "Every " : "Every " + n + " weeks on ") + p.days.slice().sort().map(function (x) { return DAYN[x]; }).join(", "); return n === 1 ? (p.unit === "day" ? "Every day" : p.unit === "week" ? "Every week" : p.unit === "month" ? "Every month" : "Every year") : "Every " + n + " " + UNIT[p.unit] + "s"; }
   function whereText(r) { var w = (r.props || {}).where || {}, n = targets(r).length;
+    if (w.mode === "parks") return (round(r) ? "one round, " : "") + plural(n, "park");
+    if (w.mode === "amen") { var am = AMEN.filter(function (x) { return x[0] === w.amen; })[0]; return (round(r) ? "one round, " : "") + "every park with: " + (am ? am[1].toLowerCase() : "?") + " (" + n + ")"; }
     return w.mode === "park" ? (w.park || "no park chosen") : w.mode === "pools" ? "every pool (" + n + ")" : w.mode === "type" ? "every park with a " + ((A.T[w.type] || {}).name || "?").toLowerCase() + " (" + n + ")" : ""; }
   var PRESETS = [
-    { title: "Playground safety check", every: 1, unit: "month", where: { mode: "type", type: "playground" }, notes: "Look for broken or loose parts, sharp edges, missing hardware, worn surfacing and trip hazards. Fix or tape off anything unsafe and log it." },
-    { title: "Restroom check", every: 1, unit: "week", where: { mode: "type", type: "bathroom" }, notes: "Supplies, cleanliness, fixtures, lights and locks." },
-    { title: "Field prep for the season", every: 1, unit: "year", start: "03-15", where: { mode: "type", type: "ballfield" }, notes: "Drag and level the infield, check bases and fences, edge and line." },
+    { title: "Trash round", every: 1, unit: "week", days: [1, 5], round: true, lead: 0, where: { mode: "parks", parks: [] }, notes: "Empty the cans, replace bags, pick up litter, refill dog waste bags." },
+    { title: "Playground safety check", every: 1, unit: "month", round: true, where: { mode: "amen", amen: "playground" }, notes: "Look for broken or loose parts, sharp edges, missing hardware, worn surfacing and trip hazards. Fix or tape off anything unsafe and log it." },
+    { title: "Restroom check", every: 1, unit: "week", round: true, days: [1], lead: 0, where: { mode: "parks", parks: [] }, notes: "Supplies, cleanliness, fixtures, lights and locks." },
+    { title: "Field prep for the season", every: 1, unit: "year", start: "03-15", where: { mode: "amen", amen: "field" }, notes: "Drag and level the infield, check bases and fences, edge and line." },
     { title: "Pool safety equipment check", every: 1, unit: "month", where: { mode: "pools" }, notes: "First aid kit, AED pads and battery, rescue tubes, emergency phone, fire extinguisher tag." },
     { title: "Backflow device look-over", every: 3, unit: "month", where: { mode: "type", type: "backflow" }, notes: "Leaks, damage, cover and lock. The yearly test is tracked under What’s due." }];
   var edit = null;
   function screenRecur() {
     UI.title("Repeating tasks"); var b = UI.body(), list = recurs().sort(function (x, y) { return String(x.label).localeCompare(String(y.label)); });
-    if (!U.ro()) UI.action("＋ New", function () { edit = { props: { every: 1, unit: "month", start: U.ymd(), where: { mode: "type", type: "playground" }, pri: "Normal", lead: 7 } }; UI.push(screenRecurEdit); });
-    b.innerHTML = '<p class="mut" style="margin:0 0 6px">A repeating task makes a new task by itself each time it comes around, a week ahead, for each park it covers. They show up under Tasks and What’s due like any other.</p><div id="rcRows"></div>' +
+    if (!U.ro()) UI.action("＋ New", function () { edit = { props: { every: 1, unit: "week", days: [1], round: true, start: U.ymd(), where: { mode: "parks", parks: [] }, pri: "Normal", lead: 0 } }; UI.push(screenRecurEdit); });
+    b.innerHTML = '<p class="mut" style="margin:0 0 6px">A repeating task makes a new task by itself each time it comes around, for each park it covers or as one round with a stop for each park. They show up under Tasks and What’s due like any other.</p><div id="rcRows"></div>' +
       (U.ro() ? "" : '<div class="as-sec">Quick start</div><div id="rcPre"></div>');
     if (!list.length) $("rcRows").innerHTML = '<div class="empty">No repeating tasks yet.</div>';
     list.forEach(function (r) { var p = r.props || {}, nx = nextDue(r), row = document.createElement("button"); row.className = "op-row";
@@ -148,7 +168,7 @@
     if ($("rcPre")) PRESETS.forEach(function (x) { if (list.some(function (r) { return r.label === x.title; })) return; var row = document.createElement("button"); row.className = "op-mini";
       row.innerHTML = "<span></span><small>＋ add</small>"; row.querySelector("span").textContent = x.title + " · " + schedText(x).toLowerCase();
       row.onclick = function () { var yr = new Date().getFullYear(), start = x.start ? (function () { var s = yr + "-" + x.start; return U.daysUntil(s) < 0 ? (yr + 1) + "-" + x.start : s; })() : U.ymd();
-        edit = { props: { title: x.title, every: x.every, unit: x.unit, start: start, where: JSON.parse(JSON.stringify(x.where)), notes: x.notes, pri: "Normal", lead: 7 } }; UI.push(screenRecurEdit); }; $("rcPre").appendChild(row); });
+        edit = { props: { title: x.title, every: x.every, unit: x.unit, days: (x.days || []).slice(), round: !!x.round, start: start, where: JSON.parse(JSON.stringify(x.where)), notes: x.notes, pri: "Normal", lead: x.lead == null ? 7 : x.lead } }; UI.push(screenRecurEdit); }; $("rcPre").appendChild(row); });
   }
   function screenRecurEdit() {
     var p = edit.props, isNew = !edit.id, b = UI.body(), names = ((A.byId("roster") || {}).props || {}).names || [];
@@ -157,9 +177,13 @@
     var parkOpts = PU.PL.map(function (x) { return x.n; }).sort().map(function (n) { return "<option" + ((p.where || {}).park === n ? " selected" : "") + ">" + esc(n) + "</option>"; }).join("");
     b.innerHTML = '<div class="as-f"><label for="reT">What needs doing</label><input id="reT" maxlength="80"></div>' +
       '<div class="as-2"><div class="as-f"><label for="reN">Every</label><input id="reN" type="number" min="1" max="99" inputmode="numeric"></div><div class="as-f"><label for="reU">&nbsp;</label><select id="reU"><option value="day">days</option><option value="week">weeks</option><option value="month">months</option><option value="year">years</option></select></div></div>' +
+      '<div class="as-f" id="reDB"><label>On these days</label><div class="as-seg" id="reD"></div></div>' +
       '<div class="as-2"><div class="as-f"><label for="reS">First one due</label><input id="reS" type="date"></div><div class="as-f"><label for="reL">Make it this many days early</label><input id="reL" type="number" min="0" max="60" inputmode="numeric"></div></div>' +
-      '<div class="as-f"><label for="reW">Where</label><select id="reW"><option value="type">Every park that has a…</option><option value="pools">Every pool</option><option value="park">One park</option></select></div>' +
+      '<div class="as-f"><label for="reW">Where</label><select id="reW"><option value="parks">Parks I pick</option><option value="amen">Every park with a…</option><option value="type">Every park with a mapped…</option><option value="pools">Every pool</option><option value="park">One park</option></select></div>' +
       '<div class="as-f" id="reTyB"><label for="reTy">Item</label><select id="reTy">' + typeOpts + '</select></div><div class="as-f" id="rePkB"><label for="rePk">Park</label><select id="rePk">' + parkOpts + "</select></div>" +
+      '<div class="as-f" id="reAmB"><label for="reAm">What it has</label><select id="reAm">' + AMEN.map(function (x) { return '<option value="' + x[0] + '"' + ((p.where || {}).amen === x[0] ? " selected" : "") + ">" + esc(x[1]) + "</option>"; }).join("") + "</select></div>" +
+      '<div class="as-f" id="rePsB"><label for="rePsQ">Parks <span id="rePsN"></span></label><input id="rePsQ" placeholder="Search parks"><div id="rePs" style="max-height:230px;overflow:auto;border:1px solid var(--line);border-radius:12px;margin-top:6px"></div></div>' +
+      '<div class="as-f" id="reRoB"><label for="reRo">Make</label><select id="reRo"><option value="1">One job with a stop for each park</option><option value="">A separate job for each park</option></select></div>' +
       '<p class="src" id="reCnt"></p>' +
       '<div class="as-2"><div class="as-f"><label for="reA">Assigned to</label><input id="reA" list="reAL" placeholder="Anyone"><datalist id="reAL">' + names.map(function (n) { return '<option value="' + esc(n) + '">'; }).join("") + '</datalist></div>' +
       '<div class="as-f"><label for="reP">Priority</label><select id="reP"><option>Normal</option><option>High</option><option>Safety</option></select></div></div>' +
@@ -168,13 +192,21 @@
       (isNew ? "" : '<p class="src">Deleting stops new tasks. Tasks it already made stay.</p>');
     $("reT").value = p.title || edit.label || ""; $("reN").value = p.every || 1; $("reU").value = p.unit || "month"; $("reS").value = p.start || U.ymd(); $("reL").value = p.lead == null ? 7 : p.lead;
     $("reW").value = (p.where || {}).mode || "type"; $("reA").value = p.assignee || ""; $("reP").value = p.pri || "Normal"; $("reNo").value = p.notes || "";
-    function read() { p.title = $("reT").value.trim(); p.every = Math.max(1, +$("reN").value || 1); p.unit = $("reU").value; p.start = $("reS").value || U.ymd(); p.lead = Math.max(0, +$("reL").value || 0);
-      p.where = { mode: $("reW").value, type: $("reTy").value, park: $("rePk").value }; p.assignee = $("reA").value.trim(); p.pri = $("reP").value; p.notes = $("reNo").value; }
-    function vis() { read(); $("reTyB").hidden = p.where.mode !== "type"; $("rePkB").hidden = p.where.mode !== "park"; var n = targets({ props: p }).length, nx = nextDue({ props: p });
-      $("reCnt").textContent = (n ? "Makes " + plural(n, "task") + " each time" : "No park has one mapped yet, so nothing is made until one is") + (nx ? ". Next due " + U.niceDay(U.ymd(nx)) + "." : "."); }
-    ["reW", "reTy", "rePk", "reN", "reU", "reS"].forEach(function (k) { $(k).onchange = vis; }); vis();
+    $("reRo").value = p.round ? "1" : "";
+    var days = (p.days || []).slice(), picked = {}; ((p.where || {}).parks || []).forEach(function (n) { picked[n] = 1; });
+    DAYN.forEach(function (n, i) { var x = document.createElement("button"); x.textContent = n; x.style.setProperty("--c", "#7cc8ff"); x.setAttribute("aria-pressed", days.indexOf(i) >= 0); x.onclick = function () { if (U.ro()) return; var k = days.indexOf(i); if (k >= 0) days.splice(k, 1); else days.push(i); x.setAttribute("aria-pressed", k < 0); vis(); }; $("reD").appendChild(x); });
+    function parkRows() { var q = $("rePsQ").value.trim().toLowerCase(), box = $("rePs"); box.innerHTML = ""; PU.PL.map(function (x) { return x.n; }).sort(function (a, c) { return (picked[c] || 0) - (picked[a] || 0) || a.localeCompare(c); }).filter(function (n) { return n.toLowerCase().indexOf(q) >= 0; }).forEach(function (n) {
+      var l = document.createElement("label"); l.style.cssText = "display:flex;align-items:center;gap:10px;padding:9px 12px;font-size:15px;font-weight:500;margin:0;text-transform:none;letter-spacing:0;color:var(--ink)"; l.innerHTML = '<input type="checkbox" style="width:20px;height:20px;flex:none"><span></span>'; l.querySelector("span").textContent = n; var c = l.querySelector("input"); c.checked = !!picked[n]; c.disabled = U.ro();
+      c.onchange = function () { if (c.checked) picked[n] = 1; else delete picked[n]; vis(); }; box.appendChild(l); }); }
+    $("rePsQ").oninput = parkRows; parkRows();
+    function read() { p.days = p.unit === "week" || $("reU").value === "week" ? days.slice() : []; p.round = !!$("reRo").value; p.title = $("reT").value.trim(); p.every = Math.max(1, +$("reN").value || 1); p.unit = $("reU").value; p.start = $("reS").value || U.ymd(); p.lead = Math.max(0, +$("reL").value || 0);
+      p.where = { mode: $("reW").value, type: $("reTy").value, park: $("rePk").value, amen: $("reAm").value, parks: Object.keys(picked).sort() }; p.assignee = $("reA").value.trim(); p.pri = $("reP").value; p.notes = $("reNo").value; }
+    function vis() { read(); $("reTyB").hidden = p.where.mode !== "type"; $("rePkB").hidden = p.where.mode !== "park"; $("reAmB").hidden = p.where.mode !== "amen"; $("rePsB").hidden = p.where.mode !== "parks"; $("reRoB").hidden = p.where.mode === "park"; $("reDB").hidden = p.unit !== "week"; $("rePsN").textContent = "(" + Object.keys(picked).length + " picked)"; var n = targets({ props: p }).length, nx = nextDue({ props: p });
+      $("reCnt").textContent = (n ? (round({ props: p }) ? "Makes one job with " + plural(n, "stop") : "Makes " + plural(n, "task")) + " each time" : p.where.mode === "parks" ? "Pick at least one park" : "No park matches yet, so nothing is made") + (nx ? ". Next due " + U.niceDay(U.ymd(nx)) + "." : "."); }
+    ["reW", "reTy", "rePk", "reN", "reU", "reS", "reAm", "reRo"].forEach(function (k) { $(k).onchange = vis; }); vis();
     if (U.ro()) { [].forEach.call(b.querySelectorAll("input,select,textarea"), function (el) { el.disabled = true; }); return; }
     $("reSave").onclick = function () { read(); if (!p.title) { PU.toast("Say what needs doing."); return; }
+      if (!targets({ props: p }).length) { PU.toast(p.where.mode === "parks" ? "Pick at least one park." : "No park matches, so it wouldn\u2019t make anything."); return; }
       var r = isNew ? { id: "recur-" + A.uid(), type: "recur", created: Date.now(), photoCount: 0, park: p.where.mode === "park" ? p.where.park : "", label: p.title, notes: "", cond: "Open", props: p } : A.byId(edit.id);
       if (!r) return; r.label = p.title; r.park = p.where.mode === "park" ? p.where.park : ""; r.props = Object.assign(r.props || {}, p);
       A.save(r).then(function () { return generate(); }).then(function (n) { PU.toast((isNew ? "Repeating task created" : "Saved") + (n ? " · " + plural(n, "task") + " made now" : "") + ".", 3000); var bk = $("opBack"); if (bk && !bk.hidden) bk.click(); }, function () {}); };
