@@ -63,7 +63,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .flyl{border:1px solid #d6dfd3;border-radius:10px;padding:7px 11px;background:#ffffff;color:#1d2a20;font-weight:800;font-size:13px}
 .search{width:100%;padding:10px 12px;border-radius:12px;border:1px solid var(--line);background:rgba(29,42,32,.07);color:var(--ink);font:inherit;outline:none}
 .search:focus{border-color:var(--acc)}
-.chips{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
 .chips button{flex:none;padding:6px 12px;border-radius:99px;border:1px solid var(--line);background:rgba(29,42,32,.05);font-size:13px;font-weight:700;color:var(--mut)}
 .chips button[aria-pressed=true]{background:var(--acc);color:#ffffff;border-color:transparent}
 .list{flex:1;overflow:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch}
@@ -177,6 +177,8 @@ h2,h3,b,.brand{letter-spacing:-.01em}
 .menu{border-radius:20px;padding:8px}.menu button{padding:13px 14px;font-size:15.5px;border-radius:12px}
 .toast{font-size:14.5px;padding:12px 18px}
 @media (min-width:900px){.sheet{width:440px}}
+/* v2.40.1: on phones Places is a full page, and its filters are two rows of four (no sideways sliding) */
+@media (max-width:899px){#sheet{top:0;height:auto;max-width:none;border-radius:0;z-index:9;padding-top:env(safe-area-inset-top,0px)}#chips{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}#chips button{padding:9px 2px;white-space:nowrap}}
 .row.rm b,.row.rm-h b{color:var(--mut)}.row.rm-h{border-top:1px dashed var(--line);margin-top:6px}
 .am .amI{border:1px solid var(--line);background:rgba(29,42,32,.05);border-radius:12px;padding:4px 6px;display:inline-flex;align-items:center;justify-content:center;margin:0}.am .amI img{width:26px;height:26px;object-fit:contain;display:block}
 .amR{display:flex;flex-wrap:wrap;gap:4px;margin-top:4px;align-items:center}.amR img{width:22px;height:22px;object-fit:contain}.amR em{font-style:normal;font-size:12px;font-weight:800;color:var(--mut)}

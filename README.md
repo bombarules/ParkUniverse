@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.40.1
+- **Places** opens as a full page on phones, with all eight filters showing in two rows. Filter buttons on every other screen wrap too, so nothing slides sideways.
+
 ## v2.40.0
 - **Crew mode** (Work → Crew mode, or open the app link with `#crew`): a simple home with four big buttons, *Check in*, *Today's jobs*, *Report a problem* and *Done*. It is remembered per phone; *Open the full app* turns it off. Check-ins feed the same time sheets.
 - **Repeating tasks** now work without mapping items first: pick the parks, or use every park that has a playground, field, court and so on. Weekly jobs can run on chosen days (Mon, Wed, Fri). A **round** is one job with a stop to tick at each park. Daily and weekly jobs no longer pile up: no new one is made while the last is still open. New quick start: *Trash round*.
