@@ -246,12 +246,13 @@ const KEY = "ppc-phone-1";
 const blank = () => ({photos: undefined, mode: "parks", name: "", email: "", auto: false,
   rows: {checkins: [], issues: [], checks: [], spots: [], readings: [], log: [], pchecks: [], visits: [], filter: [], water: [], bathers: []},
   park: {cur: null, storm: null, queue: [], learned: {}},
-  pool: {cur: null, stat: {}, prev: {}, inc: {}, hold: null, learned: {}, info: {}, ticks: {}, tickDay: "", autoAsk: true,
+  pool: {cur: null, stat: {}, prev: {}, inc: {}, hold: null, learned: {}, info: {}, ticks: {}, tickDay: "", autoAsk: false,
     set: {initials: "", fcLo: 1, fcHi: 5, phLo: 7.2, phHi: 7.8, ccMax: .4, testHrs: 2, holdMin: 30, clType: "liquid", clPct: 12.5, acidPct: 31.45}}});
 let D;
 try { D = Object.assign(blank(), JSON.parse(localStorage.getItem(KEY) || "null") || {}); } catch (e) { D = blank(); }
 for (const k in blank().rows) D.rows[k] = D.rows[k] || [];
 D.pool.set = Object.assign(blank().pool.set, D.pool.set || {});
+if (!D.askOff) { D.askOff = 1; D.auto = false; D.pool.autoAsk = false; }   // v2.9.2: GPS check-in questions switched off once on every phone, parks and pools; a later choice sticks
 function save() { try { localStorage.setItem(KEY, JSON.stringify(D)); } catch (e) { toast("Couldn't save on this phone", true); } }
 try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 
