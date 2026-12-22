@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.8
+- Rebuilt so the *Snow removal* choice (Park Pool Check v2.10.1) is really in the app; v2.41.7 was built just before it was merged.
+
 ## v2.41.7
 - **Check In → Report issue** has a *Snow removal* choice. It arrives under *Snow*.
 
