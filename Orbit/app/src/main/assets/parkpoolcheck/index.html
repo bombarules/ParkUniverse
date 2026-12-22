@@ -716,7 +716,7 @@ async function puSendChecks(token, uid) {
     CHECKS.forEach((x, k) => { if (r[4 + k]) { items[x] = r[4 + k]; if (r[4 + k] === "Fail") failed.push(x); } });
     const rows = [{id: "tk-safety-" + c.t.toString(36) + "-park_" + slug.replace(/-/g, "_"), layer: "work", type: "tick", park, notes: r[9] || null,
       props: {run: "safety", item: "park:" + slug, by, t: c.t, source: "phone", safety: true, result: r[3], items, date: r[0], time: r[1]}}];
-    if (failed.length) { const title = ("Safety check failed: " + failed.join(", ")).slice(0, 70);
+    if (failed.length) { const title = failed.length === 1 && failed[0] === "Trash: Homeless" ? "Homeless trash" : ("Safety check failed: " + failed.join(", ")).slice(0, 70);
       rows.push({id: "fr_sc" + c.t.toString(36) + slug.slice(0, 10), layer: "work", type: "frrep", park, label: title, notes: null, photo_count: 0, deleted: false, created_at: new Date(c.t).toISOString(),
         props: {doc: {created: new Date(c.t).toISOString(), by: uid, cat: SAFE_CAT[failed[0]] || "Parks", title, pri: "High", loc: park, contractor: "", resp: "", cn: "", cc: "", cp: "", ce: "",
           notes: [r[9], "Failed: " + failed.join(", ") + ". Passed: " + (Object.keys(items).filter(x => items[x] === "Pass").join(", ") || "none") + ".", "From a Park Pool Check safety check (phone) by " + by].filter(Boolean).join("\n"), photo: ""}}}); }
