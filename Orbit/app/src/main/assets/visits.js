@@ -2,7 +2,8 @@
  * While Park Universe is open on a signed-in phone, it notices when you arrive at a park or pool and when you leave,
  * and records a visit: a "checkin" work record that syncs like tasks, props = { who, inAt, outAt, auto: true }.
  * No buttons. Nothing is recorded when the app is closed or in the background, and only the arrival point is kept,
- * never a trail. Each person can turn it off in Reports > Check-in history (localStorage "pu-autovisit").
+ * never a trail. OFF unless a person turns it on in Reports > Check-in history (localStorage "pu-autovisit").
+ * v2.41.2: off by default, and switched off once on every phone, because Work > Check In logs visits now and both together counted parks twice.
  *
  * Arrive: two or more location readings within 150 m of a property's center over at least 2 minutes.
  * Leave:  no reading within 250 m for 3 minutes (the visit ends at the last time you were seen there),
@@ -22,7 +23,8 @@
   var IN_M = 150, OUT_M = 250, DWELL = 2 * MIN, GONE = 3 * MIN, STALE = 10 * MIN, MAX_ACC = 80;
   var watch = null, cand = null;   /* cand = { park, first, last, n } while we wait to be sure you're there */
 
-  function on() { return LS.get("pu-autovisit", true) !== false; }
+  if (!LS.get("pu-autovisit-off", false)) { LS.set("pu-autovisit", false); LS.set("pu-autovisit-off", true); }
+  function on() { return LS.get("pu-autovisit", false) === true; }
   function who() { return (window.PUSync && PUSync.signedIn && PUSync.signedIn() && U.who()) || ""; }
   function m(a, b) { var R = 6371000, t = Math.PI / 180, dLat = (b[1] - a[1]) * t, dLng = (b[0] - a[0]) * t, x = Math.sin(dLat / 2) * Math.sin(dLat / 2) + Math.cos(a[1] * t) * Math.cos(b[1] * t) * Math.sin(dLng / 2) * Math.sin(dLng / 2); return 2 * R * Math.asin(Math.sqrt(x)); }
   function nearest(ll) { var best = null, bd = 1e12; (PU.PL || []).forEach(function (p) { if (!p.ll) return; var d = m(ll, p.ll); if (d < bd) { bd = d; best = p; } }); return best ? { n: best.n, ll: best.ll, d: bd } : null; }
