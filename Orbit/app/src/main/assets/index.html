@@ -107,6 +107,12 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .menu button{display:flex;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:10px;background:none;text-align:left;font-size:14.5px}
 .menu button:active{background:rgba(29,42,32,.08)}
 .menu i{font-style:normal;width:22px;text-align:center}
+/* v2.41.12: the menu opens over its own button on phones, so it has its own close button (always in view) and closes when you tap the map */
+.menu .mhd{position:sticky;top:-8px;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:-8px -8px 4px;padding:8px 8px 6px 20px;background:#fbfcf8;border-bottom:1px solid var(--line);border-radius:20px 20px 0 0}.menu .mhd b{font-size:16px}
+.menu .mhd button{flex:none;width:44px;height:44px;padding:0;justify-content:center;font-size:18px;border-radius:14px;background:rgba(29,42,32,.08)}
+/* Add / Edit property: full page on phones, buttons fixed at the bottom so they never hide */
+#propSheet .as-foot{flex:none;padding:10px 18px 14px;border-top:1px solid var(--line)}#propSheet .as-foot .as-act{margin:0}#propSheet .as-foot .src{margin:8px 0 0}#propSheet .as-body{flex:1 1 auto;min-height:0}
+@media (max-width:899px){#propSheet{top:0;max-height:none;max-width:none;border-radius:0;padding-top:env(safe-area-inset-top,0px)}}
 .menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 .mstat{font-size:12px;color:var(--mut);padding:6px 12px 8px;max-width:260px}
 /* misc */
@@ -211,6 +217,7 @@ window.puColors();if(mq&&mq.addEventListener)mq.addEventListener('change',window
 </div>
 
 <div class="menu glass" id="menu" hidden role="menu">
+  <div class="mhd"><b>Map menu</b><button id="menuX" aria-label="Close menu">&#10005;</button></div>
   <button id="mSat" role="menuitem"><i>&#128506;</i><span id="mSatT">Map look: 80238Bubble 3D</span></button>
   <button id="mLight" role="menuitem"><i>&#127769;</i><span id="mLightT">Light: Auto</span></button>
   <button id="mColors" role="menuitem"><i>&#127912;</i><span id="mColorsT">Colors: Original</span></button>
@@ -585,6 +592,8 @@ $("bView").onclick=function(){if(tour)tourStop();closeCard();map&&map.flyTo(Obje
 if(!window.PoolBridge)fetch("https://api.github.com/repos/bombarules/ParkUniverse/releases/latest",{headers:{Accept:"application/vnd.github+json"}}).then(function(r){return r.ok?r.json():null}).then(function(j){var m=j&&/^v?(\d+(?:\.\d+)+)/.exec(j.tag_name||"");if(m){window.PU_WEB_VER=m[1];try{menuText()}catch(e){}}}).catch(function(){});
 function menuText(){if(window.__satErr)$("m3dStat").dataset.sat=" \u00b7 satellite: "+window.__satErr;if(window.PUSync)$("mSyncT").textContent=PUSync.status();$("m3dStat").textContent="3D models: "+(window.PU3D?PU3D.status():"not loaded")+($("m3dStat").dataset.sat||"")+" \u00b7 v"+(window.PoolBridge&&PoolBridge.version?PoolBridge.version():(window.PU_WEB_VER||"…"));$("mSatT").textContent="Map look: "+{map:"80238Bubble 3D",real:"Realistic 3D",sat:"Satellite"}[look];$("mLightT").textContent="Light: "+{auto:"Auto",day:"Day",dusk:"Dusk",night:"Night",dawn:"Dawn"}[light];$("m3dT").textContent=models?"Hide 3D models":"Show 3D models";$("mLight").hidden=look!=="real"}
 $("bMenu").onclick=function(){var m=$("menu"),o=m.hidden;closeAll();m.hidden=!o;this.setAttribute("aria-expanded",o);menuText()};
+$("menuX").onclick=function(){closeMenu()};
+document.addEventListener("pointerdown",function(e){var m=$("menu");if(!m.hidden&&!m.contains(e.target)&&!$("bMenu").contains(e.target))closeMenu()},true);
 function closeMenu(){$("menu").hidden=true;$("bMenu").setAttribute("aria-expanded",false)}
 $("mSat").onclick=function(){var o=["map","real","sat"];look=o[(o.indexOf(look)+1)%3];sat=look==="sat";LS.set("pu-look3",look);menuText();if(map)map.setStyle(styleFor())};
 $("mLight").onclick=function(){if(look!=="real")return;var o=["auto","day","dusk","night","dawn"];light=o[(o.indexOf(light)+1)%o.length];LS.set("pu-light",light);menuText();try{map.setConfigProperty("basemap","lightPreset",preset())}catch(e){}window.PU3D&&PU3D.setLight(preset())};
@@ -665,7 +674,7 @@ function propForm(p){closeAll();closeCard();var editing=!!(p&&p.custom),d=docume
    '<div class="as-f"><label for="ppAddr">Address</label><input id="ppAddr" placeholder="1234 Main St, Denver, CO 80238"></div>'+
    '<div class="as-f"><label for="ppAm">Amenities (comma separated)</label><input id="ppAm" placeholder="Benches, Playground, Trash"></div>'+
    '<div class="as-f"><label for="ppMca">MCA page (optional)</label><input id="ppMca" placeholder="link or page name"></div>'+
-   '<div class="sy-err" id="ppErr" hidden style="color:#ff8a80;font-size:13px"></div>'+
+   '</div><div class="as-foot"><div class="sy-err" id="ppErr" hidden style="color:#b3261e;font-size:14px;font-weight:600;margin-bottom:8px"></div>'+
    '<div class="as-act">'+(editing?'<button class="p" id="ppSave">Save</button><button id="ppMove">&#128205; Move pin</button><button class="d" id="ppDel">Delete</button>':'<button class="p" id="ppGps">&#128205; Use my GPS here</button><button class="p" id="ppMap">Place on satellite map</button>')+'</div>'+
    '<p class="src">'+(editing?"Changes sync to your team when you\u2019re signed in.":"Stand at the property and use GPS, or line up the + on the satellite map.")+'</p></div>';
   $("ppName").value=editing?p.n:"";$("ppCat").value=editing?p.cat:"small";$("ppAddr").value=editing?p.addr:"";$("ppAm").value=editing?p.am:"";$("ppMca").value=editing?p.mca:"";
