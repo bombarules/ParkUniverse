@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.11
+- **Check In → Safety check**: one that fails only on homeless trash arrives named *Homeless trash*.
+
 ## v2.41.10
 - **Check In → Report issue** has a *Homeless trash* choice. It arrives in the private *Homeless* category.
 
