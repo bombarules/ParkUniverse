@@ -199,7 +199,7 @@ const SITES = [["Splash Landing","Pool",0.0,0.0,0,78],["Aviator","Pool",39.75821
 const POOLS = [["Splash Landing","splash-landing","Splash"],["Aviator","aviator","Aviator"],["F-15","f-15","F-15"],["Jet Stream","jet-stream","Jet Strm"],["Puddle Jumper","puddle-jumper","Puddle J"],["Maverick","maverick","Maverick"],["Runway 35","runway-35","Runway 35"]]
   .map(p => { const s = SITES.find(x => x.name === p[0] && x.type === 'Pool'); return {name: p[0], id: p[1], short: p[2], lat: s ? s.lat : 0, lon: s ? s.lon : 0}; });
 const BUILT = SITES.map(x => Object.assign({}, x));
-const ISSUES = ["Trash full", "Graffiti", "Broken bench", "Leak", "Light out", "Dog waste", "Playground", "Sign damaged", "Pool problem", "Event", "Other"];
+const ISSUES = ["Trash full", "Graffiti", "Broken bench", "Leak", "Light out", "Dog waste", "Playground", "Sign damaged", "Pool problem", "Snow removal", "Event", "Other"];
 const CHECKS = ["Playgrounds", "Gates & fences", "Trash: Homeless", "Trash: Public", "Pool heat"];
 const OVERDUE_DAYS = 14, ARRIVE_GUESS = 90, ARRIVE_LEARNED = 45, LEAVE_M = 220, ARRIVE_HOLD = 20000, LEAVE_HOLD = 60000;
 const H = {
@@ -669,7 +669,7 @@ async function puGet(token) {
 }
 // Issues go to ParkUniverse as Field Reports ("frrep" items), the same record the Field Reports app makes.
 // Field Reports hold one photo, inline: the first photo goes there (1200 px), the rest are listed in the notes.
-const FR_CAT = {"Trash full": ["Trash Cans", "Low"], "Graffiti": ["Graffiti", "Medium"], "Broken bench": ["Parks", "Medium"], "Leak": ["Water irrigation", "Medium"], "Light out": ["Electrical", "Medium"], "Dog waste": ["Parks", "Low"], "Playground": ["Playground", "Medium"], "Sign damaged": ["Signs", "Low"], "Pool problem": ["Pools", "Medium"], "Event": ["Events", "Low"], "Snow": ["Snow", "Low"], "Other": ["Parks", "Medium"]};
+const FR_CAT = {"Trash full": ["Trash Cans", "Low"], "Graffiti": ["Graffiti", "Medium"], "Broken bench": ["Parks", "Medium"], "Leak": ["Water irrigation", "Medium"], "Light out": ["Electrical", "Medium"], "Dog waste": ["Parks", "Low"], "Playground": ["Playground", "Medium"], "Sign damaged": ["Signs", "Low"], "Pool problem": ["Pools", "Medium"], "Event": ["Events", "Low"], "Snow": ["Snow", "Low"], "Snow removal": ["Snow", "Low"], "Other": ["Parks", "Medium"]};
 async function frPhoto(name) {
   const r = await PH.get(name).catch(() => null); if (!r) return "";
   const u = URL.createObjectURL(r.blob);
@@ -679,7 +679,7 @@ async function frPhoto(name) {
 async function puSendIssues(token, uid) {
   let n = 0, fail = null;
   for (const q of [...D.park.iq]) {
-    const qs = SITES.find(x => x.name === q.site), cm0 = FR_CAT[q.issue] || FR_CAT.Other, cm = !q.snow && (qs && qs.type === "Pool") || !q.snow && /\bpool$/i.test(q.site) ? ["Pools", cm0[1]] : cm0, loc = puName(q.site), title = (q.snow ? "Snow" + (q.snow === "?" ? "" : ": " + q.snow + " in") : (q.repeat >= 3 ? "Repeat (" + q.repeat + "x in 90 days): " : "") + q.issue + (q.note ? ": " + q.note.split("\n")[0] : "")).slice(0, 70);
+    const qs = SITES.find(x => x.name === q.site), cm0 = FR_CAT[q.issue] || FR_CAT.Other, cm = cm0[0] !== "Snow" && ((qs && qs.type === "Pool") || /\bpool$/i.test(q.site)) ? ["Pools", cm0[1]] : cm0, loc = puName(q.site), title = (q.snow ? "Snow" + (q.snow === "?" ? "" : ": " + q.snow + " in") : (q.repeat >= 3 ? "Repeat (" + q.repeat + "x in 90 days): " : "") + q.issue + (q.note ? ": " + q.note.split("\n")[0] : "")).slice(0, 70);
     const photo = q.photos.length ? await frPhoto(q.photos[0]) : "";
     const notes = [q.zone ? "Zone: " + q.zone : "", q.note, q.snow && q.snow !== "?" ? "Snow depth: " + q.snow + " in" : "", "From Park Pool Check (phone) by " + (D.name || "phone"), q.photos.length > 1 ? "All " + q.photos.length + " photos are saved with this report in ParkUniverse's photos." : ""].filter(Boolean).join("\n");
     const doc = {created: new Date(q.t).toISOString(), by: uid, cat: cm[0], title, pri: q.repeat >= 3 ? "High" : cm[1], loc, contractor: "", resp: "", cn: "", cc: "", cp: "", ce: "", notes, photo}; if (q.zone) doc.zone = q.zone; if (q.star && photo) doc.star = true;
@@ -1835,7 +1835,7 @@ const A = {
           await PH.put({name, blob: p.blob, t: Date.now(), site, issue: ISSUES[k], lat: pos ? pos.lat : null, lon: pos ? pos.lon : null}); urlCache[name] = p.url; names.push(name); } }
       catch (x) { e.target.disabled = false; toast("Photos not saved: phone storage full?", true); return; } }
     const note = val("iNote").trim(), id = "td" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), before = sheet.photos.length ? await thumbOf(sheet.photos[0].blob) : "";
-    const rep = repeatCount(site, ISSUES[k]) + 1;
+    const rep = ISSUES[k] === "Snow removal" ? 1 : repeatCount(site, ISSUES[k]) + 1;   // clearing snow often is normal, not a repeat problem
     D.rows.issues.push([s.us, s.clock, site, ISSUES[k], "Open", "", names.join("; "), note]);
     const zone = sheet.zone || "", star = !!(sheet.star && names.length);
     (D.park.iq = D.park.iq || []).push({id, t: Date.now(), us: s.us, clock: s.clock, site, issue: ISSUES[k], note, photos: names, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, repeat: rep >= 3 ? rep : 0, zone, star});
