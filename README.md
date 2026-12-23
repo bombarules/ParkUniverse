@@ -242,6 +242,12 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.19
+- **Apps tray**: a tap opens the app, with no download pages. Orbit and Bomba Argus run inside Park Universe (`apps/orbit`, `apps/bomba-argus`).
+- Private apps (OverLook, Jefe) open inside too, for the admin. Their pages are **not** in this public repo: each private repo's build sends its page
+  to the private storage bucket `pu-private-apps` (edge function `pu-app-upload`, admin-only reads) and `apps/mine.html` shows it.
+- Team opens its Claude page. Bambi AI opens the phone app.
+
 ## v2.41.18
 - **Apps tray**: 80238 Bubble added. It opens the phone app, or the web page when the app isn't installed.
 - Jefe (`com.alltogether.jefe`) and Team (`com.alltogether.team`) have their own app ids now, so they install next to Bambi.
