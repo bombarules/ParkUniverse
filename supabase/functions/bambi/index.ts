@@ -7,9 +7,10 @@
 // BACKUP_LLM_BASE_URL, BACKUP_LLM_MODEL, BACKUP_LLM_API_KEY, NTFY_TOPIC. Optional tuning: see env() below.
 
 import PERSONA from "./persona.ts";
+import { createRemoteJWKSet, jwtVerify } from "npm:jose@5";
 
 const env = (k: string, d = "") => Deno.env.get(k) ?? d;
-const VERSION = "pu-2";
+const VERSION = "pu-3";
 const SUPABASE_URL = env("SUPABASE_URL");
 const SERVICE_KEY = env("SUPABASE_SERVICE_ROLE_KEY");
 let PROXY_TOKEN = env("BAMBI_PROXY_TOKEN");
@@ -638,6 +639,22 @@ async function tick(): Promise<Record<string, unknown>> {
   return { reminders_pushed: due.length, storm, refreshed };
 }
 
+// ---------------------------------------------------------------- app version (from the app's own GitHub build)
+// No shared password: GitHub signs a short-lived token for the build (OIDC); we check the signature, the repo and the branch.
+const GH_ISS = "https://token.actions.githubusercontent.com";
+const GH_JWKS = createRemoteJWKSet(new URL(GH_ISS + "/.well-known/jwks"));
+async function appVersion(req: Request): Promise<Response> {
+  try {
+    const { payload: p } = await jwtVerify(req.headers.get("x-github-token") || "", GH_JWKS, { issuer: GH_ISS, audience: "bambi-app" });
+    if (String(p.repository).toLowerCase() !== "bombarules/bambiaiuios" || p.ref !== "refs/heads/main" || String(p.event_name).startsWith("pull_request")) throw new Error("no");
+  } catch (_) { return json({ detail: "not allowed" }, 401); }
+  const b = await req.json().catch(() => ({}));
+  const vc = +b.versionCode, vn = String(b.versionName || "").replace(/[^\w.\- ]/g, "").slice(0, 20);
+  if (!Number.isInteger(vc) || vc < 1) return json({ detail: "bad version" }, 400);
+  await kvPut("app_version", { versionCode: vc, versionName: vn, at: new Date().toISOString() });
+  return json({ ok: true, versionCode: vc });
+}
+
 // ---------------------------------------------------------------- HTTP
 const json = (b: unknown, status = 200, extra: Record<string, string> = {}) =>
   new Response(JSON.stringify(b), { status, headers: { ...CORS, "Content-Type": "application/json", "Cache-Control": "no-store", ...extra } });
@@ -685,6 +702,7 @@ Deno.serve(async (req) => {
   try {
     await loadConfig();
     if (path === "/setup" && req.method === "POST") return await setup(req);
+    if (path === "/app/version" && req.method === "POST") return await appVersion(req);
     if (path === "/" || path === "/health")
       return json({ ok: true, version: VERSION, provider: "free", model: LLM_MODEL, home: "park-universe",
         park_universe: !!(PU_MCP_URL && PU_MCP_KEY), llm_key: !!LLM_KEY, token_set: !!PROXY_TOKEN, persona_chars: PERSONA.length });
@@ -710,7 +728,18 @@ Deno.serve(async (req) => {
       return json({ code });
     }
     if (path === "/tick") return json(await tick());
-    if (path === "/app/latest.json" || path === "/app/apk") return json({ detail: "no update published yet" }, 404);
+    // App updates: each GitHub build puts the newest installer (bambi.apk) in Park Universe's private bucket, then tells us its version.
+    if (path === "/app/latest.json" || path === "/app/apk") {
+      const v = await kvGet("app_version");
+      if (!v?.versionCode) return json({ detail: "no update published yet" }, 404);
+      if (path === "/app/latest.json") return json({ versionCode: v.versionCode, versionName: v.versionName || "" });
+      const r = await fetch(`${SUPABASE_URL}/storage/v1/object/pu-private-apps/bambi.apk`, { headers: { apikey: SERVICE_KEY, Authorization: `Bearer ${SERVICE_KEY}` } });
+      if (!r.ok) { await r.body?.cancel(); return json({ detail: "no update published yet" }, 404); }
+      const h: Record<string, string> = { ...CORS, "Content-Type": "application/vnd.android.package-archive", "Cache-Control": "no-store",
+        "Content-Disposition": 'attachment; filename="BambiAiUiOs.apk"' };
+      const len = r.headers.get("content-length"); if (len) h["Content-Length"] = len;
+      return new Response(r.body, { headers: h });
+    }
     return json({ detail: "not found" }, 404);
   } catch (e) {
     console.error(e);
