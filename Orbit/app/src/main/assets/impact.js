@@ -53,6 +53,7 @@
     "#puPrint .imp-x{border:0;background:none;color:#9a8b7a;cursor:pointer;font-size:13px}#puPrint .imp-form{margin-top:10px;padding:10px;border:1px solid #f3e1c8;border-radius:10px;background:#fffaf3}" +
     "#puPrint .imp-form label{display:block;font-size:12.5px;font-weight:700;color:#4b3f33;margin:6px 0}#puPrint .imp-form textarea,#puPrint .imp-form input,#puPrint .imp-form select{display:block;width:100%;box-sizing:border-box;margin-top:3px;padding:7px;border:1px solid #d6ccbf;border-radius:7px;font:inherit;font-weight:400}" +
     "#puPrint .imp-row{display:flex;gap:8px;flex-wrap:wrap}#puPrint .imp-row label{flex:1;min-width:140px}#puPrint .imp-ck{display:flex!important;gap:8px;align-items:flex-start;font-weight:600!important}#puPrint .imp-ck input{width:auto!important;margin-top:2px}#puPrint .imp-msg{color:#b8442f;font-size:12.5px;margin:4px 0}" +
+    "#puPrint .imp-tmp{display:flex;flex-wrap:wrap;gap:8px}#puPrint .imp-tmp:not(:empty){margin:8px 0 4px}#puPrint .imp-tmp figure{margin:0;break-inside:avoid}#puPrint .imp-tmp img{height:1.5in;max-width:100%;object-fit:cover;border-radius:8px;display:block;cursor:pointer}#puPrint .imp-tmp button{margin-top:4px}" +
     "#puPrint .imp-photo{margin:0}#puPrint .imp-ed{border:1px solid #f97316;background:#fff;color:#c2410c;border-radius:8px;padding:4px 10px;font-weight:700;font-size:12px;cursor:pointer}" +
     "#puPrint .imp-pick{border:0;background:none;color:#c2410c;font-size:12px;cursor:pointer;padding:0 0 0 4px}" +
     "#puPrint .imp-bars{display:flex;gap:2px;align-items:flex-end;height:34px;margin:6px 0 0}#puPrint .imp-bars b{flex:1;background:#fdba74;border-radius:2px 2px 0 0;min-height:1px}" +
@@ -171,6 +172,22 @@
   function tmAll() { return recsOf("testimonial").filter(function (a) { return String(a.label || "").trim(); }); }
   function tmIn(p) { var b = bounds(p); return tmAll().filter(function (a) { var t = ms((a.props || {}).date ? (a.props.date + "T12:00:00") : a.created); return t >= b[0] && t < b[1]; })
     .sort(function (x, y) { return ms((y.props || {}).date || y.created) - ms((x.props || {}).date || x.created); }); }
+  /* v2.43.0: pictures on a testimonial (from the phone's "What a resident said", or added here). Oldest first, faces blurred like every Impact photo;
+     blur spots fixed by hand are kept on the testimonial (props.blur by photo id). Gives [{ph, src}], skipping any not downloaded. */
+  function tmPhotos(m) { return A.photosOf(m.id).then(function (ph) { return Promise.all(ph.slice().reverse().map(function (p) {
+    return A.blobOf(p).then(function (b) { if (!b) return null; var B = window.PUBlur, R = ((m.props || {}).blur || {})[p.id];
+      if (!B) return dataURL(b).then(function (u) { return { ph: p, src: u }; });
+      return (R ? Promise.resolve(R) : B.detect(b)).then(function (R2) { return B.apply(b, R2 || []); }).then(function (u) { return { ph: p, src: u }; }); }).catch(function () { return null; }); })); })
+    .then(function (L) { return L.filter(Boolean); }); }
+  function dataURL(b) { return new Promise(function (ok, bad) { var r = new FileReader(); r.onload = function () { ok(r.result); }; r.onerror = bad; r.readAsDataURL(b); }); }
+  function tmShow(v, m, canEdit) { var box = v.querySelector('[data-tmph="' + m.id + '"]'); if (!box) return;
+    tmPhotos(m).then(function (L) { box.innerHTML = ""; L.forEach(function (x, i) { var f = document.createElement("figure"), im = document.createElement("img"); im.alt = "Photo " + (i + 1) + " with this comment"; im.src = x.src; f.appendChild(im);
+      if (canEdit) im.onclick = function () { A.viewPhotos(L.map(function (y) { return y.ph; }), i); };
+      if (canEdit && window.PUBlur) { var b = document.createElement("button"); b.type = "button"; b.className = "imp-ed noprint"; b.textContent = "🙂 Blur faces"; f.appendChild(b);
+        b.onclick = function () { PUBlur.edit(x.ph.blob, ((m.props || {}).blur || {})[x.ph.id] || null, "Blur faces").then(function (R) { if (!R) return;
+          var a = A.byId(m.id) || m; a.props = a.props || {}; a.props.blur = Object.assign({}, a.props.blur); a.props.blur[x.ph.id] = R;
+          A.save(a).then(function () { PU.toast(R.length ? "Faces blurred on this photo." : "No blur on this photo.", 2500); tmShow(v, a, canEdit); }); }); }; }
+      box.appendChild(f); }); }); }
   function tmWho(a) { var p = a.props || {}; return [p.who, p.role && p.who && p.who.indexOf(p.role) >= 0 ? "" : p.role, a.park].filter(Boolean).join(", "); }
   function tmForm(v, done) { var f = v.querySelector("#tmForm"); if (!f) return; f.hidden = false; f.scrollIntoView({ block: "center", behavior: "smooth" });
     f.querySelector("#tmSave").onclick = function () { var q = f.querySelector("#tmQ").value.trim(), ok = f.querySelector("#tmOk").checked, msg = f.querySelector("#tmMsg");
@@ -192,10 +209,10 @@
     return out; }
   function slides(p) {
     var D = crunch(p), P = crunch(prevOf(p)), st = stories(keyOf(p)), tms = tmIn(p), pm = p.kind === "year" ? perMonth(p.y) : null, who = U.who();
-    var BL = {};
+    var BL = {}, TP = {};
     return U.lib("vendor/pptxgen.bundle.js", function () { return !!window.PptxGenJS; }).then(function () {
       return Promise.all(AREAS.map(function (a) { var s = st[a.id] || {}, x = D.areas[a.id], ph = (s.photo && D.byId[s.photo] && D.byId[s.photo].photo) ? D.byId[s.photo] : x.photos[0];
-        if (ph && ph.photo) return blurredSrc(s, ph).then(function (u) { BL[ph.id] = u; }); })); }).then(function () {
+        if (ph && ph.photo) return blurredSrc(s, ph).then(function (u) { BL[ph.id] = u; }); }).concat(tms.slice(0, 9).map(function (m) { return tmPhotos(m).then(function (L) { if (L[0]) TP[m.id] = L[0].src.replace(/^data:/, ""); }); }))); }).then(function () {
       var X = new PptxGenJS(); X.layout = "LAYOUT_WIDE"; X.author = who || "Facilities"; X.company = "Facilities"; X.title = "Facilities Monthly Impact — " + nameOf(p);
       var INK = "1D1A17", ORG = "F59E0B", MUT = "6B5E50", PAPER = "FFFFFF", FONT = "Calibri";
       var foot = function (s, n) { s.addText("Facilities · " + nameOf(p), { x: 0.5, y: 7.0, w: 8, h: 0.3, fontSize: 10, color: MUT, fontFace: FONT });
@@ -249,7 +266,8 @@
         ts.addText("In their words", { x: 0.5, y: 0.4, w: 12, h: 0.8, fontSize: 32, bold: true, color: INK, fontFace: FONT });
         tms.slice(i, i + 3).forEach(function (m, j) { var y = 1.45 + j * 1.85;
           ts.addShape(X.ShapeType.rect, { x: 0.5, y: y, w: 0.08, h: 1.55, fill: { color: ORG }, line: { color: ORG } });
-          ts.addText([{ text: "“" + m.label + "”", options: { fontSize: 20, color: INK, breakLine: true } }, { text: "— " + tmWho(m), options: { fontSize: 13, color: MUT } }], { x: 0.8, y: y, w: 12, h: 1.55, valign: "middle", fontFace: FONT }); });
+          ts.addText([{ text: "“" + m.label + "”", options: { fontSize: 20, color: INK, breakLine: true } }, { text: "— " + tmWho(m), options: { fontSize: 13, color: MUT } }], { x: 0.8, y: y, w: TP[m.id] ? 9.4 : 12, h: 1.55, valign: "middle", fontFace: FONT });
+          if (TP[m.id]) ts.addImage({ data: TP[m.id], x: 10.4, y: y, w: 2.4, h: 1.55, sizing: { type: "cover", w: 2.4, h: 1.55 } }); });
         foot(ts, n); }
       var e = X.addSlide(); e.background = { color: INK }; n++;
       e.addText("Thank you", { x: 0.95, y: 2.6, w: 11, h: 1.0, fontSize: 44, bold: true, color: "FFFFFF", fontFace: FONT });
@@ -286,8 +304,8 @@
     else if (window.PUBubble && !PUBubble.ready()) PUBubble.load().then(function (d) { if (d && cur === p && document.querySelector(".imp-area")) render(p); });
     var tms = tmIn(p), areaName = function (id) { var z = AREAS.filter(function (q) { return q.id === id; })[0]; return z ? z.name : ""; };
     h += '<section class="imp-area imp-tm"><div class="imp-head"><i>💬</i><h2>In their words</h2>' + (canEdit ? '<button class="imp-ed noprint" id="tmAdd" type="button">＋ Testimonial</button>' : "") + "</div>" +
-      (tms.length ? tms.map(function (m) { return '<blockquote class="imp-q">“' + esc(m.label) + '”<small>— ' + esc(tmWho(m)) + (areaName((m.props || {}).area) ? " · " + esc(areaName(m.props.area)) : "") +
-        (canEdit ? ' <button class="imp-x noprint" data-tmdel="' + esc(m.id) + '" type="button" aria-label="Remove">✕</button>' : "") + "</small></blockquote>"; }).join("")
+      (tms.length ? tms.map(function (m) { return '<blockquote class="imp-q">“' + esc(m.label) + '”<div class="imp-tmp" data-tmph="' + esc(m.id) + '"></div><small>— ' + esc(tmWho(m)) + (areaName((m.props || {}).area) ? " · " + esc(areaName(m.props.area)) : "") +
+        (canEdit ? ' <button class="imp-ed noprint" data-tmadd="' + esc(m.id) + '" type="button">＋ Photo</button> <button class="imp-x noprint" data-tmdel="' + esc(m.id) + '" type="button" aria-label="Remove">✕</button>' : "") + "</small></blockquote>"; }).join("")
         : '<p class="none">No testimonials for ' + esc(nameOf(p)) + ' yet. ' + (canEdit ? "Add what residents, visitors and staff said about the work, with their OK to share." : "") + "</p>") +
       (canEdit ? '<div id="tmForm" class="imp-form noprint" hidden><label>What they said<textarea id="tmQ" rows="3" maxlength="600" placeholder="The new swings at Elmira Park are the reason we go every day."></textarea></label>' +
         '<div class="imp-row"><label>Who (first name or description)<input id="tmWho" maxlength="80" placeholder="Maria, mom of two"></label><label>They are a<select id="tmRole">' + ROLES.map(function (r) { return "<option>" + r + "</option>"; }).join("") + "</select></label></div>" +
@@ -308,6 +326,9 @@
           slides(cur).then(function (n) { PU.toast(n + " slides saved as a PowerPoint file.", 3500); }, function (e) { PU.toast("Couldn't make the slides: " + (e && e.message || e), 5000); })
             .then(function () { pb.disabled = false; pb.textContent = "⬇ Slides"; }); };
         var ta = v.querySelector("#tmAdd"); if (ta) ta.onclick = function () { tmForm(v, function () { render(cur); }); };
+        tms.forEach(function (m) { tmShow(v, m, canEdit); });
+        [].forEach.call(v.querySelectorAll("[data-tmadd]"), function (b) { b.onclick = function () { var a = A.byId(b.getAttribute("data-tmadd")); if (!a) return;
+          A.pickPhoto(false, function (f) { A.addPhoto(a, f, true).then(function () { PU.toast("Photo added. It syncs to the team.", 2500); tmShow(v, A.byId(a.id) || a, canEdit); }, function () { PU.toast("Couldn't read that photo."); }); }); }; });
         [].forEach.call(v.querySelectorAll("[data-tmdel]"), function (b) { b.onclick = function () { var a = A.byId(b.getAttribute("data-tmdel")); if (!a || !confirm("Remove this testimonial?")) return; A.remove(a).then(function () { render(cur); }); }; });
         [].forEach.call(v.querySelectorAll("img[data-src]"), function (im) { var r = D.byId[im.getAttribute("data-src")]; if (!r || !r.photo) return;
           blurredSrc(stories(key)[im.getAttribute("data-area")] || {}, r).then(function (u) { im.src = u; }); });

@@ -242,6 +242,10 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.43.0
+- **Pictures on resident comments**: "In their words" on the Impact report shows the pictures sent with a comment from Park Pool Check, prints them, and puts the first one on the slide. Editors can add one with *＋ Photo*.
+  Faces are blurred like every Impact photo (*Blur faces* fixes what it missed). Pictures added here get no stamp and no GPS, because someone sent them in.
+
 ## v2.42.1
 - **Bambi AI tile**: uses Bambi's own icon, the silver B.
 
