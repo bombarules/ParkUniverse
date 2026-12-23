@@ -100,6 +100,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .app .ai{background:var(--c,#d6dfd3)}
 .app .ai3{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 75%,#fff),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.35);overflow:hidden}
 .app .ai3 img{width:100%;height:100%;border-radius:0;transform:scale(1.18)}
+.app .ai3.flat img{transform:none}
 .app span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .dscroll{flex:1;overflow:auto}
 /* menu */
@@ -638,12 +639,30 @@ var BUILT=[
  {n:"PoolCommand",i:"poolcmd",c:"#155e75",url:"apps/pool-command.html",d:"Pool status, chemistry and weather holds"},
  {n:"Pool Plant 3D",i:"plant",c:"#334155",url:"apps/pool-plant/index.html",d:"3D pool plant model and emulator"},
  {n:"Aquatics Tech",i:"aquatics",c:"#1e3a8a",url:"apps/aquatics-tech.html",d:"Seven pools, plant tools and guides"},
- {n:"Reports",i:"volunt",c:"#3f2a56",url:"apps/field-reports.html",d:"Field reports, shared with your team"}];
+ {n:"Pool Rules",i:"poolrules",c:"#22343f",flat:1,url:"apps/pool-rules/index.html",d:"Seven pools, their plant rooms and the people who swim there"},
+ {n:"Orbit",i:"orbit",c:"#0b0916",pkg:"com.orbit.solar",get:"Orbit/actions",d:"Solar system home screen"},
+ {n:"OverLook",i:"overlook",c:"#0e1116",pkg:"com.bomba.alltogether",get:"OverLook/actions",d:"Screens and live wall"},
+ {n:"Bomba Argus",i:"argus",c:"#03050c",pkg:"com.bomba.argus",get:"BombaArgus/actions",d:"Bomba-Argus"},
+ {n:"Bambi AI",i:"bambi",c:"#15181f",pkg:"com.alltogether.app",is:/bamb/i,get:"BambiAiUiOs/releases/latest",d:"Talk to Bambi"},
+ {n:"Jefe",i:"jefe",c:"#4a3fa8",pkg:"com.alltogether.app",is:/jefe/i,get:"Jefe/actions",d:"Jefe assistant"},
+ {n:"Team",i:"team",c:"#245c73",pkg:"com.alltogether.app",is:/^team$/i,get:"Team/actions",d:"Team assistant"}];
+/* v2.41.17: tiles with pkg are D's own phone apps. They open the installed app. Bambi, Jefe and Team share one Android app id, so a phone holds one of them
+   at a time and the label tells which. Tiles for apps that aren't on this phone show for the admin only. */
+function onPhone(a){return (phoneApps||[]).filter(function(x){return x.pkg===a.pkg})[0]||null}
+function isIt(a,x){return !!x&&(!a.is||a.is.test(x.label||""))}
+function openPhoneApp(a){var nat=window.BombaNative&&BombaNative.launch;
+  if(nat&&!phoneApps){toast("Still reading the apps on this phone. Tap again in a second.");return}
+  var x=nat?onPhone(a):null;
+  if(isIt(a,x)){try{BombaNative.launch(a.pkg)}catch(e){}return}
+  if(x&&!confirm(x.label+" is on this phone in "+a.n+"\u2019s place. Android keeps only one of Bambi, Jefe and Team at a time.\n\nInstalling "+a.n+" replaces "+x.label+". Open "+a.n+"\u2019s download page?"))return;
+  if(!x&&!confirm(nat?a.n+" isn\u2019t on this phone yet.\n\nOpen its download page?":a.n+" is a phone app, so it can\u2019t run here.\n\nOpen its download page?"))return;
+  var u="https://github.com/bombarules/"+a.get;if(nat)location.href=u;else window.open(u,"_blank","noopener")}
 var phoneApps=null;
 window.bombaApps=function(list){phoneApps=list||[];drawApps()};
 function drawApps(){var q=$("dq").value.trim().toLowerCase(),gi=$("gIn"),gp=$("gPh");gi.innerHTML="";gp.innerHTML="";
-  BUILT.filter(function(a){return!q||a.n.toLowerCase().indexOf(q)>=0}).forEach(function(a){var b=document.createElement("button");b.className="app";
-    b.innerHTML='<span class="ai ai3" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){location.href=a.url};gi.appendChild(b)});
+  var adm=!!(window.PUSync&&PUSync.role&&PUSync.role()==="admin");
+  BUILT.filter(function(a){return(!q||a.n.toLowerCase().indexOf(q)>=0)&&(!a.pkg||adm||isIt(a,onPhone(a)))}).forEach(function(a){var b=document.createElement("button");b.className="app";
+    b.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){if(a.pkg)openPhoneApp(a);else location.href=a.url};gi.appendChild(b)});
   if(phoneApps){$("phoneSec").hidden=false;phoneApps.filter(function(a){return a.pkg!=="com.orbit.hub"&&(!q||String(a.label).toLowerCase().indexOf(q)>=0)}).forEach(function(a){var b=document.createElement("button");b.className="app";
     b.innerHTML=(a.icon?'<img alt="">':'<span class="ai"></span>')+'<span></span>';if(a.icon)b.querySelector("img").src=a.icon;b.lastChild.textContent=a.label;
     b.onclick=function(){try{BombaNative.launch(a.pkg)}catch(e){}};gp.appendChild(b)})}}
