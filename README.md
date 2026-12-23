@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.16
+- **Mapbox logo and credits**: moved to a strip at the very bottom of the screen, below the bar.
+
 ## v2.41.15
 - **Opening fly-in**: the map starts a little further out and zooms in to the start view. Touching the map stops it.
 

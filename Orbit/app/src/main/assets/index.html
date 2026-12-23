@@ -134,12 +134,15 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .pbbtns .p{flex:1.3;background:linear-gradient(135deg,#3a6e46,#2f5d3a);color:#ffffff;border-color:transparent}
 .placing .dock,.placing .card,.placing .top .rcol{display:none!important}.moving button{border:0;border-radius:10px;padding:6px 12px;background:rgba(0,0,0,.18);font-weight:800}
 /* v2.30.0: the Mapbox logo and credits must stay on the map, so they sit small at the top left under the planet button instead of peeking out behind the dock */
-.mapboxgl-ctrl-bottom-left{top:calc(env(safe-area-inset-top,0px) + 98px);bottom:auto!important;left:6px}
-.mapboxgl-ctrl-bottom-right{top:calc(env(safe-area-inset-top,0px) + 98px);bottom:auto!important;left:94px;right:auto}
+/* v2.41.16: the Mapbox logo and credits sit in their own strip at the very bottom, below the bar. They must stay visible: on phones the bars are raised to leave the strip clear */
+.mapboxgl-ctrl-bottom-left{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 7px)!important;left:14px}
+.mapboxgl-ctrl-bottom-right{top:auto;bottom:calc(env(safe-area-inset-bottom,0px) + 3px)!important;left:88px;right:auto!important}
 .mapboxgl-ctrl-bottom-left .mapboxgl-ctrl,.mapboxgl-ctrl-bottom-right .mapboxgl-ctrl{margin:0!important}
-.mapboxgl-ctrl-logo{opacity:.45;transform:scale(.82);transform-origin:left center}
-.mapboxgl-ctrl-attrib.mapboxgl-compact{opacity:.6;transform:scale(.85);transform-origin:left top}
-.mapboxgl-ctrl-attrib.mapboxgl-compact-show{opacity:1}
+.mapboxgl-ctrl-bottom-left .mapboxgl-ctrl{width:66px}
+.mapboxgl-ctrl-logo{display:block;opacity:.8;transform:scale(.75);transform-origin:left bottom}
+.mapboxgl-ctrl-attrib{white-space:nowrap;transform:scale(.75);transform-origin:left bottom}
+.mapboxgl-ctrl-attrib.mapboxgl-compact{opacity:.8}.mapboxgl-ctrl-attrib.mapboxgl-compact-show{opacity:1}
+@media (max-width:899px){.dock{bottom:calc(25px + env(safe-area-inset-bottom,0px))!important}.ly-bar,.dr-bar,.placebar{bottom:calc(25px + env(safe-area-inset-bottom,0px))!important}}
 /* snow page */
 .snow{position:fixed;inset:0;background:#eef2ec;overflow:auto;z-index:10;padding-top:env(safe-area-inset-top,0px)}
 .snow .hd{position:sticky;top:0;display:flex;align-items:center;gap:10px;padding:12px;background:#eef2ec;border-bottom:1px solid var(--line);z-index:2}
