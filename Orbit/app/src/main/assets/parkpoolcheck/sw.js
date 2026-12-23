@@ -1,6 +1,6 @@
 // Keeps the app working with weak or no signal: try the network for up to 3 seconds, otherwise open the saved copy
 // right away (the network copy still finishes in the background and is used next time).
-const C = "ppc-phone-v37", FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "vendor/qrcode.js", "vendor/jsqr.js"];
+const C = "ppc-phone-v38", FILES = ["./", "index.html", "manifest.webmanifest", "icon-192.png", "icon-512.png", "vendor/qrcode.js", "vendor/jsqr.js"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => Promise.all(FILES.map(f => c.add(f).catch(() => {})))).then(() => self.skipWaiting())); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener("fetch", e => {
