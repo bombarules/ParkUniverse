@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## In the next update: uses less mobile data
+- The live connection closes when you leave the app and reconnects, with a catch-up sync, when you come back.
+- Opening Apps downloads a private page (Bambi, Jefe, OverLook) only when it has changed.
+- PPPCheck v2.12.1: GPS off and nothing new fetched while you're in another app; waiting work still gets sent.
+
 ## v2.44.0
 - **All photos on a report**: Reports shows every before and after photo of a report, from Park Pool Check or added here; tap one to see it full size. Editing a report has *Add before photos* and *Add after photos* (several at once).
   They upload the next time the map syncs. Park Pool Check v2.12 can change a saved issue and its photos too, and those changes land on the same report.

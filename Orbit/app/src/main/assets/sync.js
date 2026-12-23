@@ -137,11 +137,11 @@
   function download(path) { if (!sb || !session) return Promise.resolve(null); return sb.storage.from("pu-photos").download(path).then(function (r) { return r.error ? null : r.data; }); }
 
   function goLive() {
-    if (live || !sb) return;
+    if (live || !sb || document.hidden) return;
     live = sb.channel("pu-live").on("postgres_changes", { event: "*", schema: "public", table: "items" }, function () { schedule(800); })
       .on("postgres_changes", { event: "*", schema: "public", table: "photos" }, function () { schedule(800); }).subscribe();
   }
-  function stopLive() { if (live && sb) { try { sb.removeChannel(live); } catch (e) {} } live = null; }
+  function stopLive() { if (live && sb) { try { sb.removeChannel(live); } catch (e) {} try { sb.realtime.disconnect(); } catch (e) {} } live = null; }
 
   /* ---------------- accounts ---------------- */
   function loadProfile() {
@@ -397,7 +397,8 @@
     if (window.PUAssets && PUAssets.onChange) PUAssets.onChange(function () { if (session && canWrite()) schedule(); else emit(); });
     window.addEventListener("online", function () { online = true; schedule(300); });
     window.addEventListener("offline", function () { online = false; emit(); });
-    document.addEventListener("visibilitychange", function () { if (!document.hidden && session) schedule(400); });
+    /* off screen: close the live connection so the phone uses no data; back on screen: reconnect and catch up */
+    document.addEventListener("visibilitychange", function () { if (document.hidden) { stopLive(); return; } if (session) { if (canRead()) goLive(); schedule(400); } });
     setInterval(function () { if (session && !document.hidden) syncNow(); else emit(); }, 60000);
   }
   window.PUSync = { auth: function () { return session ? { url: URL_, key: KEY, token: session.access_token } : null; }, open: open, syncNow: syncNow, status: statusText, onStatus: function (f) { statusCbs.push(f); }, download: download, role: role, backup: backup, restoreFile: restoreFile,
