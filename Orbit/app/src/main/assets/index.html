@@ -646,10 +646,9 @@ var BUILT=[
  {n:"Orbit",i:"orbit",c:"#0b0916",url:"apps/orbit/index.html",d:"Solar system home screen"},
  {n:"OverLook",i:"overlook",c:"#0e1116",pkg:"com.bomba.alltogether",mine:"overlook",d:"Screens and live wall"},
  {n:"Bomba Argus",i:"argus",c:"#03050c",url:"apps/bomba-argus/index.html",d:"Bomba-Argus"},
- {n:"Bambi AI",i:"bambi",c:"#15181f",pkg:"com.alltogether.app",is:/bamb/i,apk:"bambi.apk",d:"Talk to Bambi"},
  {n:"Jefe",i:"jefe",c:"#4a3fa8",pkg:"com.alltogether.jefe",mine:"jefe",d:"Jefe assistant"},
  {n:"Team",i:"team",c:"#245c73",pkg:"com.alltogether.team",web:"https://claude.ai/artifact/Rkrm3gnYPv7NPRv9GdmTYB",priv:1,d:"Team assistant"}];
-/* tiles with pkg are D's own phone apps: they open the installed app. web = open the web version when it isn't installed. apk = install it from private storage.
+/* tiles with pkg are D's own phone apps: they open the installed app. web = open the web version when it isn't installed.
    Tiles for apps that are neither on this phone nor on the web show for the admin only. Until v2.41.18 Jefe and Team shared Bambi's app id
    (com.alltogether.app), so an old copy of either can still sit in Bambi's place. */
 function onPhone(a){return (phoneApps||[]).filter(function(x){return x.pkg===a.pkg})[0]||null}
@@ -677,14 +676,7 @@ function openPhoneApp(a){var nat=window.BombaNative&&BombaNative.launch;
   if(isIt(a,x)){try{BombaNative.launch(a.pkg)}catch(e){}return}
   if(a.mine){openMine(a);return}
   if(a.web){location.href=a.web;return}
-  if(!nat){toast(a.n+" talks and listens through its phone app. Open it from Park Universe on your phone.",4500);return}
-  if(!confirm(x?"An older "+x.label+" is on this phone in "+a.n+"\u2019s place.\n\nInstall "+a.n+" now? It replaces "+x.label+".":a.n+" isn\u2019t on this phone yet.\n\nInstall it now? When the download finishes, tap it and choose Install."))return;
-  installApk(a)}
-/* the installer sits in private storage: the admin's sign-in gets a link that works for 10 minutes, and the phone's browser downloads it */
-function installApk(a){var au=window.PUSync&&PUSync.auth&&PUSync.auth(),bad=function(){toast("Couldn\u2019t get "+a.n+". Check your signal and that you\u2019re signed in as admin.",4500)};
-  if(!au){bad();return}toast("Getting "+a.n+"\u2026",2500);
-  fetch(au.url+"/storage/v1/object/sign/pu-private-apps/"+a.apk,{method:"POST",headers:{apikey:au.key,Authorization:"Bearer "+au.token,"Content-Type":"application/json"},body:'{"expiresIn":600}'})
-    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){if(!j.signedURL)throw new Error("no link");location.href=au.url+"/storage/v1"+j.signedURL+"&download="+encodeURIComponent(a.n.replace(/\s+/g,"-")+".apk")}).catch(bad)}
+  toast(a.n+" isn\u2019t on this phone yet.",3500)}
 var phoneApps=null;
 window.bombaApps=function(list){phoneApps=list||[];drawApps()};
 function drawApps(){var q=$("dq").value.trim().toLowerCase(),gi=$("gIn"),gp=$("gPh");gi.innerHTML="";gp.innerHTML="";
