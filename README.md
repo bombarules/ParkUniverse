@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.22
+- **Apps tray**: Bambi AI is off the tray.
+
 ## v2.41.21
 - **Bambi AI tile**: when Bambi isn't on the phone, the tile installs it (from the private bucket, admin only) instead of opening a private GitHub page.
   The BambiAiUiOs repo sends each new build's `.apk` there.
