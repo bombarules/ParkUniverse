@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.17
+- **Apps tray**: Reports is off the tray (reports are still under Work and the + button).
+- New tiles: Pool Rules (runs inside Park Universe, copied from the PoolRules repo into `apps/pool-rules`), Orbit, OverLook, Bomba Argus, Bambi AI, Jefe and Team (open the app on the phone).
+- Bambi, Jefe and Team share the Android app id `com.alltogether.app`, so a phone holds one of them at a time.
+
 ## v2.41.16
 - **Mapbox logo and credits**: moved to a strip at the very bottom of the screen, below the bar.
 
