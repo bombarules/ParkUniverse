@@ -156,7 +156,7 @@
   }
   function afterAuth() { return loadProfile().then(function () { emit(); if (canRead()) { goLive(); return syncNow(); } }); }
   function signIn(email, pw) { var em = String(email).trim().toLowerCase(); return sb.auth.signInWithPassword({ email: em, password: pw }).then(function (r) { if (r.error) throw r.error; session = r.data.session; LS.set("pu-last-email", em); return afterAuth(); }); }
-  function signOut() { stopLive(); try { if (window.caches) caches.delete("pu-mine"); } catch (e) {} return sb.auth.signOut({ scope: "local" }).catch(function () {}).then(function () { session = null; profile = null; LS.set("pu-wm-items", null); LS.set("pu-wm-photos", null); LS.set("pu-profile", null);
+  function signOut() { stopLive(); try { if (window.caches) caches.delete("pu-mine"); localStorage.removeItem("bambi.token"); localStorage.removeItem("bambi.turns"); } catch (e) {} return sb.auth.signOut({ scope: "local" }).catch(function () {}).then(function () { session = null; profile = null; LS.set("pu-wm-items", null); LS.set("pu-wm-photos", null); LS.set("pu-profile", null);
     if (window.PUAssets && PUAssets.setReadOnly) PUAssets.setReadOnly(false); emit(); gate("signin"); }); }
   function callAdmin(body) {
     var h = { "Content-Type": "application/json", apikey: KEY }; if (session) h.Authorization = "Bearer " + session.access_token;

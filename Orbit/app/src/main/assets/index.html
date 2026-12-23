@@ -646,13 +646,13 @@ var BUILT=[
  {n:"Orbit",i:"orbit",c:"#0b0916",url:"apps/orbit/index.html",d:"Solar system home screen"},
  {n:"OverLook",i:"overlook",c:"#0e1116",pkg:"com.bomba.alltogether",mine:"overlook",d:"Screens and live wall"},
  {n:"Bomba Argus",i:"argus",c:"#03050c",url:"apps/bomba-argus/index.html",d:"Bomba-Argus"},
- {n:"Bambi AI",i:"bambi",c:"#15181f",pkg:"com.alltogether.app",is:/bamb/i,apk:"bambi.apk",d:"Talk to Bambi"},
+ {n:"Bambi AI",i:"bambi",c:"#15181f",mine:"bambi",d:"Talk to Bambi"},
  {n:"Jefe",i:"jefe",c:"#4a3fa8",pkg:"com.alltogether.jefe",mine:"jefe",d:"Jefe assistant"}];
 /* tiles with pkg are D's own phone apps: they open the installed app. web = open the web version when it isn't installed.
    Tiles for apps that are neither on this phone nor on the web show for the admin only. Until v2.41.18 Jefe and Team shared Bambi's app id
    (com.alltogether.app), so an old copy of either can still sit in Bambi's place. */
 function onPhone(a){return (phoneApps||[]).filter(function(x){return x.pkg===a.pkg})[0]||null}
-function isIt(a,x){return !!x&&(!a.is||a.is.test(x.label||""))}
+function isIt(a,x){return !!x&&!!a.pkg&&(!a.is||a.is.test(x.label||""))}
 /* mine = a private app page: fetched fresh with the admin's sign-in, kept on this device, shown by apps/mine.html. No signal: opens the kept copy */
 function mineKey(a){return new URL("apps/mine/"+a.mine+".html",location.href).href}
 function getMine(a){var au=window.PUSync&&PUSync.auth&&PUSync.auth();if(!au||!window.caches)return Promise.reject(new Error("signed out"));
@@ -666,30 +666,30 @@ function goApp(a,u){var d=$("appSplash");d.innerHTML='<span class="ai ai3'+(a.fl
   requestAnimationFrame(function(){setTimeout(function(){location.href=u},20)});setTimeout(function(){d.hidden=true},9000)}
 window.addEventListener("pageshow",function(){$("appSplash").hidden=true});
 window.addEventListener("load",function(){setTimeout(function(){BUILT.forEach(function(a){(new Image()).src="icons/app-"+a.i+".png"})},3000)});
+/* Bambi's key: this device keeps one after the first time. The admin's sign-in makes a one-time pairing code and trades it for the key; nothing to type */
+function bambiKey(){try{if(localStorage.getItem("bambi.token"))return Promise.resolve()}catch(e){}
+  var au=window.PUSync&&PUSync.auth&&PUSync.auth();if(!au)return Promise.reject(new Error("signed out"));toast("Pairing with Bambi\u2026",2500);
+  return fetch(au.url+"/rest/v1/rpc/pu_bambi_pair",{method:"POST",headers:{apikey:au.key,Authorization:"Bearer "+au.token,"Content-Type":"application/json"},body:"{}"}).then(function(r){if(!r.ok)throw new Error("pair "+r.status);return r.json()})
+    .then(function(c){return fetch(au.url+"/functions/v1/bambi/pair/claim?code="+encodeURIComponent(c),{cache:"no-store"})}).then(function(r){if(!r.ok)throw new Error("claim "+r.status);return r.json()})
+    .then(function(j){if(!j.token)throw new Error("no key");localStorage.setItem("bambi.token",j.token)})}
 function openMine(a){var go=function(){goApp(a,"apps/mine.html?a="+a.mine)};
   if(!window.caches){toast("This browser can\u2019t open "+a.n+".");return}
-  caches.open("pu-mine").then(function(c){return c.match(mineKey(a))}).then(function(r){if(r){go();return}
-    toast("Opening "+a.n+"\u2026",1500);return getMine(a).then(go)}).catch(function(){toast("Couldn\u2019t open "+a.n+". Check your signal and that you\u2019re signed in as admin.",4500)})}
+  var ready=function(){return a.mine==="bambi"?bambiKey().then(go):go()};
+  caches.open("pu-mine").then(function(c){return c.match(mineKey(a))}).then(function(r){if(r)return ready();
+    toast("Opening "+a.n+"\u2026",1500);return getMine(a).then(ready)}).catch(function(){toast("Couldn\u2019t open "+a.n+". Check your signal and that you\u2019re signed in as admin.",4500)})}
 function openPhoneApp(a){var nat=window.BombaNative&&BombaNative.launch;
   if(nat&&!phoneApps){toast("Still reading the apps on this phone. Tap again in a second.");return}
   var x=nat?onPhone(a):null;
   if(isIt(a,x)){try{BombaNative.launch(a.pkg)}catch(e){}return}
   if(a.mine){openMine(a);return}
   if(a.web){location.href=a.web;return}
-  if(!nat){toast(a.n+" talks and listens through its phone app. Open it from Park Universe on your phone.",4500);return}
-  if(!confirm(x?"An older "+x.label+" is on this phone in "+a.n+"\u2019s place.\n\nInstall "+a.n+" now? It replaces "+x.label+".":a.n+" isn\u2019t on this phone yet.\n\nInstall it now? When the download finishes, tap it and choose Install."))return;
-  installApk(a)}
-/* the installer sits in private storage: the admin's sign-in gets a link that works for 10 minutes, and the phone's browser downloads it */
-function installApk(a){var au=window.PUSync&&PUSync.auth&&PUSync.auth(),bad=function(){toast("Couldn\u2019t get "+a.n+". Check your signal and that you\u2019re signed in as admin.",4500)};
-  if(!au){bad();return}toast("Getting "+a.n+"\u2026",2500);
-  fetch(au.url+"/storage/v1/object/sign/pu-private-apps/"+a.apk,{method:"POST",headers:{apikey:au.key,Authorization:"Bearer "+au.token,"Content-Type":"application/json"},body:'{"expiresIn":600}'})
-    .then(function(r){if(!r.ok)throw new Error(r.status);return r.json()}).then(function(j){if(!j.signedURL)throw new Error("no link");location.href=au.url+"/storage/v1"+j.signedURL+"&download="+encodeURIComponent(a.n.replace(/\s+/g,"-")+".apk")}).catch(bad)}
+  toast(a.n+" isn\u2019t on this phone yet.",3500)}
 var phoneApps=null;
 window.bombaApps=function(list){phoneApps=list||[];drawApps()};
 function drawApps(){var q=$("dq").value.trim().toLowerCase(),gi=$("gIn"),gp=$("gPh");gi.innerHTML="";gp.innerHTML="";
   var adm=!!(window.PUSync&&PUSync.role&&PUSync.role()==="admin");
-  BUILT.filter(function(a){return(!q||a.n.toLowerCase().indexOf(q)>=0)&&(!a.pkg||(a.web&&!a.priv)||adm||isIt(a,onPhone(a)))}).forEach(function(a){var b=document.createElement("button");b.className="app";
-    b.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){if(a.pkg)openPhoneApp(a);else goApp(a,a.url)};gi.appendChild(b)});
+  BUILT.filter(function(a){return(!q||a.n.toLowerCase().indexOf(q)>=0)&&((!a.pkg&&!a.mine)||(a.web&&!a.priv)||adm||isIt(a,onPhone(a)))}).forEach(function(a){var b=document.createElement("button");b.className="app";
+    b.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){if(a.pkg)openPhoneApp(a);else if(a.mine)openMine(a);else goApp(a,a.url)};gi.appendChild(b)});
   if(phoneApps){$("phoneSec").hidden=false;phoneApps.filter(function(a){return a.pkg!=="com.orbit.hub"&&(!q||String(a.label).toLowerCase().indexOf(q)>=0)}).forEach(function(a){var b=document.createElement("button");b.className="app";
     b.innerHTML=(a.icon?'<img alt="">':'<span class="ai"></span>')+'<span></span>';if(a.icon)b.querySelector("img").src=a.icon;b.lastChild.textContent=a.label;
     b.onclick=function(){try{BombaNative.launch(a.pkg)}catch(e){}};gp.appendChild(b)})}}
