@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.25
+- **Apps tray**: Bambi AI is back. It opens the phone app, or installs it when it isn't on the phone (admin only).
+
 ## v2.41.24
 - **Park report PDF** (Park Pool Check v2.10.4): each issue uses the page, with its writing on top and all its full-size photos as large as they fit.
 
