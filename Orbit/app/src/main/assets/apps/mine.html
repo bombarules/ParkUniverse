@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Opening</title>
+<style>body{margin:0;min-height:100vh;display:grid;place-items:center;font:17px/1.5 Manrope,system-ui,sans-serif;background:#eef2ec;color:#1d2a20;text-align:center}a{color:#2f5d3a;font-weight:700}</style></head>
+<body><p id="m">Opening&hellip;</p>
+<script>
+/* Runs one of the admin's private apps (Jefe, OverLook). Its page is not in this public project: Park Universe downloads it from private storage
+   with the admin's sign-in, keeps it on this device (cache "pu-mine", cleared on log out), and this file shows it. */
+(function(){
+  var a=(new URLSearchParams(location.search)).get("a"),ok={jefe:1,overlook:1};
+  function no(){document.getElementById("m").innerHTML='This app isn\u2019t on this device yet.<br><a href="../index.html">Back to Park Universe</a>'}
+  if(!ok[a]||!window.caches){no();return}
+  caches.open("pu-mine").then(function(c){return c.match(new URL("mine/"+a+".html",location.href).href)}).then(function(r){return r?r.text():null}).then(function(h){
+    if(!h){no();return}
+    h=h.replace('src="peerjs.min.js"','src="../peerjs.min.js"');document.open();document.write(h);document.close()}).catch(no);
+})();
+</script></body></html>
