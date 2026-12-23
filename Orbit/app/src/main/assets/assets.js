@@ -336,10 +336,11 @@
       img.onerror = function () { URL.revokeObjectURL(url); rej(new Error("photo")); }; img.src = url;
     });
   }
-  function addPhoto(asset, file) {
+  /* plain: a picture someone sent in (not taken here and now), so no stamp and no GPS (v2.43.0) */
+  function addPhoto(asset, file, plain) {
     var fresh = me && Date.now() - (me.t || Date.now()) < 120000 && file && Math.abs(Date.now() - (file.lastModified || 0)) < 600000;
-    return compress(file, stampOn() ? stampText(asset, file, fresh ? me : null) : null).then(function (blob) {
-      var ph = { id: uid(), asset: asset.id, date: Date.now(), blob: blob, lat: me ? me.lat : null, lng: me ? me.lng : null, acc: me ? me.acc : null, synced: false };
+    return compress(file, stampOn() && !plain ? stampText(asset, file, fresh ? me : null) : null).then(function (blob) {
+      var ph = { id: uid(), asset: asset.id, date: Date.now(), blob: blob, lat: me && !plain ? me.lat : null, lng: me && !plain ? me.lng : null, acc: me && !plain ? me.acc : null, synced: false };
       return tx("photos", "readwrite", function (s) { s.put(ph); }).then(function () { asset.photoCount = (asset.photoCount || 0) + 1; asset.lastPhoto = ph.date; return saveAsset(asset); }).then(function () { return ph; });
     });
   }
@@ -920,7 +921,7 @@
     all: function () { return ASSETS; }, byId: byId, uid: uid, isBad: isBad, isRec: isRec, condList: condList, summary: summary, measure: measure, fmtDate: fmtDate, layerOf: layerOf, tOf: tOf, meters: meters,
     save: function (a) { if (RO) { PU.toast("View only \u2014 ask an admin for editor access."); return Promise.reject(new Error("view only")); } return saveAsset(a); },
     remove: function (a) { if (RO) { PU.toast("View only \u2014 ask an admin for editor access."); return Promise.reject(new Error("view only")); } return delAsset(a); },
-    addPhoto: function (a, file) { return addPhoto(a, file); }, pickPhoto: pickPhoto, photosOf: photosOf, blobOf: blobOf, viewPhotos: view, hideSheets: function () { showSheet(null); }, saveFile: saveFile, saveBinary: saveBinary, toCSVq: function (v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; },
+    addPhoto: function (a, file, plain) { return addPhoto(a, file, plain); }, pickPhoto: pickPhoto, photosOf: photosOf, blobOf: blobOf, viewPhotos: view, hideSheets: function () { showSheet(null); }, saveFile: saveFile, saveBinary: saveBinary, toCSVq: function (v) { v = v == null ? "" : String(v); return /[",\n]/.test(v) ? '"' + v.replace(/"/g, '""') + '"' : v; },
     _sync: { all: function () { return ASSETS.slice(); }, layerOf: layerOf,
       markClean: function (id, stamp) { var a = byId(id); if (a && a.updated === stamp) { a.dirty = false; a.synced = true; return saveAsset(a, true); } return Promise.resolve(); },
       applyRemote: function (a) { var l = byId(a.id); if (l && l.dirty) return Promise.resolve(false); return saveAsset(a, true).then(function () { return true; }); },

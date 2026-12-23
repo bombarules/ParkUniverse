@@ -676,6 +676,14 @@ async function frPhoto(name) {
   try { return await new Promise((ok, no) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", .72)); }; im.onerror = no; im.src = u; }); }
   finally { URL.revokeObjectURL(u); }
 }
+// One full-size photo for a record ParkUniverse already has: the picture, then its line in the photos table
+async function puPhoto(token, item, pid, blob, t, lat, lng, what) {
+  const path = item + "/" + pid + ".jpg";
+  const up = await fetch(PU_URL + "/storage/v1/object/pu-photos/" + path, {method: "POST", headers: {apikey: PU_KEY, Authorization: "Bearer " + token, "Content-Type": "image/jpeg", "x-upsert": "true"}, body: blob});
+  if (!up.ok) throw new Error(what + " (" + up.status + ")");
+  const pw = await puReq("POST", "/rest/v1/photos", [{id: pid, item_id: item, path, taken_at: new Date(t).toISOString(), lat, lng, acc: null}], token, "resolution=merge-duplicates,return=minimal");
+  if (pw.code < 200 || pw.code >= 300) throw new Error(what + " (" + pw.code + ")");
+}
 async function puSendIssues(token, uid) {
   let n = 0, fail = null;
   for (const q of [...D.park.iq]) {
@@ -690,12 +698,7 @@ async function puSendIssues(token, uid) {
       const r = await puPost([row], token, "resolution=ignore-duplicates,return=minimal", "Issue");
       if (r.code < 200 || r.code >= 300) throw new Error("(" + r.code + ")");
       if (r.held) continue;   // set aside: stays in the queue with its photos until ParkUniverse takes the report
-      for (const [k, pr] of pics) {
-        const pid = q.id + "-" + k, path = fid + "/" + pid + ".jpg";
-        const up = await fetch(PU_URL + "/storage/v1/object/pu-photos/" + path, {method: "POST", headers: {apikey: PU_KEY, Authorization: "Bearer " + token, "Content-Type": "image/jpeg", "x-upsert": "true"}, body: pr.blob});
-        if (!up.ok) throw new Error("photo (" + up.status + ")");
-        const pw = await puReq("POST", "/rest/v1/photos", [{id: pid, item_id: fid, path, taken_at: new Date(pr.t || q.t).toISOString(), lat: q.lat, lng: q.lon, acc: null}], token, "resolution=merge-duplicates,return=minimal");
-        if (pw.code < 200 || pw.code >= 300) throw new Error("photo (" + pw.code + ")"); }
+      for (const [k, pr] of pics) await puPhoto(token, fid, q.id + "-" + k, pr.blob, pr.t || q.t, q.lat, q.lon, "photo");
       if (q.snow) { const t = new Date(q.t + 1000).toISOString();   // a snow record is not a problem to fix, so it arrives Done
         const f = await puPost([{id: "fu_ph" + q.id, layer: "work", type: "frupd", label: "Done", notes: null, props: {doc: {reportId: q.id, status: "Done", note: "Snow record, nothing to fix", by: uid, created: t}}, deleted: false, created_at: t}], token, "resolution=ignore-duplicates,return=minimal", "Snow record");
         if (f.code < 200 || f.code >= 300 || f.held) throw new Error("(" + f.code + ")"); }
@@ -1014,13 +1017,30 @@ async function puSendTasks(token, who) {
 // Testimonials: the same record Park Universe's Impact report uses (type "testimonial"), only with the person's OK to share
 const TM_ROLES = ["Resident", "Visitor", "Parent", "Staff", "Contractor", "Board member"];
 const TM_AREAS = [["maint", "Maintenance / public spaces"], ["community", "General community changes"], ["aquatics", "Aquatics"], ["events", "Events"], ["comms", "Communications"], ["admin", "Administration / Finance"]];
+const tmRow = (q, who, n) => ({id: q.id, layer: "work", type: "testimonial", park: q.park || null, label: q.text.slice(0, 600), cond: "Good", notes: null, lat: null, lng: null, photo_count: n, last_photo: n ? new Date(q.t).toISOString() : null, deleted: false, created_at: new Date(q.t).toISOString(),
+  props: {who: q.who, role: q.role, area: q.area, date: q.date, ok: true, by: who, source: "phone"}});
 async function puSendTestimonials(token, who) {
-  const Q = D.park.tmq || []; if (!Q.length) return 0;
-  const rows = Q.map(q => ({id: q.id, layer: "work", type: "testimonial", park: q.park || null, label: q.text.slice(0, 600), cond: "Good", notes: null, lat: null, lng: null, photo_count: 0, deleted: false, created_at: new Date(q.t).toISOString(),
-    props: {who: q.who, role: q.role, area: q.area, date: q.date, ok: true, by: who, source: "phone"}}));
-  const w = await puPost(rows, token, "resolution=ignore-duplicates,return=minimal", "Testimonial");
-  if (w.code < 200 || w.code >= 300) throw new Error("testimonials (" + w.code + ")");
-  D.park.tmSent = (D.park.tmSent || 0) + Q.length; D.park.tmq = []; save(); return Q.length;
+  const Q = [...(D.park.tmq || [])], plain = Q.filter(q => !(q.photos || []).length); let n = 0, fail = null;
+  const sent = ids => { D.park.tmSent = (D.park.tmSent || 0) + ids.length; D.park.tmq = D.park.tmq.filter(q => !ids.includes(q.id)); save(); n += ids.length; };
+  if (plain.length) {
+    const w = await puPost(plain.map(q => tmRow(q, who, 0)), token, "resolution=ignore-duplicates,return=minimal", "Testimonial");
+    if (w.code < 200 || w.code >= 300) throw new Error("testimonials (" + w.code + ")");
+    sent(plain.map(q => q.id));
+  }
+  // v2.11: with photos, one at a time: the testimonial first, then its photos. It stays queued until every photo is in.
+  for (const q of Q) { if (!(q.photos || []).length) continue;
+    try {
+      const pics = []; for (let k = 0; k < q.photos.length; k++) { const pr = await PH.get(q.photos[k]); if (pr) pics.push([k + 1, pr]); }
+      const w = await puPost([tmRow(q, who, pics.length)], token, "resolution=ignore-duplicates,return=minimal", "Testimonial");
+      if (w.code < 200 || w.code >= 300) throw new Error("testimonials (" + w.code + ")");
+      if (w.held) continue;
+      for (const [k, pr] of pics) await puPhoto(token, q.id, q.id + "-" + k, pr.blob, pr.t || q.t, pr.lat, pr.lon, "testimonial photo");
+    } catch (x) { fail = fail || x; continue; }
+    sent([q.id]);
+    if (!D.keepAfterSync) q.photos.forEach(nm => PH.del(nm).catch(() => {}));
+  }
+  if (fail) throw fail;
+  return n;
 }
 // Impact photo stars added after an issue was already sent: set doc.star on its Field Report
 async function puSendStars(token) {
@@ -1202,11 +1222,7 @@ async function puSendFixes(token, uid) {
     if (pending.has(f.id)) continue;   // the issue itself goes first
     const fid = "fr_" + f.id;
     if (f.photo) { const pr = await PH.get(f.photo).catch(() => null);
-      if (pr) { const pid = f.id + "-after", path = fid + "/" + pid + ".jpg";
-        const up = await fetch(PU_URL + "/storage/v1/object/pu-photos/" + path, {method: "POST", headers: {apikey: PU_KEY, Authorization: "Bearer " + token, "Content-Type": "image/jpeg", "x-upsert": "true"}, body: pr.blob});
-        if (!up.ok) throw new Error("after photo (" + up.status + ")");
-        const pw = await puReq("POST", "/rest/v1/photos", [{id: pid, item_id: fid, path, taken_at: new Date(f.t).toISOString(), lat: null, lng: null, acc: null}], token, "resolution=merge-duplicates,return=minimal");
-        if (pw.code < 200 || pw.code >= 300) throw new Error("after photo (" + pw.code + ")"); } }
+      if (pr) await puPhoto(token, fid, f.id + "-after", pr.blob, f.t, null, null, "after photo"); }
     const doc = {reportId: f.id, status: "Done", note: [f.note, "Fixed, from Park Pool Check (phone) by " + (D.name || "phone"), f.photo ? "After photo is with this report's photos." : ""].filter(Boolean).join("\n"), by: uid, created: new Date(f.t).toISOString()};
     const r = await puPost([{id: "fu_ph" + f.id, layer: "work", type: "frupd", label: "Done", notes: null, props: {doc}, deleted: false, created_at: doc.created}], token, "resolution=ignore-duplicates,return=minimal", "Fixed issue");
     if (r.code < 200 || r.code >= 300) throw new Error("(" + r.code + ")");
@@ -1816,15 +1832,21 @@ const SH = {
     ${here ? `<button class="btn pri full" data-a="avgGo" ${avgRun ? "disabled" : ""}>${ic("pin")}${avgRun ? `Averaging… ${left} s, stand still` : `Save a precise spot for ${esc(SITES[here.i].name)}`}</button><div class="note">Stand still at the entrance or sign for 30 seconds.</div>` : ``}`; }}; },
   taskDone(id) { const t = openTasks().find(o => o.id === id); return {title: "Task done", taskId: id, focus: 0, html: () => `<div class="card"><b>${esc(t ? t.label : "Task")}</b><div class="small muted">${esc(t ? t.park : "")}${t && t.notes ? " · " + esc(t.notes) : ""}</div></div>
     <label class="f">What was done (optional)<textarea id="tdNote"></textarea></label>${micBtn("tdNote")}<button class="btn pri full" style="margin-top:12px" data-a="taskSave">${ic("check")}Mark done</button>`}; },
-  tm(i) { return {title: "What a resident said", i, ok: false, f: {text: "", who: "", role: "Resident", area: i >= 0 && SITES[i].type === "Pool" ? "aquatics" : "maint"},
-    keep() { const f = this.f; if ($("tmQ")) { f.text = val("tmQ"); f.who = val("tmWho"); f.role = val("tmRole"); f.area = val("tmArea"); } },
-    html() { const f = this.f; return `<div class="muted">${this.i >= 0 ? esc(SITES[this.i].name) : "No park"}</div>
+  tm(i) { return {title: "What a resident said", i, ok: false, tm: 1, photos: [], iss: false, isk: ISSUES.length - 1, isp: i, f: {text: "", who: "", role: "Resident", area: i >= 0 && SITES[i].type === "Pool" ? "aquatics" : "maint"},
+    keep() { const f = this.f; if ($("tmQ")) { f.text = val("tmQ"); f.who = val("tmWho"); f.role = val("tmRole"); f.area = val("tmArea"); } if ($("tmIss")) this.isk = +val("tmIss"); if ($("tmAt")) this.isp = +val("tmAt"); },
+    html() { const f = this.f, n = this.photos.length; return `<div class="muted">${this.i >= 0 ? esc(SITES[this.i].name) : "No park"}</div>
     <label class="f">What they said<textarea id="tmQ">${esc(f.text)}</textarea></label>${micBtn("tmQ")}
     <div class="two"><label class="f">Name (optional)<input id="tmWho" value="${esc(f.who)}" autocomplete="off" placeholder="First name is fine"></label><label class="f">Who<select id="tmRole">${TM_ROLES.map(r => `<option ${r === f.role ? "selected" : ""}>${r}</option>`).join("")}</select></label></div>
     <label class="f">Impact area<select id="tmArea">${TM_AREAS.map(a => `<option value="${a[0]}" ${a[0] === f.area ? "selected" : ""}>${a[1]}</option>`).join("")}</select></label>
+    <h3>Photos${n ? " (" + n + ")" : ""}</h3>
+    <div class="thumbs" style="justify-content:center">${this.photos.map((p, k) => `<div class="thumb"><img src="${p.url}" alt="Photo ${k + 1}"><button class="rm" data-rmph="${k}" aria-label="Remove photo ${k + 1}">×</button></div>`).join("")}</div>
+    <div class="grid" style="margin-top:8px"><label class="btn">${ic("camera")}Take photo<input type="file" id="phCam" accept="image/*" capture="environment" hidden></label><label class="btn">${ic("image")}From gallery<input type="file" id="phLib" accept="image/*" multiple hidden></label></div>
+    <div class="small muted" id="phMsg" style="min-height:18px"></div>
+    <button class="btn full${this.iss ? " pri" : ""}" style="margin-top:10px" data-a="tmIssue" aria-pressed="${this.iss}">${this.iss ? "☑" : "☐"} Make it an issue to fix</button>
+    ${this.iss ? `${this.i < 0 ? `<label class="f">Park<select id="tmAt"><option value="-1">Pick the park</option>${SITES.map((x, k) => [x.name, k]).sort((a, b) => a[0].localeCompare(b[0])).map(x => `<option value="${x[1]}" ${x[1] === this.isp ? "selected" : ""}>${esc(x[0])}</option>`).join("")}</select></label>` : ""}<label class="f">Issue<select id="tmIss">${ISSUES.map((x, k) => `<option value="${k}" ${k === this.isk ? "selected" : ""}>${esc(x)}</option>`).join("")}</select></label>` : ""}
     <button class="btn full${this.ok ? " pri" : ""}" style="margin-top:10px" data-a="tmOk" aria-pressed="${this.ok}">${this.ok ? "☑ They said it's OK to share" : "☐ They said it's OK to share"}</button>
     <div class="small" id="fErr" style="color:var(--red);min-height:1.2em"></div>
-    <button class="btn pri full" style="margin-top:6px" data-a="tmSave">${ic("send")}Save testimonial</button><div class="note">Ask first, every time.</div>`; }}; },
+    <button class="btn pri full" style="margin-top:6px" data-a="tmSave">${ic("send")}Save ${this.iss ? this.ok ? "comment and issue" : "issue" : "testimonial"}${n ? " with " + n + " photo" + (n === 1 ? "" : "s") : ""}</button><div class="note">Ask first, every time.</div>`; }}; },
   issOne(id) { return {title: "Issue", html: () => { const x = D.park.open.find(o => o.id === id); return x ? issueCard(x) : `<div class="note">This issue is no longer on the phone.</div>`; }}; },
   entry(e) { return {title: e.r[2], ent: e, html: () => { const r = e.r, note = e.k === "issues" ? r[7] : e.k === "checkins" ? r[5] : r[9], ph = e.k === "issues" ? photoNames(r) : [];
     if (!D.rows[e.k].includes(r)) return `<div class="note">This record was sent and cleared from the phone.</div>`;
@@ -1863,6 +1885,23 @@ const SH = {
   dose() { const info = D.pool.info[curPool] || {}, L = latest(curPool) || {}; return {title: "Dose calculator", html: () => `<label class="f">What<select id="dK">${DOSES.map((d, k) => `<option value="${k}">${d}</option>`).join("")}</select></label>${fld("dG", "Gallons", info.gallons || "", "numeric")}<div class="two">${fld("dA", "FC now / ppm change", fv(L.fc))}${fld("dB", "FC target / CC now", fv((S().fcLo + S().fcHi) / 2))}</div><div class="note">Raise FC: FC now and target. Shock: FC now and CC now. Alkalinity and calcium: put the ppm change in the first box.</div><button class="btn pri full" style="margin-top:12px" data-a="doseGo">Work it out</button><div id="dRes"></div>`}; },
   size() { const info = D.pool.info[curPool] || {}; return {title: "Pool size · " + POOLS[curPool].name, html: () => `${fld("zG", "Gallons", info.gallons || "", "numeric")}${fld("zC", "Bather capacity", info.capacity || "", "numeric")}<button class="btn pri full" style="margin-top:12px" data-a="sizeSave">Save</button>`}; }
 };
+// Keeps an issue on the phone (photos, log row, send queue, open list). Throws if the photos don't fit; nothing is kept then.
+async function keepIssue({site, k, note, photos, zone = "", star = false, at}) {
+  const s = stamp(), names = [], id = "td" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
+  for (let n = 0; n < photos.length; n++) { const p = photos[n], g = p.saved ? null : at, name = `${slug(site)}_${s.iso}_${s.hm.replace(":", "")}_${slug(ISSUES[k])}_${id.slice(-4)}_${n + 1}.jpg`;
+    await PH.put({name, blob: p.blob, t: Date.now(), site, issue: ISSUES[k], lat: g ? g.lat : null, lon: g ? g.lon : null}); urlCache[name] = URL.createObjectURL(p.blob); names.push(name); }
+  const before = photos.length ? await thumbOf(photos[0].blob) : "";
+  const rep = ISSUES[k] === "Snow removal" ? 1 : repeatCount(site, ISSUES[k]) + 1;   // clearing snow often is normal, not a repeat problem
+  D.rows.issues.push([s.us, s.clock, site, ISSUES[k], "Open", "", names.join("; "), note]);
+  star = !!(star && names.length) && ISSUES[k] !== "Homeless trash";   // private: never an Impact photo
+  (D.park.iq = D.park.iq || []).push({id, t: Date.now(), us: s.us, clock: s.clock, site, issue: ISSUES[k], note, photos: names, lat: at ? at.lat : null, lon: at ? at.lon : null, repeat: rep >= 3 ? rep : 0, zone, star});
+  D.park.open.push({id, t: Date.now(), site, issue: ISSUES[k], note, before, after: "", repeat: rep, zone, star});
+  if (rep >= 3) D.park.open.forEach(x => { if (x.site === site && x.issue === ISSUES[k] && x.t > Date.now() - 90 * 864e5) x.repeat = Math.max(x.repeat || 0, rep); });
+  save(); return {id, site, issue: ISSUES[k], n: names.length, rep};
+}
+function issueToast(r, more = "") {
+  if (r.rep >= 3) { buzz([200, 100, 200]); toast(`Repeat problem: ${r.issue} at ${r.site} ${r.rep} times in 90 days. Sent as high priority.${more}`, true); }
+  else toast("Issue saved: " + r.issue + (r.n ? ", " + r.n + " photo" + (r.n === 1 ? "" : "s") : "") + (more && "." + more)); }
 function err(t) { const e = $("fErr"); if (e) e.textContent = t; buzz(120); }
 function rng(id, lo, hi, label) { const v = num(val(id)); if (isNaN(v) && String(val(id)).trim()) { err(label + ": not a number"); return null; } if (!isNaN(v) && (v < lo || v > hi)) { err(`${label}: ${lo} to ${hi}`); return null; } return v; }
 
@@ -1876,21 +1915,10 @@ const A = {
   out() { checkOut("park"); },
   issue() { open(SH.issue()); }, safety() { open(SH.safety()); }, note() { open(SH.note()); }, snow() { open(SH.snow()); },
   async issueSave(e) {
-    const k = +(document.querySelector("input[name=iss]:checked") || {value: ISSUES.length - 1}).value, s = stamp(), site = SITES[D.park.cur.i].name, names = [];
-    if (sheet.photos.length) { e.target.disabled = true;
-      try { for (let n = 0; n < sheet.photos.length; n++) { const p = sheet.photos[n], name = `${slug(site)}_${s.iso}_${s.hm.replace(":", "")}_${slug(ISSUES[k])}_${n + 1}.jpg`;
-          await PH.put({name, blob: p.blob, t: Date.now(), site, issue: ISSUES[k], lat: pos ? pos.lat : null, lon: pos ? pos.lon : null}); urlCache[name] = p.url; names.push(name); } }
-      catch (x) { e.target.disabled = false; toast("Photos not saved: phone storage full?", true); return; } }
-    const note = val("iNote").trim(), id = "td" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), before = sheet.photos.length ? await thumbOf(sheet.photos[0].blob) : "";
-    const rep = ISSUES[k] === "Snow removal" ? 1 : repeatCount(site, ISSUES[k]) + 1;   // clearing snow often is normal, not a repeat problem
-    D.rows.issues.push([s.us, s.clock, site, ISSUES[k], "Open", "", names.join("; "), note]);
-    const zone = sheet.zone || "", star = !!(sheet.star && names.length) && ISSUES[k] !== "Homeless trash";   // private: never an Impact photo
-    (D.park.iq = D.park.iq || []).push({id, t: Date.now(), us: s.us, clock: s.clock, site, issue: ISSUES[k], note, photos: names, lat: pos ? pos.lat : null, lon: pos ? pos.lon : null, repeat: rep >= 3 ? rep : 0, zone, star});
-    D.park.open.push({id, t: Date.now(), site, issue: ISSUES[k], note, before, after: "", repeat: rep, zone, star});
-    if (rep >= 3) D.park.open.forEach(x => { if (x.site === site && x.issue === ISSUES[k] && x.t > Date.now() - 90 * 864e5) x.repeat = Math.max(x.repeat || 0, rep); });
-    save(); close();
-    if (rep >= 3) { buzz([200, 100, 200]); toast(`Repeat problem: ${ISSUES[k]} at ${site} ${rep} times in 90 days. Sent as high priority.`, true); }
-    else toast("Issue saved: " + ISSUES[k] + (names.length ? ", " + names.length + " photo" + (names.length === 1 ? "" : "s") : "")); render(); },
+    const k = +(document.querySelector("input[name=iss]:checked") || {value: ISSUES.length - 1}).value, btn = e.target; if (sheet.photos.length) btn.disabled = true;
+    const r = await keepIssue({site: SITES[D.park.cur.i].name, k, note: val("iNote").trim(), photos: sheet.photos, zone: sheet.zone, star: sheet.star, at: pos}).catch(() => null);
+    if (!r) { btn.disabled = false; toast("Photos not saved: phone storage full?", true); return; }
+    close(); issueToast(r); render(); },
   checkSave() { const a = sheet.ans, fail = a.includes(2), s = stamp(); const r = [s.us, s.clock, SITES[D.park.cur.i].name, fail ? "Fail" : "Pass"]; for (let k = 0; k < 5; k++) r.push(k < a.length ? (a[k] === 2 ? "Fail" : "Pass") : ""); r.push(val("cNote").trim()); D.rows.checks.push(r); D.park.log.c.push([Date.now(), r[2], fail ? 0 : 1]); (D.park.cq = D.park.cq || []).push({t: Date.now(), row: r.slice()}); save(); close(); toast("Safety check saved: " + (fail ? "Fail" : "Pass")); render(); },
   noteSave() { D.park.cur.note = val("vNote").trim().replace(/\n/g, " "); save(); close(); toast("Note saved"); render(); },
   async snowSave(e) { const v = val("vSnow").trim(); if (v && !/^\d{1,3}(\.\d+)?$/.test(v)) { toast("Snow depth: a number like 6 or 6.5", true); return; }
@@ -1980,12 +2008,28 @@ const A = {
     (D.park.tdq = D.park.tdq || []).push({id: t.id, park: t.park, label: t.label, at: Date.now(), note: val("tdNote").trim()}); save(); close(); toast("Task done: " + t.label + ". Sync closes it in Park Universe."); render(); },
   tm(e) { const b = e.target.closest("[data-i]"); open(SH.tm(b ? +b.dataset.i : (D.park.cur ? D.park.cur.i : -1))); },
   tmOk() { sheet.keep(); sheet.ok = !sheet.ok; drawSheet(); },
-  tmSave() { sheet.keep(); const f = sheet.f, text = f.text.trim();
+  tmIssue() { sheet.keep(); sheet.iss = !sheet.iss; drawSheet(); },
+  // v2.11: "Make it an issue to fix" saves a normal issue with the words and pictures. Without the OK to share, only the issue is kept (no name on it).
+  async tmSave(e) { sheet.keep(); const f = sheet.f, text = f.text.trim(), ph = sheet.photos, names = [], btn = e.target.closest("button");
     if (text.length < 8) return err("Write what they said (a sentence or two).");
-    if (!sheet.ok) return err("Check the box once they've said it's OK to share.");
-    const site = sheet.i >= 0 ? puName(SITES[sheet.i].name) : "";
-    (D.park.tmq = D.park.tmq || []).push({id: "tm" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), t: Date.now(), park: site, text: text.slice(0, 600), who: f.who.trim().slice(0, 80), role: f.role, area: f.area, date: stamp().iso});
-    save(); close(); toast("Saved. Sync sends it to the Impact report."); render(); },
+    const sh = sheet, ip = sh.i >= 0 ? sh.i : sh.isp; let made = null;
+    if (!sh.ok && !sh.iss) return err("Check the box once they've said it's OK to share.");
+    if (sh.iss && ip < 0) return err("Pick the park for the issue.");
+    if (sh.iss) { btn.disabled = true;
+      const here = D.park.cur && D.park.cur.i === ip && pos, sp = here ? pos : spotOf("park", ip);
+      made = await keepIssue({site: SITES[ip].name, k: sh.isk, note: f.role + ' said: "' + text.slice(0, 600) + '"', photos: ph, at: sp && sp.lat != null ? sp : null}).catch(() => null);
+      if (!made) { btn.disabled = false; toast("Photos not saved: phone storage full?", true); return; }
+      sh.iss = false;   // if the comment's own photos fail below, a second tap must not make the issue twice
+      if (!sh.ok) { close(); issueToast(made); render(); return; } }
+    const site = ip >= 0 ? puName(SITES[ip].name) : "";
+    const id = "tm" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6), s = stamp();
+    if (ph.length) { btn.disabled = true;
+      try { for (let k = 0; k < ph.length; k++) { const name = `${slug(site || "No park")}_${s.iso}_${s.hm.replace(":", "")}_resident_${id.slice(-4)}_${k + 1}.jpg`;
+          await PH.put({name, blob: ph[k].blob, t: Date.now(), site, issue: "Resident said", lat: pos && !ph[k].saved ? pos.lat : null, lon: pos && !ph[k].saved ? pos.lon : null}); urlCache[name] = ph[k].url; names.push(name); } }
+      catch (x) { btn.disabled = false; toast("Photos not saved: phone storage full?", true); return; } }
+    (D.park.tmq = D.park.tmq || []).push({id, t: Date.now(), photos: names, park: site, text: text.slice(0, 600), who: f.who.trim().slice(0, 80), role: f.role, area: f.area, date: s.iso});
+    save(); close(); if (made) { issueToast(made, " Comment saved too."); render(); return; }
+    toast("Saved" + (names.length ? " with " + names.length + " photo" + (names.length === 1 ? "" : "s") : "") + ". Sync sends it to Park Universe."); render(); },
   trends() { open(SH.trends()); },
   async ntOn() { if (typeof Notification === "undefined") { toast("This phone's browser can't show alerts", true); return; } const p = await Notification.requestPermission(); D.notify = p === "granted"; D.notified = ""; save(); render(); if (D.notify) { toast("Alerts on"); alertOnce(); } else toast("Alerts are blocked: allow notifications for this page in your phone's settings", true); },
   koOn() { D.keepOn = true; save(); render(); if (!navigator.wakeLock) toast("This phone's browser can't keep the screen on: set a longer screen timeout in Settings", true); else toast("Screen stays on while you're checked in"); },
@@ -2136,7 +2180,7 @@ document.addEventListener("click", e => {
   const mb = e.target.closest("[data-mic]"); if (mb) return micGo(mb);
   const t = e.target.closest("[data-fix],[data-rmph],[data-view],[data-a],[data-go],[data-site],[data-f],[data-pool],[data-dl],[data-sh],[data-pf],[data-st],[data-tk],[data-inc-start]"); if (!t) return;
   const d = t.dataset;
-  if (d.rmph) { if (sheet.snow) { sheet.depth = val("vSnow"); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); }
+  if (d.rmph) { if (sheet.tm) { sheet.keep(); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } if (sheet.snow) { sheet.depth = val("vSnow"); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); }
   if (d.fix) return open(SH.fix(d.fix));
   if (d.view) return open(SH.photo(d.view));
   if (d.a) { if (d.a === "bg" && e.target !== t) return; A[d.a] && A[d.a](e); return; }
@@ -2155,11 +2199,13 @@ document.addEventListener("input", e => { if (e.target.id === "q") { q = e.targe
 document.addEventListener("change", async e => {
   if ((e.target.id === "phCam" || e.target.id === "phLib") && sheet && sheet.photos) {
     const files = [...e.target.files]; if (!files.length) return;
-    const sn = sheet.snow; if (sn) { sheet.depth = val("vSnow"); sheet.focus = 0; } else { sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; }
+    const saved = e.target.id === "phLib" && sheet.tm;   // a resident's own picture (from an email, say) wasn't taken here and now: no stamp, no GPS
+    const sh = sheet, sn = sheet.snow; if (sheet.tm) sheet.keep(); else if (sn) { sheet.depth = val("vSnow"); sheet.focus = 0; } else { sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; }
     const m = $("phMsg"); if (m) m.textContent = "Shrinking " + files.length + " photo" + (files.length === 1 ? "" : "s") + "…";
-    const site = D.park.cur ? SITES[D.park.cur.i].name : "", what = sn ? "Snow" + (sheet.depth ? " " + sheet.depth + " in" : "") : ISSUES[sheet.pick] || "";
-    for (const f of files) { try { const blob = await shrink(f, 1600, .7, D.stampOff ? null : stampText(f, site, what)); sheet.photos.push({blob, url: URL.createObjectURL(blob)}); } catch (x) { toast(x.message, true); } }
-    return drawSheet();
+    const site = sh.tm ? (sh.i >= 0 ? SITES[sh.i].name : "") : D.park.cur ? SITES[D.park.cur.i].name : "", what = sh.tm ? "" : sn ? "Snow" + (sheet.depth ? " " + sheet.depth + " in" : "") : ISSUES[sheet.pick] || "";
+    for (const f of files) { try { const blob = await shrink(f, 1600, .7, D.stampOff || saved ? null : stampText(f, site, what)); sh.photos.push({blob, saved, url: URL.createObjectURL(blob)}); } catch (x) { toast(x.message, true); } }
+    if (sheet !== sh) return;   // closed while the photos were shrinking
+    if (sh.tm) sh.keep(); return drawSheet();
   }
   if ((e.target.id === "fxCam" || e.target.id === "fxLib") && sheet && sheet.fixId) { const f = e.target.files[0]; if (!f) return; sheet.note = val("fxNote");
     const fx = D.park.open.find(o => o.id === sheet.fixId);
