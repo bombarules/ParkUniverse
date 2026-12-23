@@ -340,6 +340,7 @@ window.addEventListener("online",function(){if(offMode&&!offPreview&&map){offMod
 window.addEventListener("offline",function(){if(map&&!map.isStyleLoaded())goOffline()});
 /* v2.41.14: the start view is the one D picked on his phone (Quebec St to Peoria St, all places). Measured on a 416 x 606 screen; other sizes scale it so the same area stays in the middle. */
 var HOME={center:[-104.87508,39.76722],zoom:11.705,pitch:19.43,bearing:0};
+var INTRO=1.6;   /* v2.41.15: opens this many zoom steps further out, then flies in to the start view */
 function homeCam(more){var el=$("map"),w=el.clientWidth||416,h=el.clientHeight||606;
   return Object.assign({padding:{top:0,bottom:0,left:0,right:0}},HOME,{zoom:HOME.zoom+Math.log2(Math.min(w/416,h/605.7))},more||{})}
 function note(t){var n=$("note")||document.createElement("div");n.id="note";n.className="note glass";n.textContent=t;document.body.appendChild(n)}
@@ -391,15 +392,22 @@ function setSel(i){sel=i;window.PU3D&&PU3D.setSel(i);if(map&&map.getLayer("pu-se
 if(window.mapboxgl){
   mapboxgl.accessToken=TOKEN;
   try{
-    map=new mapboxgl.Map({container:"map",style:styleFor(),preserveDrawingBuffer:false,center:HOME.center,zoom:homeCam().zoom,pitch:HOME.pitch,bearing:HOME.bearing,antialias:true,attributionControl:true,
+    map=new mapboxgl.Map({container:"map",style:styleFor(),preserveDrawingBuffer:false,center:HOME.center,zoom:homeCam().zoom-INTRO,pitch:0,bearing:HOME.bearing,antialias:true,attributionControl:true,
       config:{basemap:{lightPreset:preset(),showPointOfInterestLabels:true}}});
   }catch(e){note("3D maps need WebGL, which this device or browser doesn't support.")}
 }else note("The map couldn't load. Check your internet connection, then reopen Park Universe.");
 
 if(map){
-  /* the map starts at the start view and is yours from the first touch: nothing moves it by itself after that */
-  (function(){var mine=false,el=$("map");["pointerdown","wheel","keydown","touchstart"].forEach(function(t){window.addEventListener(t,function(e){if(t!=="keydown"&&!el.contains(e.target)&&!(e.target.closest&&e.target.closest("button")))return;mine=true},{capture:true,passive:true})});
-    map.on("resize",function(){if(!mine&&!tour&&!map.isMoving())map.jumpTo(homeCam())})})();
+  /* a short fly-in to the start view on opening. The map is yours from the first touch: that stops the fly-in, and nothing moves it by itself after */
+  (function(){var mine=false,st=0,el=$("map"),out=function(){return homeCam({zoom:homeCam().zoom-INTRO,pitch:0})};   /* st: 0 waiting, 1 flying, 2 done */
+    ["pointerdown","wheel","keydown","touchstart"].forEach(function(t){window.addEventListener(t,function(e){if(mine||document.body.classList.contains("gated"))return;
+      if(t!=="keydown"&&!el.contains(e.target)&&!(e.target.closest&&e.target.closest("button")))return;mine=true;if(st===1)map.stop();st=2},{capture:true,passive:true})});
+    function settle(){if(!mine&&!tour&&!map.isMoving())map.jumpTo(st===0?out():homeCam())}
+    map.on("resize",settle);
+    function go(){if(st||mine||tour)return;if(document.body.classList.contains("gated")||document.hidden){setTimeout(go,250);return}
+      if(Math.abs(map.getZoom()-out().zoom)>.05){st=2;return}   /* something else already moved the map */
+      st=1;map.easeTo(homeCam({duration:2200,essential:true,easing:function(t){return 1-Math.pow(1-t,3)}}));map.once("moveend",function(){if(st===1){st=2;settle()}})}
+    map.once("load",function(){setTimeout(go,250)});setTimeout(go,5000)})();
   map.on("style.load",addLayers);
   map.on("error",function(e){var m=String(e&&e.error&&(e.error.message||e.error.status)||"");
     if(!offMode&&!e.sourceId&&!map.isStyleLoaded()&&(navigator.onLine===false||/fetch|network|Failed|load/i.test(m)))goOffline();
