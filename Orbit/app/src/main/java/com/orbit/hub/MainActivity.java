@@ -67,6 +67,7 @@ public class MainActivity extends Activity {
     static final String START = "https://" + HOST + PREFIX + "index.html";
 
     private WebView web;
+    private BambiVoice bambi;
     private static final int REQ_HOME_ROLE = 7;
     private static final int REQ_PROJECTION = 42;
     private static final int REQ_FILE = 51;
@@ -117,6 +118,8 @@ public class MainActivity extends Activity {
         // Bridges the built-in apps were written for: PoolCommand and VoluntTold.
         web.addJavascriptInterface(new PoolBridge(), "PoolBridge");
         web.addJavascriptInterface(new AppBridge(), "AndroidApp");
+        bambi = new BambiVoice(this, web);
+        web.addJavascriptInterface(bambi.new Bridge(), "BambiNative");
         web.setWebChromeClient(new FileChooser());
         ShareService.sink = status -> {
             if (web != null) {
@@ -208,6 +211,7 @@ public class MainActivity extends Activity {
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] results) {
         super.onRequestPermissionsResult(requestCode, permissions, results);
+        if (requestCode == BambiVoice.REQ_MIC) { if (bambi != null) bambi.micAnswer(); return; }
         if (requestCode == REQ_LOCATION && geoCallback != null) {
             boolean ok = false;
             for (int r : results) if (r == PackageManager.PERMISSION_GRANTED) ok = true;
@@ -380,12 +384,25 @@ public class MainActivity extends Activity {
 
     @Override
     public void onBackPressed() {
+        if (bambi != null && bambi.onPage()) {   // Bambi's settings close first, then the page
+            web.evaluateJavascript("(window.__bambiBack&&window.__bambiBack())||false", r -> { if (!"true".equals(r)) { if (web.canGoBack()) web.goBack(); else web.loadUrl(START); } });
+            return;
+        }
         if (web.canGoBack()) {
             web.goBack();
         } else {
             super.onBackPressed();
         }
     }
+
+    @Override
+    protected void onPause() { if (bambi != null) bambi.quiet(); super.onPause(); }
+
+    @Override
+    protected void onResume() { super.onResume(); if (bambi != null) bambi.resumed(); }
+
+    @Override
+    protected void onDestroy() { if (bambi != null) bambi.destroy(); super.onDestroy(); }
 
     private boolean isDefaultHome() {
         Intent home = new Intent(Intent.ACTION_MAIN);
@@ -436,6 +453,9 @@ public class MainActivity extends Activity {
 
     /** Serves the APK's assets at https://bombarules.github.io/park-universe/ and sends other links to the phone. */
     private class AppClient extends WebViewClient {
+        @Override
+        public void onPageStarted(WebView view, String url, Bitmap favicon) { if (bambi != null) bambi.left(); }
+
         @Override
         public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest req) {
             Uri u = req.getUrl();
