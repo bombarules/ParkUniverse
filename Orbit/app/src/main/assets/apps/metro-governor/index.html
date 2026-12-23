@@ -275,7 +275,10 @@ body.titling #top,body.titling #side,body.titling #camBtns,body.titling #dock,bo
 </div>
 
 <script src="../../vendor/three.min.js"></script>
-<script src="../../vendor/mapbox-gl.js"></script>
+<script>/* the big map library loads after the city shows, or at once when a map is opened */
+window.needMap=(function(){var st=0,q=[];return function(cb){if(window.mapboxgl){cb&&cb();return}if(cb)q.push(cb);if(st)return;st=1;var s=document.createElement("script");s.src="../../vendor/mapbox-gl.js";
+s.onload=function(){q.splice(0).forEach(function(f){f()})};s.onerror=function(){st=0;q=[]};document.head.appendChild(s)}})();
+window.addEventListener("load",function(){setTimeout(function(){needMap()},2500)});</script>
 <script src="data.js"></script>
 <script src="sim.js"></script>
 <script src="render.js"></script>

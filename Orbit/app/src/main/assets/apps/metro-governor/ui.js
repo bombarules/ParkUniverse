@@ -447,6 +447,7 @@ function regionGeo(){
 }
 function openRegion(){
   $("region").classList.remove("hidden");
+  if(!window.mapboxgl && window.needMap) needMap(function(){ if(!$("region").classList.contains("hidden")) openRegion() });
   if(!rmap && window.mapboxgl){
     try{
       mapboxgl.accessToken=window.MG_MAPBOX_TOKEN;
@@ -524,7 +525,7 @@ $("office").addEventListener("click",openRegion);
 var amap=null, amk=[], sat=false;
 function openAtlas(){
   $("atlas").classList.remove("hidden");
-  if(!window.mapboxgl){ atlasNote("The map library didn’t load."); return }
+  if(!window.mapboxgl){ if(window.needMap){ needMap(function(){ if(!$("atlas").classList.contains("hidden")) openAtlas() }); return } atlasNote("The map library didn’t load."); return }
   if(!amap){
     try{
       mapboxgl.accessToken=window.MG_MAPBOX_TOKEN;

@@ -101,6 +101,7 @@ button{font:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 .app .ai3{background:linear-gradient(160deg,color-mix(in srgb,var(--c) 75%,#fff),var(--c));box-shadow:inset 0 1px 0 rgba(255,255,255,.25),0 4px 12px rgba(0,0,0,.35);overflow:hidden}
 .app .ai3 img{width:100%;height:100%;border-radius:0;transform:scale(1.18)}
 .app .ai3.flat img{transform:none}
+#appSplash{position:fixed;inset:0;z-index:40;border-radius:0;justify-content:center;gap:16px;color:#fff;font-size:19px;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--c) 85%,#fff),var(--c) 45%,color-mix(in srgb,var(--c) 45%,#000))}#appSplash[hidden]{display:none}#appSplash .ai{width:96px;height:96px;border-radius:28px}
 .app span{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
 .dscroll{flex:1;overflow:auto}
 /* menu */
@@ -257,6 +258,7 @@ window.puColors();if(mq&&mq.addEventListener)mq.addEventListener('change',window
 <div class="card glass" id="card" hidden></div>
 
 <div class="scrim" id="scrim" hidden></div>
+<div class="app" id="appSplash" hidden></div>
 <div class="sheet glass" id="sheet" hidden role="dialog" aria-label="Places">
   <div class="sh">
     <div class="shrow"><h3 id="sheetT">Places</h3><button class="flyl" id="addProp" style="background:linear-gradient(135deg,#3a6e46,#2f5d3a);color:#ffffff">&#65291; Property</button><button class="flyl" id="flyList">&#9992; Fly</button><button class="x" style="position:static" id="sheetX" aria-label="Close">&#10005;</button></div>
@@ -636,7 +638,7 @@ $("mHome").onclick=function(){closeMenu();if(window.BombaNative&&BombaNative.hom
 var BUILT=[
  {n:"Live screens",i:"live",c:"#0e7490",url:"apps/live.html",d:"Every shared screen on your wall"},
  {n:"Metro Governor",i:"metro",c:"#1d4e5f",url:"apps/metro-governor/index.html",d:"3D city-building game"},
- {n:"PoolCommand",i:"poolcmd",c:"#155e75",url:"apps/pool-command.html",d:"Pool status, chemistry and weather holds"},
+ {n:"Pool Command",i:"poolcmd",c:"#155e75",url:"apps/pool-command.html",d:"Pool status, chemistry and weather holds"},
  {n:"Pool Plant 3D",i:"plant",c:"#334155",url:"apps/pool-plant/index.html",d:"3D pool plant model and emulator"},
  {n:"Aquatics Tech",i:"aquatics",c:"#1e3a8a",url:"apps/aquatics-tech.html",d:"Seven pools, plant tools and guides"},
  {n:"Pool Rules",i:"poolrules",c:"#22343f",flat:1,url:"apps/pool-rules/index.html",d:"Seven pools, their plant rooms and the people who swim there"},
@@ -653,13 +655,22 @@ var BUILT=[
 function onPhone(a){return (phoneApps||[]).filter(function(x){return x.pkg===a.pkg})[0]||null}
 function isIt(a,x){return !!x&&(!a.is||a.is.test(x.label||""))}
 /* mine = a private app page: fetched fresh with the admin's sign-in, kept on this device, shown by apps/mine.html. No signal: opens the kept copy */
-function openMine(a){var au=window.PUSync&&PUSync.auth&&PUSync.auth(),key=new URL("apps/mine/"+a.mine+".html",location.href).href,go=function(){location.href="apps/mine.html?a="+a.mine};
-  if(!window.caches){toast("This browser can\u2019t open "+a.n+".");return}
-  toast("Opening "+a.n+"\u2026",1500);
+function mineKey(a){return new URL("apps/mine/"+a.mine+".html",location.href).href}
+function getMine(a){var au=window.PUSync&&PUSync.auth&&PUSync.auth();if(!au||!window.caches)return Promise.reject(new Error("signed out"));
   var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ctl)ctl.abort()},12000);
-  (au?fetch(au.url+"/storage/v1/object/authenticated/pu-private-apps/"+a.mine+".html",{headers:{apikey:au.key,Authorization:"Bearer "+au.token},cache:"no-store",signal:ctl?ctl.signal:undefined}).then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}):Promise.reject(new Error("signed out")))
-    .then(function(h){clearTimeout(t);return caches.open("pu-mine").then(function(c){return c.put(key,new Response(h,{headers:{"Content-Type":"text/html; charset=utf-8"}}))}).then(go)})
-    .catch(function(){clearTimeout(t);caches.open("pu-mine").then(function(c){return c.match(key)}).then(function(r){if(r)go();else toast("Couldn\u2019t open "+a.n+". Check your signal and that you\u2019re signed in as admin.",4500)}).catch(function(){})})}
+  return fetch(au.url+"/storage/v1/object/authenticated/pu-private-apps/"+a.mine+".html",{headers:{apikey:au.key,Authorization:"Bearer "+au.token},cache:"no-store",signal:ctl?ctl.signal:undefined})
+    .then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(h){clearTimeout(t);return caches.open("pu-mine").then(function(c){return c.put(mineKey(a),new Response(h,{headers:{"Content-Type":"text/html; charset=utf-8"}}))})},function(e){clearTimeout(t);throw e})}
+/* opening the tray freshens the kept copies in the background (at most every 5 minutes), so a tap never waits for the internet */
+var mineAt=0;function freshMine(){if(Date.now()-mineAt<3e5||!(window.PUSync&&PUSync.role&&PUSync.role()==="admin"))return;mineAt=Date.now();BUILT.forEach(function(a){if(a.mine&&!isIt(a,onPhone(a)))getMine(a).catch(function(){mineAt=0})})}
+/* shows the app's icon the moment you tap, then goes */
+function goApp(a,u){var d=$("appSplash");d.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><b></b>';d.lastChild.textContent=a.n;d.style.setProperty("--c",a.c);d.hidden=false;
+  requestAnimationFrame(function(){setTimeout(function(){location.href=u},20)});setTimeout(function(){d.hidden=true},9000)}
+window.addEventListener("pageshow",function(){$("appSplash").hidden=true});
+window.addEventListener("load",function(){setTimeout(function(){BUILT.forEach(function(a){(new Image()).src="icons/app-"+a.i+".png"})},3000)});
+function openMine(a){var go=function(){goApp(a,"apps/mine.html?a="+a.mine)};
+  if(!window.caches){toast("This browser can\u2019t open "+a.n+".");return}
+  caches.open("pu-mine").then(function(c){return c.match(mineKey(a))}).then(function(r){if(r){go();return}
+    toast("Opening "+a.n+"\u2026",1500);return getMine(a).then(go)}).catch(function(){toast("Couldn\u2019t open "+a.n+". Check your signal and that you\u2019re signed in as admin.",4500)})}
 function openPhoneApp(a){var nat=window.BombaNative&&BombaNative.launch;
   if(nat&&!phoneApps){toast("Still reading the apps on this phone. Tap again in a second.");return}
   var x=nat?onPhone(a):null;
@@ -674,11 +685,11 @@ window.bombaApps=function(list){phoneApps=list||[];drawApps()};
 function drawApps(){var q=$("dq").value.trim().toLowerCase(),gi=$("gIn"),gp=$("gPh");gi.innerHTML="";gp.innerHTML="";
   var adm=!!(window.PUSync&&PUSync.role&&PUSync.role()==="admin");
   BUILT.filter(function(a){return(!q||a.n.toLowerCase().indexOf(q)>=0)&&(!a.pkg||(a.web&&!a.priv)||adm||isIt(a,onPhone(a)))}).forEach(function(a){var b=document.createElement("button");b.className="app";
-    b.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){if(a.pkg)openPhoneApp(a);else location.href=a.url};gi.appendChild(b)});
+    b.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){if(a.pkg)openPhoneApp(a);else goApp(a,a.url)};gi.appendChild(b)});
   if(phoneApps){$("phoneSec").hidden=false;phoneApps.filter(function(a){return a.pkg!=="com.orbit.hub"&&(!q||String(a.label).toLowerCase().indexOf(q)>=0)}).forEach(function(a){var b=document.createElement("button");b.className="app";
     b.innerHTML=(a.icon?'<img alt="">':'<span class="ai"></span>')+'<span></span>';if(a.icon)b.querySelector("img").src=a.icon;b.lastChild.textContent=a.label;
     b.onclick=function(){try{BombaNative.launch(a.pkg)}catch(e){}};gp.appendChild(b)})}}
-function openApps(){closeAll();$("drawer").hidden=false;$("dq").value="";drawApps();if(window.BombaNative&&BombaNative.requestApps)try{BombaNative.requestApps()}catch(e){}}
+function openApps(){closeAll();$("drawer").hidden=false;$("dq").value="";drawApps();freshMine();if(window.BombaNative&&BombaNative.requestApps)try{BombaNative.requestApps()}catch(e){}}
 function closeApps(){$("drawer").hidden=true;$("dq").blur()}
 $("dApps").onclick=openApps;$("dX").onclick=closeApps;$("dq").oninput=drawApps;
 $("dLive").onclick=function(){location.href="apps/live.html"};
