@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.44.0
+- **All photos on a report**: Reports shows every before and after photo of a report, from Park Pool Check or added here; tap one to see it full size. Editing a report has *Add before photos* and *Add after photos* (several at once).
+  They upload the next time the map syncs. Park Pool Check v2.12 can change a saved issue and its photos too, and those changes land on the same report.
+- Editing a report keeps its map spot and photo count (both used to be cleared).
+
 ## v2.43.0
 - **Pictures on resident comments**: "In their words" on the Impact report shows the pictures sent with a comment from Park Pool Check, prints them, and puts the first one on the slide. Editors can add one with *＋ Photo*.
   Faces are blurred like every Impact photo (*Blur faces* fixes what it missed). Pictures added here get no stamp and no GPS, because someone sent them in.
