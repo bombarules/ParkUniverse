@@ -640,28 +640,31 @@ var BUILT=[
  {n:"Pool Plant 3D",i:"plant",c:"#334155",url:"apps/pool-plant/index.html",d:"3D pool plant model and emulator"},
  {n:"Aquatics Tech",i:"aquatics",c:"#1e3a8a",url:"apps/aquatics-tech.html",d:"Seven pools, plant tools and guides"},
  {n:"Pool Rules",i:"poolrules",c:"#22343f",flat:1,url:"apps/pool-rules/index.html",d:"Seven pools, their plant rooms and the people who swim there"},
+ {n:"80238 Bubble",i:"bubble",c:"#14263d",flat:1,pkg:"com.mca80238.parks",web:"https://bombarules.github.io/80238Bubble/",d:"80238Bubble parks map"},
  {n:"Orbit",i:"orbit",c:"#0b0916",pkg:"com.orbit.solar",get:"Orbit/actions",d:"Solar system home screen"},
  {n:"OverLook",i:"overlook",c:"#0e1116",pkg:"com.bomba.alltogether",get:"OverLook/actions",d:"Screens and live wall"},
  {n:"Bomba Argus",i:"argus",c:"#03050c",pkg:"com.bomba.argus",get:"BombaArgus/actions",d:"Bomba-Argus"},
  {n:"Bambi AI",i:"bambi",c:"#15181f",pkg:"com.alltogether.app",is:/bamb/i,get:"BambiAiUiOs/releases/latest",d:"Talk to Bambi"},
- {n:"Jefe",i:"jefe",c:"#4a3fa8",pkg:"com.alltogether.app",is:/jefe/i,get:"Jefe/actions",d:"Jefe assistant"},
- {n:"Team",i:"team",c:"#245c73",pkg:"com.alltogether.app",is:/^team$/i,get:"Team/actions",d:"Team assistant"}];
-/* v2.41.17: tiles with pkg are D's own phone apps. They open the installed app. Bambi, Jefe and Team share one Android app id, so a phone holds one of them
-   at a time and the label tells which. Tiles for apps that aren't on this phone show for the admin only. */
+ {n:"Jefe",i:"jefe",c:"#4a3fa8",pkg:"com.alltogether.jefe",get:"Jefe/releases/latest",d:"Jefe assistant"},
+ {n:"Team",i:"team",c:"#245c73",pkg:"com.alltogether.team",get:"Team/releases/latest",d:"Team assistant"}];
+/* tiles with pkg are D's own phone apps: they open the installed app. web = open the web version when it isn't installed. get = GitHub download page.
+   Tiles for apps that are neither on this phone nor on the web show for the admin only. Until v2.41.18 Jefe and Team shared Bambi's app id
+   (com.alltogether.app), so an old copy of either can still sit in Bambi's place. */
 function onPhone(a){return (phoneApps||[]).filter(function(x){return x.pkg===a.pkg})[0]||null}
 function isIt(a,x){return !!x&&(!a.is||a.is.test(x.label||""))}
 function openPhoneApp(a){var nat=window.BombaNative&&BombaNative.launch;
   if(nat&&!phoneApps){toast("Still reading the apps on this phone. Tap again in a second.");return}
   var x=nat?onPhone(a):null;
   if(isIt(a,x)){try{BombaNative.launch(a.pkg)}catch(e){}return}
-  if(x&&!confirm(x.label+" is on this phone in "+a.n+"\u2019s place. Android keeps only one of Bambi, Jefe and Team at a time.\n\nInstalling "+a.n+" replaces "+x.label+". Open "+a.n+"\u2019s download page?"))return;
-  if(!x&&!confirm(nat?a.n+" isn\u2019t on this phone yet.\n\nOpen its download page?":a.n+" is a phone app, so it can\u2019t run here.\n\nOpen its download page?"))return;
+  if(a.web){location.href=a.web;return}
+  if(x){if(!confirm("An older "+x.label+" is on this phone in "+a.n+"\u2019s place.\n\nInstalling "+a.n+" replaces it. Open "+a.n+"\u2019s download page?"))return}
+  else if(!confirm(nat?a.n+" isn\u2019t on this phone yet.\n\nOpen its download page?":a.n+" is a phone app, so it can\u2019t run here.\n\nOpen its download page?"))return;
   var u="https://github.com/bombarules/"+a.get;if(nat)location.href=u;else window.open(u,"_blank","noopener")}
 var phoneApps=null;
 window.bombaApps=function(list){phoneApps=list||[];drawApps()};
 function drawApps(){var q=$("dq").value.trim().toLowerCase(),gi=$("gIn"),gp=$("gPh");gi.innerHTML="";gp.innerHTML="";
   var adm=!!(window.PUSync&&PUSync.role&&PUSync.role()==="admin");
-  BUILT.filter(function(a){return(!q||a.n.toLowerCase().indexOf(q)>=0)&&(!a.pkg||adm||isIt(a,onPhone(a)))}).forEach(function(a){var b=document.createElement("button");b.className="app";
+  BUILT.filter(function(a){return(!q||a.n.toLowerCase().indexOf(q)>=0)&&(!a.pkg||a.web||adm||isIt(a,onPhone(a)))}).forEach(function(a){var b=document.createElement("button");b.className="app";
     b.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){if(a.pkg)openPhoneApp(a);else location.href=a.url};gi.appendChild(b)});
   if(phoneApps){$("phoneSec").hidden=false;phoneApps.filter(function(a){return a.pkg!=="com.orbit.hub"&&(!q||String(a.label).toLowerCase().indexOf(q)>=0)}).forEach(function(a){var b=document.createElement("button");b.className="app";
     b.innerHTML=(a.icon?'<img alt="">':'<span class="ai"></span>')+'<span></span>';if(a.icon)b.querySelector("img").src=a.icon;b.lastChild.textContent=a.label;
