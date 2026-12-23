@@ -242,6 +242,12 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.41.20
+- **Apps open faster**. A tap shows the app's icon at once.
+- Orbit: planets are saved pictures (`apps/orbit/img`) instead of being drawn on every open, and 750 KB of unused photos is gone.
+- Orbit, Bomba Argus, Pool Plant 3D and Aquatics Tech: fonts are in `fonts/`, so nothing waits for Google.
+- Metro Governor: the map library loads after the city shows. OverLook and Jefe open from the kept copy and update in the background.
+
 ## v2.41.19
 - **Apps tray**: a tap opens the app, with no download pages. Orbit and Bomba Argus run inside Park Universe (`apps/orbit`, `apps/bomba-argus`).
 - Private apps (OverLook, Jefe) open inside too, for the admin. Their pages are **not** in this public repo: each private repo's build sends its page
