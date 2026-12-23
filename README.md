@@ -242,6 +242,11 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.44.0
+- **All photos on a report**: Reports shows every before and after photo of a report, from Park Pool Check or added here; tap one to see it full size. Editing a report has *Add before photos* and *Add after photos* (several at once).
+  They upload the next time the map syncs. Park Pool Check v2.12 can change a saved issue and its photos too, and those changes land on the same report.
+- Editing a report keeps its map spot and photo count (both used to be cleared).
+
 ## v2.43.1
 - **Report form, Property**: a search box. The list now has every place added on the map (USPS, IC2, MCA Yard...), not only the fixed names.
 - **Planned response** is gone from the form, the list, the home line and the spreadsheet export (no report ever used it).

@@ -19,8 +19,8 @@
  function getRec(id){return new Promise(function(res){var t=idb.transaction(ST).objectStore(ST).get(id);t.onsuccess=function(){res(t.result||null)};t.onerror=function(){res(null)}})}
  function put(c,id,data){var key=PRE[c]+id;return getRec(key).then(function(old){return new Promise(function(res,rej){var tx=idb.transaction(ST,'readwrite'),s=tx.objectStore(ST);
   if(data===null){s.delete(key);if(old&&old.synced){var d=LSget('pu-del',[]);d.push({id:key,layer:'work',type:TYPE[c]});LSset('pu-del',d)}}
-  else s.put({id:key,type:TYPE[c],park:c==='reports'?(data.loc||data.site||''):'',label:c==='reports'?String(data.title||'').slice(0,80):String(data.status||''),notes:'',cond:undefined,
-   created:old?old.created:(Date.parse(data.created)||Date.now()),updated:Date.now(),dirty:true,synced:old?old.synced:false,photoCount:0,props:{doc:data}});
+  else s.put({id:key,type:TYPE[c],lng:old?old.lng:null,lat:old?old.lat:null,acc:old?old.acc:null,lastPhoto:old?old.lastPhoto:null,park:c==='reports'?(data.loc||data.site||''):'',label:c==='reports'?String(data.title||'').slice(0,80):String(data.status||''),notes:'',cond:undefined,
+   created:old?old.created:(Date.parse(data.created)||Date.now()),updated:Date.now(),dirty:true,synced:old?old.synced:false,photoCount:old&&old.photoCount||0,props:{doc:data}});
   tx.oncomplete=function(){res()};tx.onerror=function(){rej(tx.error)}})})}
  /* first run: bring over reports saved by the older phone-only version, then the starter examples */
  function migrate(){if(LSget('pu-fr-moved',0))return Promise.resolve();
@@ -59,6 +59,21 @@
   can:function(){return Promise.resolve(!role||role==='admin'||role==='editor')},
   profiles:function(ids){var o={};(ids||[]).forEach(function(i){o[i]={name:i==='me'?'Someone on this phone':i==='Resident'?'A resident':/^u_/.test(i)?'A teammate':i}});return Promise.resolve(o)}};
  var LIB={db:db,assets:assets,downloads:downloads,user:user};
+ /* v2.44.0: every photo of a report. They sit in the same store as the map's photos (asset = the report's record id), so the map's
+    sync sends the ones added here and brings in the ones from Park Pool Check. After photos have an id ending in "-after". */
+ var sbp=null;
+ function cloud(){return sbp||(sbp=new Promise(function(res,rej){if(window.supabase)return res();var e=document.createElement('script');e.src='../vendor/supabase.js';e.onload=res;e.onerror=rej;document.head.appendChild(e)})
+  .then(function(){return window.supabase.createClient('https://obfembzzqikqufuyniuc.supabase.co','sb_publishable_0V-jBlBehb8fOwx-W_A6pg_lejmjqxs',{auth:{persistSession:true,autoRefreshToken:false,detectSessionInUrl:false,storageKey:'pu-auth'}})}).catch(function(e){sbp=null;throw e}))}
+ function putPh(p){return new Promise(function(res,rej){var t=idb.transaction('photos','readwrite');t.objectStore('photos').put(p);t.oncomplete=res;t.onerror=function(){rej(t.error)}})}
+ window.bombaPhotos={
+  of:function(id){return ready.then(function(){return new Promise(function(res){var q=idb.transaction('photos').objectStore('photos').index('asset').getAll(PRE.reports+id);
+   q.onsuccess=function(){res((q.result||[]).sort(function(a,b){return a.date-b.date||(a.id<b.id?-1:1)}))};q.onerror=function(){res([])}})})},
+  blob:function(p){if(p.blob)return Promise.resolve(p.blob);if(!p.path||navigator.onLine===false)return Promise.resolve(null);
+   return cloud().then(function(sb){return sb.storage.from('pu-photos').download(p.path)}).then(function(r){if(r.error||!r.data)return null;p.blob=r.data;return putPh(p).then(function(){return r.data})}).catch(function(){return null})},
+  add:function(id,blob,after){var key=PRE.reports+id,now=Date.now(),p={id:now.toString(36)+Math.random().toString(36).slice(2,7)+(after?'-after':''),asset:key,date:now,blob:blob,lat:null,lng:null,acc:null,synced:false};
+   return ready.then(function(){return getRec(key)}).then(function(r){if(!r)throw new Error('Report not found');
+    return new Promise(function(res,rej){var t=idb.transaction(['photos',ST],'readwrite');t.objectStore('photos').put(p);
+     r.photoCount=(r.photoCount||0)+1;r.lastPhoto=now;r.updated=now;r.dirty=true;t.objectStore(ST).put(r);t.oncomplete=function(){res(p)};t.onerror=function(){rej(t.error)}})})}};
  window.claude={use:function(n){return Promise.resolve(LIB[n]||null)}};
  window.bombaFRSynced=!!prof;
  /* backup + restore */
@@ -215,6 +230,9 @@ details .inner{padding:0 14px 2px}
 .meta{font-size:14px;color:var(--muted)}
 
 /* Detail */
+.phs{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:8px 0}.phs button{position:relative;padding:0;border:0;border-radius:12px;overflow:hidden;aspect-ratio:1;background:var(--line);cursor:pointer}.phs img{width:100%;height:100%;object-fit:cover;display:block}
+.phs span{position:absolute;left:6px;bottom:6px;padding:2px 8px;border-radius:99px;background:rgba(0,0,0,.65);color:#fff;font-size:12px;font-weight:700}
+.phbig{position:fixed;inset:0;z-index:60;background:rgba(0,0,0,.92);display:flex;align-items:center;justify-content:center;border:0;padding:0;width:100%}.phbig img{max-width:100%;max-height:100%;object-fit:contain}
 .hero{display:block;width:100%;max-height:360px;object-fit:cover;border-radius:var(--r);margin-bottom:14px;background:var(--line)}
 .dl{display:grid;grid-template-columns:auto 1fr;margin:0}
 .dl dt,.dl dd{padding:12px 14px;border-top:1px solid var(--line);margin:0}
@@ -443,7 +461,7 @@ document.getElementById('odFile').onchange=function(e){var f=e.target.files[0];i
     <button type="button" id="locX" aria-label="Clear property" hidden>&times;</button><div id="locList" class="pklist" role="listbox" aria-label="Properties" hidden></div></div>
    <select id="loc" hidden aria-hidden="true" tabindex="-1"></select>
    <input id="locOther" placeholder="Type the property name" hidden autocomplete="off"></div>
-  <div class="field"><span class="lbl">Photo <span class="opt">(optional)</span></span>
+  <div class="field"><span class="lbl"><span id="phLbl">Photo</span> <span class="opt">(optional)</span></span>
    <div class="photos">
     <label class="pbtn" for="photo2"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg>Take photo</label>
     <label class="pbtn" for="photo"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="4" y="5" width="16" height="14" rx="2"/><path d="M4 16l5-5 4 4 2-2 5 5"/></svg>Library</label>
@@ -453,6 +471,7 @@ document.getElementById('odFile').onchange=function(e){var f=e.target.files[0];i
    <div id="pmsg" class="meta" role="status"></div>
    <div class="prevwrap" id="prevwrap" hidden><img id="prev" alt="Photo preview"><button type="button" id="rmPhoto">Remove</button></div>
   </div>
+  <div class="field" id="allPh" hidden></div>
   <div class="field"><label for="notes">Notes <span class="opt">(optional)</span></label><textarea id="notes" placeholder="Where exactly, how bad, anything the crew should know"></textarea></div>
   <details id="cdet"><summary>Contractor contact <span class="opt" style="margin-left:6px;margin-right:auto">(optional)</span></summary><div class="inner">
    <div class="field"><label for="cname">Name</label><input id="cname" autocomplete="off"></div>
@@ -698,7 +717,7 @@ function drawDetail0(){
  var st=statusOf(r),ups=upsOf(r),next=st==='Open'?'In progress':'Done';
  resolveNames([r.by].concat(ups.map(function(u){return u.by})));
  var h=topBar(r)+(r.photo?'<img class="hero" src="'+esc(r.photo)+'" alt="Photo of '+esc(r.title)+'">':'')+
- '<h1 class="large">'+esc(r.title)+'</h1>'+
+ '<div id="dPh"></div><h1 class="large">'+esc(r.title)+'</h1>'+
  '<div class="rs" style="margin:8px 0 4px"><span class="pill '+pcls(st)+'">'+esc(st)+'</span><span class="pill '+(isHot(r)?'p-hot':'p-plain')+'">'+esc(r.pri)+'</span></div>'+
  '<div class="section">Details</div><div class="group"><dl class="dl">'+
  '<dt>Property</dt><dd>'+esc(placeOf(r))+'</dd><dt>Category</dt><dd>'+esc(r.cat)+'</dd>'+
@@ -713,10 +732,28 @@ function drawDetail0(){
  h+='</div>';
   /* a sync redraws this page: keep the note and the status picked for this same report */
   var keep=$('unote')?$('unote').value:'',was=document.querySelector('#detail input[name="ust"]:checked'),key=r.id+'|'+st,pick=was&&$('detail').dataset.rep===key?was.value:'';
- $('detail').innerHTML=h;$('detail').dataset.rep=key;
+ $('detail').innerHTML=h;$('detail').dataset.rep=key;drawPhotos($('dPh'),r.id,false,!!r.photo);
  if(keep&&$('unote'))$('unote').value=keep;
  if(pick)document.querySelectorAll('#detail input[name="ust"]').forEach(function(x){x.checked=x.value===pick})}
 
+/* v2.44.0: all of a report's photos, and adding more before and after ones */
+var phUrls={};
+function phShow(src){var b=document.createElement('button');b.type='button';b.className='phbig';b.setAttribute('aria-label','Close photo');var im=document.createElement('img');im.alt='';im.src=src;b.appendChild(im);b.onclick=function(){b.remove()};document.body.appendChild(b);b.focus()}
+function drawPhotos(box,id,add,hero){if(!box||!window.bombaPhotos)return;box.dataset.rid=id;
+ bombaPhotos.of(id).then(function(L){if(box.dataset.rid!==id)return;box.textContent='';
+  var isA=function(p){return /-after$/.test(p.id)};L=L.filter(function(p){return !isA(p)}).concat(L.filter(isA));
+  if(L.length&&!(hero&&!add&&L.length===1)){if(add){var h=document.createElement('span');h.className='lbl';h.textContent='All photos ('+L.length+')';box.appendChild(h)}
+   var g=document.createElement('div');g.className='phs';box.appendChild(g);
+   L.forEach(function(p,i){var b=document.createElement('button'),im=document.createElement('img'),t=document.createElement('span');b.type='button';im.alt='';t.textContent=isA(p)?'After':'Before';b.setAttribute('aria-label','Open '+t.textContent.toLowerCase()+' photo '+(i+1));b.appendChild(im);b.appendChild(t);g.appendChild(b);
+    b.onclick=function(){if(phUrls[p.id])phShow(phUrls[p.id])};
+    if(phUrls[p.id]){im.src=phUrls[p.id];return}
+    bombaPhotos.blob(p).then(function(bl){if(!bl){t.textContent+=' · not downloaded';return}im.src=phUrls[p.id]=URL.createObjectURL(bl)})})}
+  if(!add)return;
+  var r=document.createElement('div');r.className='photos';box.appendChild(r);
+  [['Add before photos',false],['Add after photos',true]].forEach(function(x){var l=document.createElement('label'),f=document.createElement('input');l.className='pbtn';l.textContent=x[0];f.type='file';f.accept='image/*';f.multiple=true;f.className='hid';l.appendChild(f);r.appendChild(l);
+   f.onchange=function(){var fs=[].slice.call(f.files),n=0,q=Promise.resolve();if(!fs.length)return;l.textContent='Saving…';
+    fs.forEach(function(y){q=q.then(function(){return shrink(y)}).then(function(p){if(!p||!p.blob)throw new Error('This photo could not be read. Try a JPG or PNG.');return bombaPhotos.add(id,p.blob,x[1])}).then(function(){n++})});
+    q.then(function(){say(n===1?'Photo added':n+' photos added')},function(e){say((e&&e.message)||'Could not save the photo')}).then(function(){drawPhotos(box,id,true)})}})})}
 function topBar(r){if(!(isOwner&&cdb))return '';
  var ic='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14M10 11v6M14 11v6"/></svg>';
  var arm=pendingDel===r.id;
@@ -818,7 +855,7 @@ $('photo2').onchange=$('photo').onchange=function(e){var f=e.target.files[0];cle
   pending=p;$('prev').src=p.url;$('prevwrap').hidden=false;$('pmsg').textContent=''})};
 $('rmPhoto').onclick=clearPhoto;
 
-function clearForm(){$('f').reset();$('cdet').open=false;$('locOther').hidden=true;$('ferr').hidden=true;clearPhoto();showHint();editId='';editR=null;TITLES.add='New report';$('statusField').hidden=true;$('delForm').hidden=true;$('delForm').disabled=false;$('delForm').textContent='Delete report';$('save').textContent='Save report';pendingDel=''}
+function clearForm(){$('f').reset();$('cdet').open=false;$('locOther').hidden=true;$('ferr').hidden=true;clearPhoto();showHint();$('allPh').hidden=true;$('allPh').textContent='';$('allPh').dataset.rid='';$('phLbl').textContent='Photo';editId='';editR=null;TITLES.add='New report';$('statusField').hidden=true;$('delForm').hidden=true;$('delForm').disabled=false;$('delForm').textContent='Delete report';$('save').textContent='Save report';pendingDel=''}
 function fail(msg,el){$('ferr').textContent=msg;$('ferr').hidden=false;if(el){el.focus();el.scrollIntoView({block:'center'})}}
 
 function setRadio(n,v){var el=document.querySelector('input[name='+n+'][value="'+v+'"]');if(el)el.checked=true}
@@ -833,6 +870,7 @@ function openEdit0(id){var r=reports.find(function(x){return x.id===id});if(!r){
  if(r.cn!==undefined||r.cc||r.cp||r.ce){$('cname').value=r.cn||'';$('ccompany').value=r.cc||'';$('cphone').value=r.cp||'';$('cemail').value=r.ce||''}else if(r.contractor){$('cname').value=r.contractor}
  if(r.contractor)$('cdet').open=true;
  setRadio('st',statusOf(r));$('statusField').hidden=false;$('delForm').hidden=!isOwner;$('save').textContent='Save changes';
+ $('phLbl').textContent='Main photo';$('allPh').hidden=false;drawPhotos($('allPh'),id,true);
  if(r.photo){keepPhoto=r.photo;$('prev').src=r.photo;$('prevwrap').hidden=false}
  go('add')}
 $('delForm').onclick=function(){var d=editId,b=this;if(!d)return;

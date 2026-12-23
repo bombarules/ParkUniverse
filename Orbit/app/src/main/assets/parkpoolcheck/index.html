@@ -110,7 +110,7 @@ pre.rep{white-space:pre-wrap;background:var(--card);padding:12px;border-radius:1
 .thumbs{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
 .thumb{position:relative;width:84px;height:84px;border-radius:12px;overflow:hidden;background:var(--card2);border:0;padding:0;flex:none}
 .thumb img{width:100%;height:100%;object-fit:cover;display:block}
-.thumb .rm{position:absolute;top:3px;right:3px;width:30px;height:30px;border-radius:50%;border:0;background:#000b;color:var(--on);font-size:20px;line-height:1}
+.thumb .rm{position:absolute;top:3px;right:3px;width:30px;height:30px;border-radius:50%;border:0;background:#000b;color:var(--ink);font-size:20px;line-height:1}
 .thumbs.sm .thumb{width:56px;height:56px;border-radius:9px}
 .photo-full{width:100%;border-radius:12px;display:block;background:var(--card)}
 @media(prefers-reduced-motion:no-preference){.toast,.prompt{animation:up .22s ease-out}@keyframes up{from{opacity:0;translate:0 12px}}}
@@ -131,6 +131,7 @@ pre.rep{text-align:left}
 .banner{border:1px solid var(--org)}
 .bapair{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
 figure.ba{margin:0}figure.ba img,figure.ba .nopic{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:12px;background:var(--card2);display:flex;align-items:center;justify-content:center;color:var(--mut);font-size:14px}
+figure.ba button{display:block;width:100%;padding:0;border:0;background:none;color:inherit;font:inherit;cursor:pointer}figure.ba .more{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin-top:6px}figure.ba .more .thumb{width:52px;height:52px;border-radius:9px;cursor:pointer}
 figure.ba figcaption{font-size:14px;color:var(--mut);margin-top:3px}
 .card.iss .n{font-weight:650}
 .facts{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:12px 0}.facts div{background:var(--card2);border-radius:12px;padding:8px 4px}.facts b{display:block;font-size:24px}.facts span{font-size:13px;color:var(--mut)}
@@ -480,14 +481,18 @@ let dl = null;
 setTimeout(async () => { try { if (window.claude && claude.use) dl = await claude.use("downloads"); } catch (e) {} }, 0);
 // ---------- Issue photos: shrunk on the phone, kept in the browser's photo store (IndexedDB) ----------
 const PH = {
-  db: null,
-  open() { if (this.db) return this.db; this.db = new Promise((ok, no) => { try { const r = indexedDB.open("ppc-photos", 1); r.onupgradeneeded = () => r.result.createObjectStore("p", {keyPath: "name"}); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); return this.db; },
+  db: null, dbn: "ppc-photos",
+  open() { if (this.db) return this.db; this.db = new Promise((ok, no) => { try { const r = indexedDB.open(this.dbn, 1); r.onupgradeneeded = () => r.result.createObjectStore("p", {keyPath: "name"}); r.onsuccess = () => ok(r.result); r.onerror = () => no(r.error); } catch (e) { no(e); } }); return this.db; },
   async tx(mode, fn) { const db = await this.open(); return new Promise((ok, no) => { const t = db.transaction("p", mode), st = t.objectStore("p"); let out; const r = fn(st); if (r) r.onsuccess = () => out = r.result; t.oncomplete = () => ok(out); t.onerror = t.onabort = () => no(t.error); }); },
   put(rec) { return this.tx("readwrite", st => st.put(rec)); },
   get(name) { return this.tx("readonly", st => st.get(name)); },
   del(name) { return this.tx("readwrite", st => st.delete(name)); },
   all() { return this.tx("readonly", st => st.getAll()); }
 };
+// v2.12: sharp previews (900 px) of every photo on an issue, by ParkUniverse photo id. Kept after sync, so they stay out of the zip and the backup.
+const TH = Object.assign({}, PH, {db: null, dbn: "ppc-previews"}), thUrl = {};
+async function thPut(pid, blob) { try { await TH.put({name: pid, blob: await shrink(blob, 900, .7), t: Date.now()}); if (thUrl[pid]) { URL.revokeObjectURL(thUrl[pid]); delete thUrl[pid]; } } catch (e) {} }
+async function thGet(pid) { if (thUrl[pid]) return thUrl[pid]; const r = await TH.get(pid).catch(() => null); return r ? thUrl[pid] = URL.createObjectURL(r.blob) : ""; }
 const urlCache = {};
 async function photoUrl(name) { if (urlCache[name]) return urlCache[name]; const r = await PH.get(name).catch(() => null); if (!r) return ""; return urlCache[name] = URL.createObjectURL(r.blob); }
 // Long side 1600 px, JPEG quality 0.7: a phone photo of 3-5 MB comes out around 200-400 KB.
@@ -533,7 +538,8 @@ async function makeZip(files) {
 const b64 = blob => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(",")[1]); r.readAsDataURL(blob); });
 const unb64 = (s, type) => { const bin = atob(s), a = new Uint8Array(bin.length); for (let i = 0; i < bin.length; i++) a[i] = bin.charCodeAt(i); return new Blob([a], {type}); };
 // After a render, fill in any picture placeholders (data-ph) from the photo store
-function fillThumbs(root = document) { root.querySelectorAll("img[data-ph]:not([src])").forEach(async im => { const u = await photoUrl(im.dataset.ph); if (u) im.src = u; else im.closest(".thumb").style.display = "none"; }); }
+function fillThumbs(root = document) { root.querySelectorAll("img[data-ph]:not([src])").forEach(async im => { const u = await photoUrl(im.dataset.ph); if (u) im.src = u; else im.closest(".thumb").style.display = "none"; });
+  root.querySelectorAll("img[data-th]").forEach(async im => { const u = await thGet(im.dataset.th); if (u) im.src = u; }); }
 async function photoStats() { try { const a = await PH.all(); return {n: a.length, bytes: a.reduce((x, r) => x + r.blob.size, 0)}; } catch (e) { return {n: 0, bytes: 0}; } }
 
 async function saveFile(name, text, type = "text/csv") {
@@ -594,6 +600,7 @@ async function puSync(email, pass, refresh, shared) {
   let reps = 0, repErr = "";
   if ((D.park.iq || []).length) { try { reps = await puSendIssues(token, r.j.user && r.j.user.id || ""); } catch (x) { repErr = x.message; } }
   let fx = 0; if ((D.park.fq || []).length) { try { fx = await puSendFixes(token, r.j.user && r.j.user.id || ""); } catch (x) { repErr = repErr || "fixes " + x.message; } }
+  let ed = 0; if ((D.park.edq || []).length) { try { ed = await puSendEdits(token); } catch (x) { repErr = repErr || "changes " + x.message; } }
   let chk = 0, chkErr = "", pins = 0;
   if ((D.park.cq || []).length) { try { chk = await puSendChecks(token, r.j.user && r.j.user.id || ""); } catch (x) { chkErr = x.message; } }
   let pl = 0, su = 0; try { pl = await puSendPool(token, who); } catch (x) { chkErr = chkErr || x.message; }
@@ -611,7 +618,7 @@ async function puSync(email, pass, refresh, shared) {
   const cleared = D.keepAfterSync ? 0 : await clearSynced();
   repErr += chkErr ? " " + chkErr : "";
   if (/\b40[13]\b/.test(sendErr + repErr)) return "Not sent: your ParkUniverse login is a Viewer, which can only read. Ask an admin to make you an Editor. " + `Got ${got.parks} parks, ${got.assets} assets.`;
-  return (sendErr ? "Check-ins not sent: " + sendErr + ". " : sent ? `Sent ${sent} check-in${sent === 1 ? "" : "s"}. ` : "") + (repErr ? "Issues not all sent: " + repErr + ". " : reps ? `Sent ${reps} issue${reps === 1 ? "" : "s"} to Field Reports. ` : "") + (fx ? `Sent ${fx} fixed issue${fx === 1 ? "" : "s"}. ` : "") + (chk ? `Sent ${chk} safety check${chk === 1 ? "" : "s"}. ` : "") + (pl ? `Sent ${pl} pool record${pl === 1 ? "" : "s"}. ` : "") + (su ? `Sent ${su} supply use${su === 1 ? "" : "s"}. ` : "") + (tk ? `Closed ${tk} task${tk === 1 ? "" : "s"}. ` : "") + (tm ? `Sent ${tm} testimonial${tm === 1 ? "" : "s"}. ` : "") + (vb ? `Sent ${vb} place${vb === 1 ? "" : "s"}, task${vb === 1 ? "" : "s"} or service date${vb === 1 ? "" : "s"}. ` : "") + (pins ? `Added ${pins} park pin${pins === 1 ? "" : "s"}. ` : "") + `Got ${got.parks} parks, ${got.assets} assets.` + (cleared ? ` Cleared ${cleared} synced record${cleared === 1 ? "" : "s"} from the phone.` : "") + (rh ? ` ${rh} set-aside record${rh === 1 ? "" : "s"} went through.` : "") + (heldN() ? ` ${heldN()} record${heldN() === 1 ? " was" : "s were"} turned down by ParkUniverse and set aside (see More > Sync).` : "");
+  return (sendErr ? "Check-ins not sent: " + sendErr + ". " : sent ? `Sent ${sent} check-in${sent === 1 ? "" : "s"}. ` : "") + (repErr ? "Issues not all sent: " + repErr + ". " : reps ? `Sent ${reps} issue${reps === 1 ? "" : "s"} to Field Reports. ` : "") + (fx ? `Sent ${fx} fixed issue${fx === 1 ? "" : "s"}. ` : "") + (ed ? `Updated ${ed} issue${ed === 1 ? "" : "s"}. ` : "") + (chk ? `Sent ${chk} safety check${chk === 1 ? "" : "s"}. ` : "") + (pl ? `Sent ${pl} pool record${pl === 1 ? "" : "s"}. ` : "") + (su ? `Sent ${su} supply use${su === 1 ? "" : "s"}. ` : "") + (tk ? `Closed ${tk} task${tk === 1 ? "" : "s"}. ` : "") + (tm ? `Sent ${tm} testimonial${tm === 1 ? "" : "s"}. ` : "") + (vb ? `Sent ${vb} place${vb === 1 ? "" : "s"}, task${vb === 1 ? "" : "s"} or service date${vb === 1 ? "" : "s"}. ` : "") + (pins ? `Added ${pins} park pin${pins === 1 ? "" : "s"}. ` : "") + `Got ${got.parks} parks, ${got.assets} assets.` + (cleared ? ` Cleared ${cleared} synced record${cleared === 1 ? "" : "s"} from the phone.` : "") + (rh ? ` ${rh} set-aside record${rh === 1 ? "" : "s"} went through.` : "") + (heldN() ? ` ${heldN()} record${heldN() === 1 ? " was" : "s were"} turned down by ParkUniverse and set aside (see More > Sync).` : "");
 }
 // Delete from the phone only what ParkUniverse confirmed. Check-ins during an open storm stay until it ends (Storm counts on them);
 // each park's last visit date is kept, so "days since" still works.
@@ -670,9 +677,9 @@ async function puGet(token) {
 // Issues go to ParkUniverse as Field Reports ("frrep" items), the same record the Field Reports app makes.
 // Field Reports hold one photo, inline: the first photo goes there (1200 px), the rest are listed in the notes.
 const FR_CAT = {"Trash full": ["Trash Cans", "Low"], "Graffiti": ["Graffiti", "Medium"], "Broken bench": ["Parks", "Medium"], "Leak": ["Water irrigation", "Medium"], "Light out": ["Electrical", "Medium"], "Dog waste": ["Parks", "Low"], "Playground": ["Playground", "Medium"], "Sign damaged": ["Signs", "Low"], "Pool problem": ["Pools", "Medium"], "Event": ["Events", "Low"], "Snow": ["Snow", "Low"], "Snow removal": ["Snow", "Low"], "Homeless trash": ["Homeless", "Medium"], "Other": ["Parks", "Medium"]};
-async function frPhoto(name) {
-  const r = await PH.get(name).catch(() => null); if (!r) return "";
-  const u = URL.createObjectURL(r.blob);
+async function frPhoto(name) { const r = await PH.get(name).catch(() => null); return r ? frBlob(r.blob) : ""; }
+async function frBlob(blob) {
+  const u = URL.createObjectURL(blob);
   try { return await new Promise((ok, no) => { const im = new Image(); im.onload = () => { const k = Math.min(1, 1200 / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement("canvas"); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext("2d").drawImage(im, 0, 0, c.width, c.height); ok(c.toDataURL("image/jpeg", .72)); }; im.onerror = no; im.src = u; }); }
   finally { URL.revokeObjectURL(u); }
 }
@@ -684,10 +691,13 @@ async function puPhoto(token, item, pid, blob, t, lat, lng, what) {
   const pw = await puReq("POST", "/rest/v1/photos", [{id: pid, item_id: item, path, taken_at: new Date(t).toISOString(), lat, lng, acc: null}], token, "resolution=merge-duplicates,return=minimal");
   if (pw.code < 200 || pw.code >= 300) throw new Error(what + " (" + pw.code + ")");
 }
+// Category and priority for an issue, and the name it gets in Field Reports
+function frCat(site, issue) { const qs = SITES.find(x => x.name === site), c = FR_CAT[issue] || FR_CAT.Other; return c[0] !== "Snow" && c[0] !== "Homeless" && ((qs && qs.type === "Pool") || /\bpool$/i.test(site)) ? ["Pools", c[1]] : c; }
+const frName = (issue, note) => issue + (note ? ": " + note.split("\n")[0] : "");
 async function puSendIssues(token, uid) {
   let n = 0, fail = null;
   for (const q of [...D.park.iq]) {
-    const qs = SITES.find(x => x.name === q.site), cm0 = FR_CAT[q.issue] || FR_CAT.Other, cm = cm0[0] !== "Snow" && cm0[0] !== "Homeless" && ((qs && qs.type === "Pool") || /\bpool$/i.test(q.site)) ? ["Pools", cm0[1]] : cm0, loc = puName(q.site), title = (q.snow ? "Snow" + (q.snow === "?" ? "" : ": " + q.snow + " in") : (q.repeat >= 3 ? "Repeat (" + q.repeat + "x in 90 days): " : "") + q.issue + (q.note ? ": " + q.note.split("\n")[0] : "")).slice(0, 70);
+    const cm = frCat(q.site, q.issue), loc = puName(q.site), title = (q.snow ? "Snow" + (q.snow === "?" ? "" : ": " + q.snow + " in") : (q.repeat >= 3 ? "Repeat (" + q.repeat + "x in 90 days): " : "") + frName(q.issue, q.note)).slice(0, 70);
     const photo = q.photos.length ? await frPhoto(q.photos[0]) : "";
     const notes = [q.zone ? "Zone: " + q.zone : "", q.note, q.snow && q.snow !== "?" ? "Snow depth: " + q.snow + " in" : "", "From Park Pool Check (phone) by " + (D.name || "phone"), q.photos.length > 1 ? "All " + q.photos.length + " photos are saved with this report in ParkUniverse's photos." : ""].filter(Boolean).join("\n");
     const doc = {created: new Date(q.t).toISOString(), by: uid, cat: cm[0], title, pri: q.repeat >= 3 ? "High" : cm[1], loc, contractor: "", resp: "", cn: "", cc: "", cp: "", ce: "", notes, photo}; if (q.zone) doc.zone = q.zone; if (q.star && photo) doc.star = true;
@@ -808,20 +818,116 @@ function fxInit() {
     P.logInit = 1; }
   const old = Date.now() - 400 * 864e5;
   P.log.v = P.log.v.filter(x => x[0] > old).slice(-5000); P.log.c = P.log.c.filter(x => x[0] > old).slice(-5000);
-  P.open = P.open.filter(x => !(x.fixSent && x.fixedAt < Date.now() - 120 * 864e5)).slice(-400);
+  P.open = P.open.filter(x => !(x.fixSent && x.fixedAt < Date.now() - 120 * 864e5) || (P.edq || []).some(e => e.id === x.id)).slice(-400);
+  TH.all().then(a => { const ids = new Set(P.open.map(x => x.id)); a.forEach(r => { if (!ids.has(r.name.split("-")[0])) TH.del(r.name).catch(() => {}); }); }).catch(() => {});
 }
 const odPark = () => +D.odPark || OVERDUE_DAYS;
 function thumbOf(blob) { return shrink(blob, 360, .6).then(b => new Promise(ok => { const r = new FileReader(); r.onload = () => ok(r.result); r.readAsDataURL(b); })).catch(() => ""); }
+// ---------- v2.12: change a saved issue, add before and after photos at any time ----------
+// The first before and after photo stay on the issue itself (x.before, x.after: small copies); the rest are x.more = [{p, k}],
+// p = the photo's id in ParkUniverse (after photos end in "-after"), k = "b" or "a". Sharp previews of all of them are in TH.
+const issMain = (x, k) => k === "a" ? x.mainA || x.id + "-after" : x.mainB || x.id + "-1";
+const issPics = (x, k) => ((k === "a" ? x.after : x.before) ? [{p: issMain(x, k), k, s: k === "a" ? x.after : x.before}] : []).concat((x.more || []).filter(m => m.k === k));
+const issById = id => D.park.open.find(o => o.id === id), edOf = id => (D.park.edq || []).find(e => e.id === id);
+const issNow = x => ({site: x.site, issue: x.issue, note: x.note || "", zone: x.zone || "", fix: x.fixNote || "", repeat: x.repeat || 0});
+// Changes wait in D.park.edq until ParkUniverse has them: was = what it has now, add = photos to send, del = photo ids to take off, main = the first photo changed
+function edStart(x) { D.park.edq = D.park.edq || []; let e = edOf(x.id); if (!e) { e = {id: x.id, t: Date.now(), was: issNow(x), add: [], del: [], main: 0, rev: 0}; D.park.edq.push(e); } e.rev++; return e; }
+function issAttach(x, k, pid, small) { if (k === "a" ? !x.after : !x.before) { if (k === "a") { x.after = small; x.mainA = pid; } else { x.before = small; x.mainB = pid; } return true; } (x.more = x.more || []).push({p: pid, k}); return false; }
+// Takes a photo off the issue; the next one of its kind moves up to first place
+async function issDetach(x, pid) {
+  for (const k of ["b", "a"]) { if (!(k === "a" ? x.after : x.before) || issMain(x, k) !== pid) continue;
+    let nx = null, small = ""; for (const m of (x.more || []).filter(m => m.k === k)) { const r = await TH.get(m.p).catch(() => null); small = r ? await thumbOf(r.blob) : ""; if (small) { nx = m; break; } }
+    if (nx) x.more = x.more.filter(m => m !== nx);
+    if (k === "a") { x.after = small; x.mainA = nx ? nx.p : ""; } else { x.before = small; x.mainB = nx ? nx.p : ""; }
+    return k === "b"; }
+  x.more = (x.more || []).filter(m => m.p !== pid); return false;
+}
+// Saves new photos on the phone. Throws if they don't fit; nothing is kept then.
+async function issStore(x, photos) {
+  const s = stamp(), tag = Date.now().toString(36), out = [];
+  try { for (let n = 0; n < photos.length; n++) { const p = photos[n], pid = x.id + "-e" + tag + n + (p.k === "a" ? "-after" : ""), name = `${slug(x.site)}_${s.iso}_${s.hm.replace(":", "")}_${slug(x.issue)}_${p.k === "a" ? "after" : "before"}_${tag.slice(-4)}_${n + 1}.jpg`;
+    const a = {p: pid, k: p.k, n: name, t: Date.now(), lat: p.at ? p.at.lat : null, lon: p.at ? p.at.lon : null};
+    await PH.put({name, blob: p.blob, t: a.t, site: x.site, issue: x.issue + (p.k === "a" ? " (after)" : ""), lat: a.lat, lon: a.lon}); out.push(a); a.small = await thumbOf(p.blob); await thPut(pid, p.blob); } }
+  catch (e) { for (const a of out) PH.del(a.n).catch(() => {}); throw e; }
+  return out;
+}
+function issQueueAdds(x, e, got) { for (const a of got) { const first = issAttach(x, a.k, a.p, a.small); if (first && a.k === "b") e.main = 1; delete a.small; e.add.push(a); } }
+// The photo itself: on this phone while it waits to be sent, otherwise from ParkUniverse
+async function issBlob(x, pid, token) {
+  const e = edOf(x.id), a = e && e.add.find(a => a.p === pid), q = (D.park.iq || []).find(i => i.id === x.id), f = (D.park.fq || []).find(i => i.id === x.id), m = /-(\d+)$/.exec(pid);
+  const nm = a ? a.n : q && m ? q.photos[+m[1] - 1] : f && pid === x.id + "-after" ? f.photo : "", r = nm && await PH.get(nm).catch(() => null); if (r) return r.blob;
+  if (!token) return null;
+  const c = new AbortController(), t = setTimeout(() => c.abort(), 15000);
+  try { const g = await fetch(PU_URL + "/storage/v1/object/authenticated/pu-photos/fr_" + x.id + "/" + pid + ".jpg", {headers: {apikey: PU_KEY, Authorization: "Bearer " + token}, signal: c.signal}); return g.ok ? await g.blob() : null; } catch (y) { return null; } finally { clearTimeout(t); }
+}
+let issTok = null, issSeen = {};
+async function issToken() { if (!puCan()) return ""; if (issTok && Date.now() - issTok.at < 24e5) return issTok.t; const t = await reportToken().catch(() => ""); if (t) issTok = {t, at: Date.now()}; return t; }
+// Opening an issue brings in every photo ParkUniverse has for it, also ones added in the office
+async function issPull(id) {
+  let x = issById(id); if (!x || navigator.onLine === false || (D.park.iq || []).some(q => q.id === id) || Date.now() - (issSeen[id] || 0) < 6e4) return;
+  const token = await issToken(); if (!token) return; issSeen[id] = Date.now();
+  const g = await puReq("GET", "/rest/v1/photos?select=id&deleted=eq.false&order=taken_at,id&item_id=eq." + encodeURIComponent("fr_" + id), null, token).catch(() => ({})); if (g.code !== 200 || !Array.isArray(g.j)) return;
+  x = issById(id); if (!x) return;
+  const e = edOf(id) || {add: [], del: []}, S0 = g.j.map(p => p.id).filter(p => !e.del.includes(p)), has = () => issPics(x, "b").concat(issPics(x, "a")).map(m => m.p); let ch = false;
+  const keep = (x.more || []).filter(m => S0.includes(m.p) || e.add.some(a => a.p === m.p)); if (keep.length !== (x.more || []).length) { x.more = keep; ch = true; }
+  for (const p of S0) { const k = /-after$/.test(p) ? "a" : "b"; if (!has().includes(p) && (k === "a" ? x.after : x.before)) { (x.more = x.more || []).push({p, k}); ch = true; }
+    if (await thGet(p)) { if (has().includes(p)) continue; } else { const b = await issBlob(x, p, token); if (!b) continue; await thPut(p, b); ch = true; }
+    if (!has().includes(p)) { const r = await TH.get(p).catch(() => null), small = r ? await thumbOf(r.blob) : ""; if (small) { issAttach(x, k, p, small); ch = true; } } }
+  if (ch) { save(); if (sheet && sheet.iss === id) drawSheet(); }
+}
+// Sends the changes: photos first, then the words. Fields the office has rewritten since are left as the office has them.
+async function puSendEdits(token) {
+  const inIt = (t, words) => !!words && ("\n" + t + "\n").includes("\n" + words + "\n");   // already there: changed before the issue itself was sent
+  let n = 0, fail = null; const ok = w => w.code >= 200 && w.code < 300;
+  for (const e of [...(D.park.edq || [])]) {
+    if ((D.park.iq || []).some(q => q.id === e.id) || (D.park.fq || []).some(f => f.id === e.id)) continue;   // the issue and its fix go first
+    const x = issById(e.id), fid = "fr_" + e.id, at = "/rest/v1/items?id=eq." + encodeURIComponent(fid), drop = () => { D.park.edq = D.park.edq.filter(y => y !== e); save(); };
+    if (!x) { drop(); continue; }
+    const rev = e.rev, now = issNow(x), w = e.was, main = e.main;
+    try {
+      const h = await puReq("GET", at + "&select=id,deleted", null, token); if (h.code !== 200 || !Array.isArray(h.j)) throw new Error("(" + h.code + ")");
+      if (!h.j[0] || h.j[0].deleted) { drop(); continue; }   // deleted in the office: the photos stay on the phone, under Files
+      let inline = null; if (main) { const b = x.before ? await issBlob(x, issMain(x, "b"), token) : null; inline = b ? await frBlob(b).catch(() => x.before) : x.before || ""; }
+      for (const a of [...e.add]) { const pr = await PH.get(a.n).catch(() => null); if (pr) await puPhoto(token, fid, a.p, pr.blob, a.t, a.lat, a.lon, "photo");
+        e.add = e.add.filter(y => y !== a); save(); if (!D.keepAfterSync) PH.del(a.n).catch(() => {}); }
+      for (const p of [...e.del]) { const d = await puReq("PATCH", "/rest/v1/photos?id=eq." + encodeURIComponent(p), {deleted: true}, token, "return=minimal"); if (!ok(d)) throw new Error("(" + d.code + ")"); e.del = e.del.filter(y => y !== p); save(); }
+      const c = await puReq("GET", "/rest/v1/photos?select=taken_at&deleted=eq.false&order=taken_at.desc&item_id=eq." + encodeURIComponent(fid), null, token), g = await puReq("GET", at + "&select=props,label,park", null, token);
+      if (c.code !== 200 || g.code !== 200 || !g.j[0]) throw new Error("(" + (c.code !== 200 ? c.code : g.code) + ")");
+      const p = g.j[0].props || {}, doc = Object.assign({}, p.doc || {}), body = {photo_count: c.j.length, last_photo: c.j[0] ? c.j[0].taken_at : null}, kind = now.issue !== w.issue || now.site !== w.site;
+      const pre = (/^Repeat \(\d+x in 90 days\): /.exec(doc.title || "") || [""])[0], rest = (doc.title || "").slice(pre.length), old = frName(w.issue, w.note);
+      if (rest === old || (rest && old.startsWith(rest) && doc.title.length >= 70)) { doc.title = ((kind ? now.repeat >= 3 ? "Repeat (" + now.repeat + "x in 90 days): " : "" : pre) + frName(now.issue, now.note)).slice(0, 70); body.label = doc.title; }
+      if (now.site !== w.site) { doc.loc = puName(now.site); body.park = doc.loc; }
+      if (kind) { const a = frCat(w.site, w.issue), b = frCat(now.site, now.issue); if (doc.cat === a[0] || b[0] === "Homeless") doc.cat = b[0]; if (now.repeat >= 3) doc.pri = "High"; else if (doc.pri === a[1] || pre) doc.pri = b[1]; if (b[0] === "Homeless") delete doc.star; }
+      let t = doc.notes || "";
+      if (now.zone !== w.zone) { t = w.zone ? t.replace("Zone: " + w.zone + "\n", "") : t; if (now.zone) { t = "Zone: " + now.zone + "\n" + t; doc.zone = now.zone; } else delete doc.zone; }
+      if (now.note !== w.note && !inIt(t, now.note)) { if (w.note && t.includes(w.note)) t = t.replace(w.note, () => now.note).replace(/^\n+/, "").replace(/\n{3,}/g, "\n\n"); else if (now.note) { const z = /^Zone: .*\n/.exec(t), i = z ? z[0].length : 0; t = t.slice(0, i) + now.note + "\n" + t.slice(i); } }
+      doc.notes = t;
+      if (inline !== null) { doc.photo = inline; if (!inline) delete doc.star; }
+      body.props = Object.assign({}, p, {doc});
+      const r = await puReq("PATCH", at + "&select=id", body, token, "return=representation"); if (!ok(r)) throw new Error("(" + r.code + ")"); if (!r.j || !r.j.length) throw new Error("(403)");
+      if (now.fix !== w.fix) { const fa = "/rest/v1/items?id=eq." + encodeURIComponent("fu_ph" + e.id), u = await puReq("GET", fa + "&select=props", null, token); if (u.code !== 200) throw new Error("(" + u.code + ")");
+        if (u.j[0]) { const up = u.j[0].props || {}, ud = Object.assign({}, up.doc || {}), un = ud.note || ""; ud.note = inIt(un, now.fix) ? un : w.fix && un.includes(w.fix) ? un.replace(w.fix, () => now.fix).replace(/^\n+/, "") : [now.fix, un].filter(Boolean).join("\n");
+          const v = await puReq("PATCH", fa, {props: Object.assign({}, up, {doc: ud})}, token, "return=minimal"); if (!ok(v)) throw new Error("(" + v.code + ")"); } }
+    } catch (y) { fail = fail || y; continue; }   // stays queued; one stuck issue never holds up the others
+    if (e.rev === rev) drop(); else { e.was = now; save(); }   // changed again meanwhile: the rest goes next time
+    delete issSeen[e.id]; n++;
+  }
+  if (fail) throw fail;
+  return n;
+}
 // Feature 4: the same issue at the same park 3 or more times in 90 days is a repeat problem.
 function repeatCount(site, issue, t = Date.now()) { return D.park.open.filter(x => x.site === site && x.issue === issue && x.t > t - 90 * 864e5).length; }
 function openIssues(site) { return D.park.open.filter(x => !x.fixedAt && (!site || x.site === site)).sort((a, b) => b.t - a.t); }
+const PIX = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";   // an empty picture, until the preview is read
 function issueCard(x) {
   const d = stamp(x.t), f = x.fixedAt ? stamp(x.fixedAt) : null;
-  const pic = (u, l) => `<figure class="ba">${u ? `<img src="${u}" alt="${l} photo">` : `<div class="nopic">No photo</div>`}<figcaption>${l}</figcaption></figure>`;
+  const pic = (k, l) => { const L = issPics(x, k), big = m => `data-a="issBig" data-id="${esc(x.id)}" data-p="${esc(m.p)}"`;
+    return `<figure class="ba">${L[0] ? `<button ${big(L[0])} aria-label="Open ${l.toLowerCase()} photo"><img src="${L[0].s || PIX}" data-th="${esc(L[0].p)}" alt="${l} photo"></button>` : `<button data-a="issEdit" data-id="${esc(x.id)}"><div class="nopic">+ Add photo</div></button>`}<figcaption>${l}${L.length > 1 ? " (" + L.length + ")" : ""}</figcaption>
+      ${L.length > 1 ? `<div class="more">${L.slice(1).map((m, n) => `<button class="thumb" ${big(m)} aria-label="Open ${l.toLowerCase()} photo ${n + 2}"><img src="${PIX}" data-th="${esc(m.p)}" alt=""></button>`).join("")}</div>` : ""}</figure>`; };
   return `<div class="card iss"><div class="n">${esc(x.issue)} · ${esc(x.site)}</div><div class="small muted">Found ${esc(d.us)} ${esc(d.clock)}${f ? " · fixed " + esc(f.us) : ""}</div>
     <div class="row" style="flex-wrap:wrap;gap:6px;margin:6px 0">${x.fixedAt ? `<span class="pill ok">Fixed</span>` : `<span class="pill bad">Open</span>`}${x.repeat >= 3 ? `<span class="pill org">Repeat ×${x.repeat}</span>` : ""}${x.zone ? `<span class="pill">${esc(x.zone)}</span>` : ""}${x.before ? `<button class="pill${x.star ? " warn" : ""}" style="border:0;cursor:pointer;min-height:32px" data-a="starIss" data-id="${esc(x.id)}" aria-pressed="${!!x.star}" title="Use this photo in the Impact report">${x.star ? "★ Impact photo" : "☆ Impact photo"}</button>` : ""}</div>
-    ${x.note ? `<div class="small">${esc(x.note)}</div>` : ""}<div class="bapair">${pic(x.before, "Before")}${pic(x.after, "After")}</div>
-    ${x.fixNote ? `<div class="small muted">Fix: ${esc(x.fixNote)}</div>` : ""}${x.fixedAt ? "" : `${(s => s ? `<button class="btn full" style="margin-top:8px" data-a="sopOpen" data-t="${esc(s.t)}">${ic("file")}How to fix</button>` : "")(sopFor(x.issue, siteFor(x.site)))}<button class="btn pri full" style="margin-top:8px" data-fix="${esc(x.id)}">${ic("check")}Mark fixed</button>`}</div>`;
+    ${x.note ? `<div class="small">${esc(x.note)}</div>` : ""}<div class="bapair">${pic("b", "Before")}${pic("a", "After")}</div>
+    ${x.fixNote ? `<div class="small muted">Fix: ${esc(x.fixNote)}</div>` : ""}<button class="btn full" style="margin-top:8px" data-a="issEdit" data-id="${esc(x.id)}">${ic("camera")}Edit or add photos</button>${x.fixedAt ? "" : `${(s => s ? `<button class="btn full" style="margin-top:8px" data-a="sopOpen" data-t="${esc(s.t)}">${ic("file")}How to fix</button>` : "")(sopFor(x.issue, siteFor(x.site)))}<button class="btn pri full" style="margin-top:8px" data-fix="${esc(x.id)}">${ic("check")}Mark fixed</button>`}</div>`;
 }
 // Feature 2: overdue parks and pools.
 function overdueParks() { const lv = lastVisits(); return SITES.map((s, i) => i).filter(i => SITES[i].type !== "Pool" && (d => d < 0 || d > odPark())(daysSince(lv, SITES[i].name))); }
@@ -1187,10 +1293,14 @@ async function reportPhotos(L) {
   const one = async x => { const o = out[x.id] = out[x.id] || {}, q = (D.park.iq || []).find(i => i.id === x.id), f = (D.park.fq || []).find(i => i.id === x.id), S1 = srv["fr_" + x.id] || [], pics = [];
     const local = async (nm, lb) => { const p = nm && await PH.get(nm).catch(() => null), j = p && await jpegBlob(p.blob, lb, max); if (j) pics.push(j); return !!j; };
     const far = async (p, lb) => { const b = p && await net(p.path), j = b && await jpegBlob(b, lb, max); if (j) pics.push(j); return !!j; };
-    const isA = p => /-after$/.test(p.id), bf = S1.filter(p => !isA(p)).slice(0, 4);
-    if (q) for (const nm of q.photos.slice(0, 4)) await local(nm, "Before"); else for (const p of bf) await far(p, "Before");
+    const e = edOf(x.id) || {add: [], del: []}, S2 = S1.filter(p => !e.del.includes(p.id)), isA = p => /-after$/.test(p.id), bf = S2.filter(p => !isA(p)).slice(0, 4);
+    if (q) { for (let k = 0; k < Math.min(4, q.photos.length); k++) if (!e.del.includes(q.id + "-" + (k + 1))) await local(q.photos[k], "Before"); } else for (const p of bf) await far(p, "Before");
+    for (const a of e.add.filter(a => a.k === "b").slice(0, 4)) await local(a.n, "Before");
     if (!pics.length) { const j = await jpegOf(x.before, "Before"); if (j) pics.push(j); }
-    if (x.fixedAt && (x.after || f && f.photo || S1.some(isA)) && !(f && await local(f.photo, "After")) && !await far(S1.find(isA), "After")) { const j = await jpegOf(x.after, "After"); if (j) pics.push(j); }
+    let aft = f && !e.del.includes(x.id + "-after") && await local(f.photo, "After") ? 1 : 0;
+    for (const p of S2.filter(isA).slice(0, 4)) if (await far(p, "After")) aft++;
+    for (const a of e.add.filter(a => a.k === "a").slice(0, 4)) if (await local(a.n, "After")) aft++;
+    if (!aft && x.after) { const j = await jpegOf(x.after, "After"); if (j) pics.push(j); }
     o.pics = pics; };
   const todo = L.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await one(todo.shift()); }));
   return out; }
@@ -1238,7 +1348,7 @@ async function puSendFixes(token, uid) {
 // so it can send by itself whenever it's back online. The password itself is never saved.
 let autoBusy = false, autoLast = 0;
 function poolUnsent() { const S0 = D.pool.sent || {}; return ["readings", "log", "visits"].reduce((a, k) => a + Math.max(0, D.rows[k].length - (S0[k] || 0)), 0); }
-function pendingN() { return D.park.queue.length + (D.park.plq || []).length + (D.park.eqq || []).length + (D.park.ntq || []).length + (D.park.iq || []).length + (D.park.cq || []).length + (D.park.fq || []).length + poolUnsent() + (D.sup ? D.sup.use.filter(u => !u[5]).length + (D.sup.dirty ? 1 : 0) : 0); }
+function pendingN() { return D.park.queue.length + (D.park.plq || []).length + (D.park.eqq || []).length + (D.park.ntq || []).length + (D.park.iq || []).length + (D.park.cq || []).length + (D.park.fq || []).length + (D.park.edq || []).length + poolUnsent() + (D.sup ? D.sup.use.filter(u => !u[5]).length + (D.sup.dirty ? 1 : 0) : 0); }
 function netBar() {
   const n = pendingN();
   if (navigator.onLine === false) return `<div class="card banner off"><b>Offline</b><div class="small muted">${n ? `${n} item${n === 1 ? "" : "s"} saved on this phone. ` : "Everything you do is saved on this phone. "}${puCan() ? "They'll send by themselves when you're back online." : "Sync with ParkUniverse when you're back online."}</div></div>`;
@@ -1788,7 +1898,7 @@ function assetList(i) {
   return `<h3>Assets here (${here.length})</h3><div class="list">${here.map(a => { const r = rank(a), d = pos ? dist(pos.lat, pos.lon, a[6], a[7]) : -1;
     return `<div class="item"><div class="t"><div class="n">${esc(PUT.types[a[1]] || a[1])}${a[4] ? " · " + esc(a[4]) : ""}</div><div class="s">${esc((PUT.layers[a[2]] || [a[2]])[0])}${a[8] ? " · " + esc(a[8]) : ""}</div></div>${a[5] ? `<span class="pill ${r <= 0 ? "ok" : r === 1 ? "warn" : "bad"}">${esc(a[5])}</span>` : ""}<div class="dist">${fmtDist(d)}</div></div>`; }).join("")}</div>`;
 }
-function puCard() { const n = D.park.queue.length, ni = (D.park.iq || []).length; return `<div class="card"><b>ParkUniverse</b><div class="small muted">${n} check-in${n === 1 ? "" : "s"}, ${ni} issue${ni === 1 ? "" : "s"} and ${(D.park.cq || []).length} safety check${(D.park.cq || []).length === 1 ? "" : "s"} waiting to send${(D.park.tdq || []).length ? ", plus " + D.park.tdq.length + " task" + (D.park.tdq.length === 1 ? "" : "s") + " done" : ""}${(D.park.tmq || []).length ? ", " + D.park.tmq.length + " testimonial" + (D.park.tmq.length === 1 ? "" : "s") : ""}. ${D.park.puLast ? "Last sync " + ago(D.park.puLast) + "." : "Not synced yet."}</div><button class="btn full" style="margin-top:10px" data-a="pu">${ic("send")}Sync with ParkUniverse</button>${puCan() ? `<div class="pf"><div><b>Auto sync</b><div class="small muted">Signed in as ${esc(puShared() ? ((puShared().user || {}).email || "Park Universe") : D.puAuth.email)}</div></div><div class="seg"><button data-a="asOn" class="${D.autoSync !== false ? "on" : ""}">On</button><button data-a="asOff" class="${D.autoSync === false ? "on" : ""}">Off</button></div></div>${puShared() ? "" : `<button class="btn ghost full" style="margin-top:6px" data-a="puOut">Sign out of ParkUniverse</button>`}` : ``}${heldCard()}</div>`; }
+function puCard() { const n = D.park.queue.length, ni = (D.park.iq || []).length; return `<div class="card"><b>ParkUniverse</b><div class="small muted">${n} check-in${n === 1 ? "" : "s"}, ${ni} issue${ni === 1 ? "" : "s"} and ${(D.park.cq || []).length} safety check${(D.park.cq || []).length === 1 ? "" : "s"} waiting to send${(D.park.tdq || []).length ? ", plus " + D.park.tdq.length + " task" + (D.park.tdq.length === 1 ? "" : "s") + " done" : ""}${(D.park.tmq || []).length ? ", " + D.park.tmq.length + " testimonial" + (D.park.tmq.length === 1 ? "" : "s") : ""}${(D.park.edq || []).length ? ", " + D.park.edq.length + " changed issue" + (D.park.edq.length === 1 ? "" : "s") : ""}. ${D.park.puLast ? "Last sync " + ago(D.park.puLast) + "." : "Not synced yet."}</div><button class="btn full" style="margin-top:10px" data-a="pu">${ic("send")}Sync with ParkUniverse</button>${puCan() ? `<div class="pf"><div><b>Auto sync</b><div class="small muted">Signed in as ${esc(puShared() ? ((puShared().user || {}).email || "Park Universe") : D.puAuth.email)}</div></div><div class="seg"><button data-a="asOn" class="${D.autoSync !== false ? "on" : ""}">On</button><button data-a="asOff" class="${D.autoSync === false ? "on" : ""}">Off</button></div></div>${puShared() ? "" : `<button class="btn ghost full" style="margin-top:6px" data-a="puOut">Sign out of ParkUniverse</button>`}` : ``}${heldCard()}</div>`; }
 // Records Park Universe turned down (see puPost): kept on the phone, retried after 6 hours, or now with Try again
 function heldCard() { const L = Object.values(D.park.held || {}); if (!L.length) return "";
   return `<h3>Set aside (${L.length})</h3><div class="note">ParkUniverse turned ${L.length === 1 ? "this" : "these"} down. Nothing is lost.</div><div class="list">${L.sort((a, b) => b.at - a.at).slice(0, 20).map(h => `<div class="item"><div class="t"><div class="n">${esc(h.what || "Record")}${h.row.park ? " · " + esc(h.row.park) : ""}</div><div class="s">${esc(h.row.label || h.row.id)} · tried ${h.n}× · ${esc(h.why)}</div></div></div>`).join("")}</div><button class="btn ghost full" style="margin-top:6px" data-a="heldTry">Try again now</button>`; }
@@ -1801,8 +1911,9 @@ function close() { scanStop(); if (rec) rec.stop(); sheet = null; drawSheet(); }
 function drawSheet() {
   if (!sheet) { $("layer").innerHTML = ""; return; }
   if (sheet.live && $("scanV")) return;
+  const was = $("layer").querySelector(".sheet>div"), top = was && drawSheet.last === sheet ? was.scrollTop : 0; drawSheet.last = sheet;
   $("layer").innerHTML = `<div class="sheet" data-a="bg"><div role="dialog" aria-modal="true"><div class="top"><h2>${esc(sheet.title)}</h2><button class="x" data-a="close" aria-label="Close">×</button></div>${sheet.html()}</div></div>`;
-  const f = $("layer").querySelector("input:not([type=hidden]),textarea"); if (f && sheet.focus) f.focus(); fillThumbs($("layer"));
+  const f = $("layer").querySelector("input:not([type=hidden]),textarea"); if (top) $("layer").querySelector(".sheet>div").scrollTop = top; if (f && sheet.focus) f.focus(); fillThumbs($("layer"));
 }
 const fld = (id, label, val = "", mode = "decimal") => `<label class="f">${label}<input id="${id}" inputmode="${mode}" value="${esc(val)}" autocomplete="off"></label>`;
 const val = id => ($(id) || {}).value || "";
@@ -1820,8 +1931,9 @@ const SH = {
   },
   fix(id) { const x = D.park.open.find(o => o.id === id); return {title: "Mark fixed", photos: [], fixId: id, html() { return `<div class="muted">${esc(x.issue)} · ${esc(x.site)}</div>
     <div class="bapair">${x.before ? `<figure class="ba"><img src="${x.before}" alt="Before photo"><figcaption>Before</figcaption></figure>` : `<figure class="ba"><div class="nopic">No photo</div><figcaption>Before</figcaption></figure>`}
-    <figure class="ba">${this.photos[0] ? `<img src="${this.photos[0].url}" alt="After photo">` : `<div class="nopic">Take an after photo</div>`}<figcaption>After</figcaption></figure></div>
-    <div class="grid" style="margin-top:8px"><label class="btn">${ic("camera")}Take after photo<input type="file" id="fxCam" accept="image/*" capture="environment" hidden></label><label class="btn">${ic("image")}From gallery<input type="file" id="fxLib" accept="image/*" hidden></label></div>
+    <figure class="ba">${!this.photos[0] && x.after ? `<img src="${x.after}" data-th="${esc(issMain(x, "a"))}" alt="After photo">` : this.photos[0] ? `<img src="${this.photos[0].url}" alt="After photo">` : `<div class="nopic">Take an after photo</div>`}<figcaption>After${this.photos.length > 1 ? " (" + this.photos.length + ")" : ""}</figcaption></figure></div>
+    ${this.photos.length ? `<div class="thumbs" style="justify-content:center">${this.photos.map((p, k) => `<div class="thumb"><img src="${p.url}" alt="After photo ${k + 1}"><button class="rm" data-rmph="${k}" aria-label="Remove after photo ${k + 1}">×</button></div>`).join("")}</div>` : ""}
+    <div class="grid" style="margin-top:8px"><label class="btn">${ic("camera")}Take after photo<input type="file" id="fxCam" accept="image/*" capture="environment" hidden></label><label class="btn">${ic("image")}From gallery<input type="file" id="fxLib" accept="image/*" multiple hidden></label></div>
     <label class="f">What was done (optional)<textarea id="fxNote">${esc(this.note || "")}</textarea></label>${micBtn("fxNote")}
     <button class="btn pri full" style="margin-top:12px" data-a="fixSave">${ic("check")}Save as fixed</button>`; }}; },
   trends() { const i = curPool; return {title: "Trends · " + POOLS[i].name, html: () => `${drifts(i).map(d => `<div class="card banner"><b>${d.what} drifting ${d.dir}</b><div class="small muted">About ${d.next} by this time tomorrow.</div></div>`).join("")}
@@ -1847,7 +1959,23 @@ const SH = {
     <button class="btn full${this.ok ? " pri" : ""}" style="margin-top:10px" data-a="tmOk" aria-pressed="${this.ok}">${this.ok ? "☑ They said it's OK to share" : "☐ They said it's OK to share"}</button>
     <div class="small" id="fErr" style="color:var(--red);min-height:1.2em"></div>
     <button class="btn pri full" style="margin-top:6px" data-a="tmSave">${ic("send")}Save ${this.iss ? this.ok ? "comment and issue" : "issue" : "testimonial"}${n ? " with " + n + " photo" + (n === 1 ? "" : "s") : ""}</button><div class="note">Ask first, every time.</div>`; }}; },
-  issOne(id) { return {title: "Issue", html: () => { const x = D.park.open.find(o => o.id === id); return x ? issueCard(x) : `<div class="note">This issue is no longer on the phone.</div>`; }}; },
+  issEdit(id) { const x = issById(id), st = SITES.findIndex(y => y.name === x.site);
+    return {title: "Edit issue", iss: id, ed: 1, photos: [], del: [], f: {site: x.site, issue: x.issue, note: x.note || "", zone: x.zone || "", fix: x.fixNote || ""}, busy: "",
+    keep() { const f = this.f; if (!$("edNote")) return; f.note = val("edNote"); f.issue = val("edIss"); if (val("edSite") !== f.site) { f.site = val("edSite"); f.zone = ""; } else if ($("edZone")) f.zone = val("edZone"); if ($("edFix")) f.fix = val("edFix"); },
+    html() { const f = this.f, cur = issById(id) || x, opt = (L, v) => (L.includes(v) ? L : [v, ...L]).map(y => `<option ${y === v ? "selected" : ""}>${esc(y)}</option>`).join(""), Z = zonesAt(SITES.findIndex(y => y.name === f.site));
+      const part = (k, l) => { const had = issPics(cur, k).filter(m => !this.del.includes(m.p)), nw = this.photos.filter(p => p.k === k), n = had.length + nw.length;
+        return `<h3>${l} photos${n ? " (" + n + ")" : ""}</h3><div class="thumbs" style="justify-content:center">${had.map((m, i) => `<div class="thumb"><img src="${m.s || PIX}" data-th="${esc(m.p)}" alt="${l} photo ${i + 1}"><button class="rm" data-a="edDel" data-p="${esc(m.p)}" aria-label="Remove ${l.toLowerCase()} photo ${i + 1}">×</button></div>`).join("")}${nw.map((p, i) => `<div class="thumb"><img src="${p.url}" alt="New ${l.toLowerCase()} photo ${i + 1}"><button class="rm" data-a="edDrop" data-n="${this.photos.indexOf(p)}" aria-label="Remove new ${l.toLowerCase()} photo ${i + 1}">×</button></div>`).join("")}</div>
+        <div class="grid" style="margin-top:8px"><label class="btn">${ic("camera")}Take photo<input type="file" data-ed="${k}" accept="image/*" capture="environment" hidden></label><label class="btn">${ic("image")}From gallery<input type="file" data-ed="${k}" data-lib="1" accept="image/*" multiple hidden></label></div>`; };
+      return `${part("b", "Before")}${part("a", "After")}<div class="small muted" id="phMsg" style="min-height:18px;text-align:center">${esc(this.busy)}</div>
+      <label class="f">Issue<select id="edIss">${opt(ISSUES, f.issue)}</select></label>
+      <label class="f">Park<select id="edSite">${opt(SITES.map(y => y.name).sort((a, b) => a.localeCompare(b)), f.site)}</select></label>
+      ${Z.length || f.zone ? `<label class="f">Zone<select id="edZone"><option value="">Whole park</option>${(f.zone && !Z.includes(f.zone) ? [f.zone, ...Z] : Z).map(z => `<option ${z === f.zone ? "selected" : ""}>${esc(z)}</option>`).join("")}</select></label>` : ""}
+      <label class="f">Note<textarea id="edNote">${esc(f.note)}</textarea></label>${micBtn("edNote")}
+      ${cur.fixedAt ? `<label class="f">What was done<textarea id="edFix">${esc(f.fix)}</textarea></label>${micBtn("edFix")}` : ""}
+      <button class="btn pri full" style="margin-top:12px" data-a="edSave" ${this.busy ? "disabled" : ""}>${ic("check")}Save changes</button>`; }}; },
+  issBig(id, p) { const x = issById(id), k = /-after$/.test(p) ? "a" : "b", m = issPics(x, k).find(y => y.p === p) || {};
+    return {title: k === "a" ? "After photo" : "Before photo", big: p, html() { return `<img class="photo-full" src="${this.url || m.s || PIX}" ${this.url ? "" : `data-th="${esc(p)}"`} alt="${k === "a" ? "After" : "Before"} photo"><div class="grid" style="margin-top:10px"><button class="btn" data-a="bigSave" ${this.blob ? "" : "disabled"}>Save</button><button class="btn" data-a="bigShare" ${this.blob ? "" : "disabled"}>Share</button></div><button class="btn ghost full" style="margin-top:8px" data-a="issOpen" data-id="${esc(id)}">Back to the issue</button>`; }}; },
+  issOne(id) { setTimeout(() => issPull(id).catch(() => {}), 0); return {title: "Issue", iss: id, html: () => { const x = D.park.open.find(o => o.id === id); return x ? issueCard(x) : `<div class="note">This issue is no longer on the phone.</div>`; }}; },
   entry(e) { return {title: e.r[2], ent: e, html: () => { const r = e.r, note = e.k === "issues" ? r[7] : e.k === "checkins" ? r[5] : r[9], ph = e.k === "issues" ? photoNames(r) : [];
     if (!D.rows[e.k].includes(r)) return `<div class="note">This record was sent and cleared from the phone.</div>`;
     return `<div class="card"><b>${esc(entWhat(e))}</b><div class="small muted">${esc(r[0])}${e.k === "issues" ? " " + esc(r[1]) : ""}</div>${note ? `<div class="small" style="margin-top:6px">${esc(note)}</div>` : ""}</div>
@@ -1889,13 +2017,13 @@ const SH = {
 async function keepIssue({site, k, note, photos, zone = "", star = false, at}) {
   const s = stamp(), names = [], id = "td" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
   for (let n = 0; n < photos.length; n++) { const p = photos[n], g = p.saved ? null : at, name = `${slug(site)}_${s.iso}_${s.hm.replace(":", "")}_${slug(ISSUES[k])}_${id.slice(-4)}_${n + 1}.jpg`;
-    await PH.put({name, blob: p.blob, t: Date.now(), site, issue: ISSUES[k], lat: g ? g.lat : null, lon: g ? g.lon : null}); urlCache[name] = URL.createObjectURL(p.blob); names.push(name); }
+    await PH.put({name, blob: p.blob, t: Date.now(), site, issue: ISSUES[k], lat: g ? g.lat : null, lon: g ? g.lon : null}); urlCache[name] = URL.createObjectURL(p.blob); names.push(name); await thPut(id + "-" + (n + 1), p.blob); }
   const before = photos.length ? await thumbOf(photos[0].blob) : "";
   const rep = ISSUES[k] === "Snow removal" ? 1 : repeatCount(site, ISSUES[k]) + 1;   // clearing snow often is normal, not a repeat problem
   D.rows.issues.push([s.us, s.clock, site, ISSUES[k], "Open", "", names.join("; "), note]);
   star = !!(star && names.length) && ISSUES[k] !== "Homeless trash";   // private: never an Impact photo
   (D.park.iq = D.park.iq || []).push({id, t: Date.now(), us: s.us, clock: s.clock, site, issue: ISSUES[k], note, photos: names, lat: at ? at.lat : null, lon: at ? at.lon : null, repeat: rep >= 3 ? rep : 0, zone, star});
-  D.park.open.push({id, t: Date.now(), site, issue: ISSUES[k], note, before, after: "", repeat: rep, zone, star});
+  D.park.open.push({id, t: Date.now(), site, issue: ISSUES[k], note, before, after: "", repeat: rep, zone, star, more: names.slice(1).map((y, n) => ({p: id + "-" + (n + 2), k: "b"}))});
   if (rep >= 3) D.park.open.forEach(x => { if (x.site === site && x.issue === ISSUES[k] && x.t > Date.now() - 90 * 864e5) x.repeat = Math.max(x.repeat || 0, rep); });
   save(); return {id, site, issue: ISSUES[k], n: names.length, rep};
 }
@@ -2040,7 +2168,9 @@ const A = {
   async fixSave(e) { const x = D.park.open.find(o => o.id === sheet.fixId); if (!x) return close(); e.target.disabled = true;
     const t = Date.now(), note = val("fxNote").trim(); let name = "";
     if (sheet.photos[0]) { const s = stamp(t); name = `${slug(x.site)}_${s.iso}_${s.hm.replace(":", "")}_${slug(x.issue)}_after.jpg`;
-      try { await PH.put({name, blob: sheet.photos[0].blob, t, site: x.site, issue: x.issue + " (after)", lat: pos ? pos.lat : null, lon: pos ? pos.lon : null}); x.after = await thumbOf(sheet.photos[0].blob); } catch (y) { name = ""; } }
+      try { await PH.put({name, blob: sheet.photos[0].blob, t, site: x.site, issue: x.issue + " (after)", lat: pos ? pos.lat : null, lon: pos ? pos.lon : null}); const small = await thumbOf(sheet.photos[0].blob); await thPut(x.id + "-after", sheet.photos[0].blob);
+        if (x.after) (x.more = x.more || []).unshift({p: issMain(x, "a"), k: "a"}); x.after = small; x.mainA = ""; } catch (y) { name = ""; } }
+    if (sheet.photos.length > 1) { try { const got = await issStore(x, sheet.photos.slice(1).map(p => ({blob: p.blob, k: "a", at: pos}))); issQueueAdds(x, edStart(x), got); } catch (y) { toast("Some photos not saved: phone storage full?", true); } }
     x.fixedAt = t; x.fixNote = note; D.park.fq.push({id: x.id, t, note, photo: name});
     const r = D.rows.issues.find(r => r[2] === x.site && r[3] === x.issue && r[4] === "Open" && Math.abs(epochOf(isoFromUs(r[0]), to24(r[1])) - x.t) < 12e4); if (r) { r[4] = "Fixed"; r[5] = stamp(t).us; }
     save(); close(); toast("Marked fixed: " + x.issue + " at " + x.site); render(); },
@@ -2085,6 +2215,30 @@ Object.assign(A, {
   recTab(e) { recTab = e.target.closest("[data-t]").dataset.t; window.scrollTo(0, 0); render(); },
   stopsAll() { allStops = !allStops; render(); }, histMore() { histN += 40; render(); },
   issOpen(e) { open(SH.issOne(idOf(e))); },
+  issEdit(e) { const id = idOf(e); if (issById(id)) open(SH.issEdit(id)); },
+  edDel(e) { sheet.keep(); sheet.del.push(e.target.closest("[data-p]").dataset.p); drawSheet(); },
+  edDrop(e) { sheet.keep(); const p = sheet.photos.splice(+e.target.closest("[data-n]").dataset.n, 1)[0]; if (p) URL.revokeObjectURL(p.url); drawSheet(); },
+  async edSave() { const sh = sheet, x = issById(sh.iss); if (!x) return close(); sh.keep(); const f = sh.f, note = f.note.trim(), fix = f.fix.trim(), was = issNow(x);
+    const words = f.site !== x.site || f.issue !== x.issue || note !== was.note || f.zone !== was.zone || (x.fixedAt && fix !== was.fix); if (!words && !sh.photos.length && !sh.del.length) return open(SH.issOne(x.id));
+    sh.busy = "Saving…"; drawSheet();
+    let got; try { got = await issStore(x, sh.photos); } catch (y) { sh.busy = ""; drawSheet(); toast("Photos not saved: phone storage full?", true); return; }
+    let main = 0; for (const p of sh.del) if (await issDetach(x, p)) main = 1;
+    const ed = edStart(x); if (main) ed.main = 1;   // from here to save() nothing waits, so a sync running now never sees half a change
+    for (const p of sh.del) { const a = ed.add.find(a => a.p === p); if (a) { ed.add = ed.add.filter(y => y !== a); PH.del(a.n).catch(() => {}); } ed.del.push(p); TH.del(p).catch(() => {}); }
+    issQueueAdds(x, ed, got);
+    if (words) { const q = (D.park.iq || []).find(o => o.id === x.id), fq = D.park.fq.find(o => o.id === x.id);
+      const r = D.rows.issues.find(r => r[2] === x.site && r[3] === x.issue && r[7] === was.note && Math.abs(epochOf(isoFromUs(r[0]), to24(r[1])) - x.t) < 12e4), kind = f.site !== x.site || f.issue !== x.issue;
+      x.site = f.site; x.issue = f.issue; x.note = note; x.zone = f.zone; if (x.fixedAt) x.fixNote = fix;
+      if (kind) x.repeat = f.issue === "Snow removal" ? 1 : repeatCount(x.site, x.issue, x.t);
+      if (x.issue === "Homeless trash") x.star = false;   // private: never an Impact photo
+      if (r) { r[2] = x.site; r[3] = x.issue; r[7] = note; }
+      if (q) Object.assign(q, {site: x.site, issue: x.issue, note, zone: x.zone}, kind ? {repeat: x.repeat >= 3 ? x.repeat : 0} : {}, x.star ? {} : {star: false});
+      if (fq && x.fixedAt) fq.note = fix; }
+    save(); issSeen[x.id] = Date.now(); if (sheet === sh) open(SH.issOne(x.id)); toast("Changes saved"); render(); autoSync(false); },
+  async issBig(e) { const b = e.target.closest("[data-p]"), id = b.dataset.id, p = b.dataset.p, x = issById(id); if (!x) return; const sh = SH.issBig(id, p); open(sh);
+    const blob = await issBlob(x, p, "") || await issBlob(x, p, await issToken()) || ((await TH.get(p).catch(() => null)) || {}).blob; if (!blob) return;
+    sh.blob = blob; sh.url = URL.createObjectURL(blob); sh.fn = slug(x.site) + "_" + stamp(x.t).iso + "_" + (/-after$/.test(p) ? "after" : "before") + ".jpg"; if (sheet === sh) drawSheet(); },
+  bigSave() { if (sheet.blob) saveFile(sheet.fn, sheet.blob, "image/jpeg"); }, bigShare() { if (sheet.blob) shareFile(sheet.fn, sheet.blob, "image/jpeg"); },
   entOpen(e) { const x = histRows[+e.target.closest("[data-n]").dataset.n]; if (x) open(SH.entry(x)); },
   entDel(e) { const b = e.target.closest("button"), {k, r} = sheet.ent, j = D.rows[k].indexOf(r);
     if (!b.dataset.armed) { b.dataset.armed = 1; b.textContent = "Sure? Tap again to delete"; return; }
@@ -2180,7 +2334,7 @@ document.addEventListener("click", e => {
   const mb = e.target.closest("[data-mic]"); if (mb) return micGo(mb);
   const t = e.target.closest("[data-fix],[data-rmph],[data-view],[data-a],[data-go],[data-site],[data-f],[data-pool],[data-dl],[data-sh],[data-pf],[data-st],[data-tk],[data-inc-start]"); if (!t) return;
   const d = t.dataset;
-  if (d.rmph) { if (sheet.tm) { sheet.keep(); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } if (sheet.snow) { sheet.depth = val("vSnow"); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); }
+  if (d.rmph) { if (sheet.fixId) { sheet.note = val("fxNote"); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } if (sheet.tm) { sheet.keep(); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } if (sheet.snow) { sheet.depth = val("vSnow"); const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); } sheet.note = val("iNote"); sheet.pick = +(document.querySelector("input[name=iss]:checked") || {value: 0}).value; const p = sheet.photos.splice(+d.rmph, 1)[0]; if (p) URL.revokeObjectURL(p.url); return drawSheet(); }
   if (d.fix) return open(SH.fix(d.fix));
   if (d.view) return open(SH.photo(d.view));
   if (d.a) { if (d.a === "bg" && e.target !== t) return; A[d.a] && A[d.a](e); return; }
@@ -2207,9 +2361,16 @@ document.addEventListener("change", async e => {
     if (sheet !== sh) return;   // closed while the photos were shrinking
     if (sh.tm) sh.keep(); return drawSheet();
   }
-  if ((e.target.id === "fxCam" || e.target.id === "fxLib") && sheet && sheet.fixId) { const f = e.target.files[0]; if (!f) return; sheet.note = val("fxNote");
-    const fx = D.park.open.find(o => o.id === sheet.fixId);
-    try { const blob = await shrink(f, 1600, .7, D.stampOff || !fx ? null : stampText(f, fx.site, "Fixed: " + fx.issue)); sheet.photos = [{blob, url: URL.createObjectURL(blob)}]; } catch (x) { toast(x.message, true); } return drawSheet(); }
+  if ((e.target.id === "fxCam" || e.target.id === "fxLib") && sheet && sheet.fixId) { const files = [...e.target.files], sh = sheet; if (!files.length) return;
+    const fx = issById(sh.fixId);
+    for (const f of files) { try { const blob = await shrink(f, 1600, .7, D.stampOff || !fx ? null : stampText(f, fx.site, "Fixed: " + fx.issue)); sh.photos.push({blob, url: URL.createObjectURL(blob)}); } catch (x) { toast(x.message, true); } }
+    if (sheet !== sh) return; sh.note = val("fxNote"); return drawSheet(); }
+  if (e.target.dataset.ed && sheet && sheet.ed) { const files = [...e.target.files], sh = sheet, k = e.target.dataset.ed, lib = !!e.target.dataset.lib; if (!files.length) return;
+    sh.keep(); sh.busy = "Shrinking " + files.length + " photo" + (files.length === 1 ? "" : "s") + "…"; drawSheet();
+    // A picture picked from the phone may be from another day or place, so only a photo taken now gets the stamp and the GPS spot.
+    for (const f of files) { try { const blob = await shrink(f, 1600, .7, D.stampOff || lib ? null : stampText(f, sh.f.site, (k === "a" ? "After: " : "") + sh.f.issue)); sh.photos.push({blob, k, at: lib || !pos ? null : {lat: pos.lat, lon: pos.lon}, url: URL.createObjectURL(blob)}); } catch (x) { toast(x.message, true); } }
+    if (sheet === sh) sh.keep(); sh.busy = ""; if (sheet === sh) drawSheet(); return; }
+  if (e.target.id === "edSite") { sheet.keep(); return drawSheet(); }
   if (e.target.id === "scanPic") { if (e.target.files[0]) scanPic(e.target.files[0]); return; }
   if (e.target.id === "tsPer") { D.tsPer = e.target.value; save(); return render(); }
   if (e.target.id === "windMax") { D.windMax = Math.max(10, +e.target.value || 30); save(); return; }
