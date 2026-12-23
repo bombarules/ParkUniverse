@@ -659,8 +659,13 @@ function getMine(a){var au=window.PUSync&&PUSync.auth&&PUSync.auth();if(!au||!wi
   var ctl=window.AbortController?new AbortController():null,t=setTimeout(function(){if(ctl)ctl.abort()},12000);
   return fetch(au.url+"/storage/v1/object/authenticated/pu-private-apps/"+a.mine+".html",{headers:{apikey:au.key,Authorization:"Bearer "+au.token},cache:"no-store",signal:ctl?ctl.signal:undefined})
     .then(function(r){if(!r.ok)throw new Error(r.status);return r.text()}).then(function(h){clearTimeout(t);return caches.open("pu-mine").then(function(c){return c.put(mineKey(a),new Response(h,{headers:{"Content-Type":"text/html; charset=utf-8"}}))})},function(e){clearTimeout(t);throw e})}
-/* opening the tray freshens the kept copies in the background (at most every 5 minutes), so a tap never waits for the internet */
-var mineAt=0;function freshMine(){if(Date.now()-mineAt<3e5||!(window.PUSync&&PUSync.role&&PUSync.role()==="admin"))return;mineAt=Date.now();BUILT.forEach(function(a){if(a.mine&&!isIt(a,onPhone(a)))getMine(a).catch(function(){mineAt=0})})}
+/* opening the tray checks (at most every 5 minutes) which kept copies are out of date, and downloads only those, so a tap never waits and data isn't wasted */
+var mineAt=0;function mineList(){var au=PUSync.auth&&PUSync.auth();if(!au||!window.caches)return Promise.reject(new Error("signed out"));
+  return fetch(au.url+"/storage/v1/object/list/pu-private-apps",{method:"POST",headers:{apikey:au.key,Authorization:"Bearer "+au.token,"Content-Type":"application/json"},body:JSON.stringify({prefix:"",limit:100}),cache:"no-store"}).then(function(r){if(!r.ok)throw new Error(r.status);return r.json()})}
+function freshMine(){if(Date.now()-mineAt<3e5||!(window.PUSync&&PUSync.role&&PUSync.role()==="admin"))return;mineAt=Date.now();
+  mineList().then(function(l){var at={},had={};l.forEach(function(f){at[f.name]=f.updated_at});try{had=JSON.parse(localStorage.getItem("pu-mine-at"))||{}}catch(e){}
+    return caches.open("pu-mine").then(function(c){return Promise.all(BUILT.filter(function(a){return a.mine&&!isIt(a,onPhone(a))}).map(function(a){var t=at[a.mine+".html"];
+      return c.match(mineKey(a)).then(function(k){if(k&&t&&had[a.mine]===t)return;return getMine(a).then(function(){if(!t)return;had[a.mine]=t;try{localStorage.setItem("pu-mine-at",JSON.stringify(had))}catch(e){}})})}))})}).catch(function(){mineAt=0})}
 /* shows the app's icon the moment you tap, then goes */
 function goApp(a,u){var d=$("appSplash");d.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png'+(a.v||'')+'"></span><b></b>';d.lastChild.textContent=a.n;d.style.setProperty("--c",a.c);d.hidden=false;
   requestAnimationFrame(function(){setTimeout(function(){location.href=u},20)});setTimeout(function(){d.hidden=true},9000)}

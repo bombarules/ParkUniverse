@@ -323,9 +323,10 @@ async function wakeSync() {
     else if (!want && wl) { await wl.release(); wl = null; } } catch (e) { wl = null; }
 }
 document.addEventListener("visibilitychange", () => {
-  if (document.visibilityState === "hidden") { sleptAt = Date.now(); return; }
+  if (document.visibilityState === "hidden") { sleptAt = Date.now(); if (gpsWatch != null && !avgRun) { navigator.geolocation.clearWatch(gpsWatch); gpsWatch = null; } return; }   // v2.12.1: GPS off while you're in another app
   if (sleptAt && Date.now() - sleptAt > 15000) { wokeAt = Date.now(); near = {i: -1, since: 0}; farSince = 0; closePrompt(); wakeFix(); }
-  wakeSync();
+  else if (gpsWatch == null) startGps();
+  wakeSync(); autoSync(false);
 });
 function startGps() {
   if (!("geolocation" in navigator)) { gpsErr = "No GPS on this browser"; drawGps(); return; }
@@ -1356,6 +1357,8 @@ function netBar() {
   return "";
 }
 async function autoSync(force) {
+  // v2.12.1: in another app or screen off: only finish sending what's waiting (for up to 10 minutes), fetch nothing new
+  if (document.visibilityState === "hidden" && (!pendingN() || Date.now() - sleptAt > 6e5)) return;
   const stale = !!puShared() && Date.now() - (D.park.puLast || 0) > 36e5;   // inside Park Universe: also fetch the newest plan and tasks once an hour
   if (autoBusy || !puCan() || D.autoSync === false || navigator.onLine === false || !(pendingN() || stale)) return;
   if (!force && Date.now() - autoLast < 9e4) return;
@@ -1472,7 +1475,7 @@ async function qrSheetPdf() {
 let wx = null;
 function wxPoint() { if (pos && Date.now() - pos.t < 6e5) return [pos.lat, pos.lon]; const p = POOLS.map((x, i) => spotOf("pool", i)).find(Boolean) || SITES.map((x, i) => spotOf("park", i)).find(Boolean); return p ? [p.lat, p.lon] : [39.7614, -104.8818]; }
 async function wxLoad(force) {
-  if (!force && wx && Date.now() - wx.t < 6e5) return wx; if (navigator.onLine === false) return wx;
+  if (!force && wx && Date.now() - wx.t < 6e5) return wx; if (navigator.onLine === false || (!force && document.visibilityState === "hidden")) return wx;
   const [la, lo] = wxPoint();
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${la.toFixed(3)}&longitude=${lo.toFixed(3)}&current=weather_code,wind_speed_10m,wind_gusts_10m&hourly=weather_code,wind_gusts_10m&forecast_hours=3&wind_speed_unit=mph&timezone=America%2FDenver`).then(x => x.json());
