@@ -242,6 +242,9 @@ Work → **Add to the map**:
 - A USB or Bluetooth QR scanner in keyboard mode works with Park Universe (web map and app): with no text box selected, scan a
   sticker and that item's card opens. Web map links: `#due`, `#tasks`, `#storm`, `#work`, `#tags`, `#summary`, `#impact`.
 
+## v2.42.1
+- **Bambi AI tile**: uses Bambi's own icon, the silver B.
+
 ## v2.42.0
 - **Bambi runs inside Park Universe** (admin only). The tile opens her straight away, no install and no pairing.
   Her page comes from the private bucket (`bambi.html`, sent by her own repo), her brain is the edge function `bambi`, and `BambiVoice.java` is her voice and ears.

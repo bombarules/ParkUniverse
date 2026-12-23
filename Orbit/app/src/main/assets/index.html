@@ -646,7 +646,7 @@ var BUILT=[
  {n:"Orbit",i:"orbit",c:"#0b0916",url:"apps/orbit/index.html",d:"Solar system home screen"},
  {n:"OverLook",i:"overlook",c:"#0e1116",pkg:"com.bomba.alltogether",mine:"overlook",d:"Screens and live wall"},
  {n:"Bomba Argus",i:"argus",c:"#03050c",url:"apps/bomba-argus/index.html",d:"Bomba-Argus"},
- {n:"Bambi AI",i:"bambi",c:"#15181f",mine:"bambi",d:"Talk to Bambi"},
+ {n:"Bambi AI",i:"bambi",c:"#17191e",flat:1,v:"?2",mine:"bambi",d:"Talk to Bambi"},
  {n:"Jefe",i:"jefe",c:"#4a3fa8",pkg:"com.alltogether.jefe",mine:"jefe",d:"Jefe assistant"}];
 /* tiles with pkg are D's own phone apps: they open the installed app. web = open the web version when it isn't installed.
    Tiles for apps that are neither on this phone nor on the web show for the admin only. Until v2.41.18 Jefe and Team shared Bambi's app id
@@ -662,7 +662,7 @@ function getMine(a){var au=window.PUSync&&PUSync.auth&&PUSync.auth();if(!au||!wi
 /* opening the tray freshens the kept copies in the background (at most every 5 minutes), so a tap never waits for the internet */
 var mineAt=0;function freshMine(){if(Date.now()-mineAt<3e5||!(window.PUSync&&PUSync.role&&PUSync.role()==="admin"))return;mineAt=Date.now();BUILT.forEach(function(a){if(a.mine&&!isIt(a,onPhone(a)))getMine(a).catch(function(){mineAt=0})})}
 /* shows the app's icon the moment you tap, then goes */
-function goApp(a,u){var d=$("appSplash");d.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><b></b>';d.lastChild.textContent=a.n;d.style.setProperty("--c",a.c);d.hidden=false;
+function goApp(a,u){var d=$("appSplash");d.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png'+(a.v||'')+'"></span><b></b>';d.lastChild.textContent=a.n;d.style.setProperty("--c",a.c);d.hidden=false;
   requestAnimationFrame(function(){setTimeout(function(){location.href=u},20)});setTimeout(function(){d.hidden=true},9000)}
 window.addEventListener("pageshow",function(){$("appSplash").hidden=true});
 window.addEventListener("load",function(){setTimeout(function(){BUILT.forEach(function(a){(new Image()).src="icons/app-"+a.i+".png"})},3000)});
@@ -689,7 +689,7 @@ window.bombaApps=function(list){phoneApps=list||[];drawApps()};
 function drawApps(){var q=$("dq").value.trim().toLowerCase(),gi=$("gIn"),gp=$("gPh");gi.innerHTML="";gp.innerHTML="";
   var adm=!!(window.PUSync&&PUSync.role&&PUSync.role()==="admin");
   BUILT.filter(function(a){return(!q||a.n.toLowerCase().indexOf(q)>=0)&&((!a.pkg&&!a.mine)||(a.web&&!a.priv)||adm||isIt(a,onPhone(a)))}).forEach(function(a){var b=document.createElement("button");b.className="app";
-    b.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){if(a.pkg)openPhoneApp(a);else if(a.mine)openMine(a);else goApp(a,a.url)};gi.appendChild(b)});
+    b.innerHTML='<span class="ai ai3'+(a.flat?" flat":"")+'" style="--c:'+a.c+'"><img alt="" src="icons/app-'+a.i+'.png'+(a.v||'')+'"></span><span></span>';b.lastChild.textContent=a.n;b.title=a.d;b.setAttribute("aria-label",a.n+": "+a.d);b.onclick=function(){if(a.pkg)openPhoneApp(a);else if(a.mine)openMine(a);else goApp(a,a.url)};gi.appendChild(b)});
   if(phoneApps){$("phoneSec").hidden=false;phoneApps.filter(function(a){return a.pkg!=="com.orbit.hub"&&(!q||String(a.label).toLowerCase().indexOf(q)>=0)}).forEach(function(a){var b=document.createElement("button");b.className="app";
     b.innerHTML=(a.icon?'<img alt="">':'<span class="ai"></span>')+'<span></span>';if(a.icon)b.querySelector("img").src=a.icon;b.lastChild.textContent=a.label;
     b.onclick=function(){try{BombaNative.launch(a.pkg)}catch(e){}};gp.appendChild(b)})}}

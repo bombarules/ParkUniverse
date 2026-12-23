@@ -14,7 +14,7 @@
   function bambi(h){var B="https://obfembzzqikqufuyniuc.supabase.co/functions/v1/bambi",of=window.fetch;
     try{localStorage.setItem("bambi.url",B);localStorage.setItem("bambi.moved8","1")}catch(e){}
     window.fetch=function(u){return of.apply(window,arguments).then(function(r){if(r.status===401&&String(u&&u.url||u).indexOf(B)===0)try{localStorage.removeItem("bambi.token")}catch(e){}return r})};
-    return h.replace("My token is wrong. Check Settings.","My key is out of date. Go back and open me again.").replace("Allow the microphone for BambiAiUiOs","Allow the microphone for Park Universe").replace("I can't reach my brain. Is the PC on?","I can't reach my brain. Check your signal.")}
+    return h.replace("My token is wrong. Check Settings.","My key is out of date. Go back and open me again.").split("This phone isn't paired yet. Type a pair code to start.").join("My key is out of date. Go back and open me again.").replace("Allow the microphone for BambiAiUiOs","Allow the microphone for Park Universe").replace("I can't reach my brain. Is the PC on?","I can't reach my brain. Check your signal.")}
   caches.open("pu-mine").then(function(c){return c.match(new URL("mine/"+a+".html",location.href).href)}).then(function(r){return r?r.text():null}).then(function(h){
     if(!h){no();return}
     h=h.replace('src="peerjs.min.js"','src="../peerjs.min.js"').replace('src="three.min.js"','src="pool-rules/rooms/lib/three.min.js"');if(a==="bambi")h=bambi(h);h=h.replace(/<link href="(https:\/\/fonts\.googleapis\.com[^"]*)" rel="stylesheet">/g,'<link href="$1" rel="stylesheet" media="print" onload="this.media=\'all\'">');document.open();document.write(h);document.close()}).catch(no);
