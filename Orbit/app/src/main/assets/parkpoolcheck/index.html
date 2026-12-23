@@ -1086,21 +1086,42 @@ function lineChart(i, key) {
 function pdfReport(title, blocks) {
   const enc = new TextEncoder(), parts = [], offs = [], objs = [];
   const clean = t => String(t).replace(/[·•]/g, "-").replace(/[–—]/g, "-").replace(/[‘’]/g, "'").replace(/[“”]/g, '"').replace(/×/g, "x").replace(/[^\x20-\x7e]/g, "").replace(/([\\()])/g, "\\$1");
-  const pages = []; let ops = [], y = 750; const M = 48, Wd = 612 - 2 * M, imgs = [];
+  const pages = []; let ops = [], y = 750; const big = blocks.some(b => b.issue), M = big ? 36 : 48, Wd = 612 - 2 * M, TOP = 750, BOT = big ? 44 : 48, imgs = [];
   const newPage = () => { if (ops.length) pages.push(ops); ops = []; y = 750; };
-  const need = h => { if (y - h < 48) newPage(); };
+  const need = h => { if (y - h < BOT) newPage(); };
   const text = (t, size = 11, bold = 0, gray = 0) => { const per = Math.floor(Wd / (size * .47)), words = clean(t).split(" "); let line = "";
     const put = l => { need(size + 4); ops.push(`BT /F${bold ? 2 : 1} ${size} Tf ${gray ? "0.35 0.35 0.35 rg" : "0.1 0.1 0.12 rg"} ${M} ${y - size} Td (${l}) Tj ET`); y -= size + 4; };
     for (const w of words) { if ((line + " " + w).trim().length > per) { put(line.trim()); line = w; } else line += " " + w; } if (line.trim()) put(line.trim()); };
-  for (const b of blocks) {
-    if (b.keep) need(b.keep);
-    if (b.h1) { text(b.h1, 20, 1); y -= 2; }
-    else if (b.h2) { y -= 8; need(40); text(b.h2, 14, 1); ops.push(`0.6 0.6 0.65 RG 0.8 w ${M} ${y} m ${612 - M} ${y} l S`); y -= 6; }
-    else if (b.p != null) text(b.p, b.size || 11, b.bold, b.gray);
-    else if (b.imgs) { const h = 130; need(h + 18); let x = M;
-      for (const im of b.imgs) { if (!im.data) continue; const w = Math.round(h * im.w / im.h), id = imgs.length; imgs.push(im);
-        ops.push(`q ${w} 0 0 ${h} ${x} ${y - h} cm /Im${id} Do Q`); ops.push(`BT /F1 9 Tf 0.35 0.35 0.35 rg ${x} ${y - h - 11} Td (${clean(im.label || "")}) Tj ET`); x += w + 12; }
-      y -= h + 18; }
+  const sec = t => { text(t, big ? 17 : 14, 1); ops.push(`0.6 0.6 0.65 RG 0.8 w ${M} ${y} m ${612 - M} ${y} l S`); y -= 6; };
+  const rows = (t, size) => Math.max(1, Math.ceil(clean(t).length / Math.floor(Wd / (size * .47)) * 1.12)) * (size + 4);
+  // v2.10.4: an issue uses the page: its writing on top, then its photos as large as they fit (2 to a page: whichever of one above the other or side by side is larger)
+  const CAP = 15, GAP = 10, fit = (im, w, h) => { const k = Math.min(w / im.w, h / im.h); return [im.w * k, im.h * k]; };
+  const lay = (ps, H) => { if (ps.length === 1) { const [w, h] = fit(ps[0], Wd, H - CAP); return {a: w * h, h: h + CAP, at: [[0, 0, w, h]]}; }
+    const st = ps.map(q => fit(q, Wd, (H - GAP) / 2 - CAP)), sd = ps.map(q => fit(q, (Wd - GAP) / 2, H - CAP)), A = v => v.reduce((t, x) => t + x[0] * x[1], 0);
+    return A(st) >= A(sd) ? {a: A(st), h: st[0][1] + st[1][1] + 2 * CAP + GAP, at: [[0, 0, ...st[0]], [0, st[0][1] + CAP + GAP, ...st[1]]]}
+      : {a: A(sd), h: Math.max(sd[0][1], sd[1][1]) + CAP, at: [[0, 0, ...sd[0]], [sd[0][0] + GAP, 0, ...sd[1]]]}; };
+  const wide = b => b && b.issue && !b.sec && b.pics.length === 1 && b.pics[0].w > b.pics[0].h * 1.15;
+  // two wide photos share a page, a before and after stay together, every other photo gets its own page
+  const isW = q => q.w > q.h * 1.15, groups = ps => { const G = []; for (let k = 0; k < ps.length; k++) { const a = ps[k], n = ps[k + 1]; if (n && (isW(a) && isW(n) || a.label === "Before" && n.label === "After")) { G.push([a, n]); k++; } else G.push([a]); } return G; };
+  let share = false;
+  const issue = (b, next) => {
+    const head = (b.sec ? 35 : 0) + rows(b.issue, 15) + rows(b.note, 12) + 6, full = TOP - BOT;
+    if (!b.pics.length) { if (b.sec) y -= 8; need(head); if (b.sec) sec(b.sec); text(b.issue, 15, 1); text(b.note, 12, 0, 1); y -= 8; return; }
+    groups(b.pics).forEach((ps, k) => { const more = b.issue + " (more photos)", hd = k ? rows(more, 15) + 4 : head, joined = share; share = false;
+      if (y < TOP && !joined && (k || y - BOT - hd < 120 || lay(ps, y - BOT - hd).a < .6 * lay(ps, full - hd).a)) newPage();
+      let H = y - BOT - hd; if (!k && y === TOP && b.pics.length === 1 && b.pics[0].w > b.pics[0].h * 1.15 && wide(next)) { H = Math.min(H, full / 2 - hd - 4); share = true; }   // two single wide photos share a page
+      if (!k) { if (b.sec) { if (y < TOP) y -= 8; sec(b.sec); } text(b.issue, 15, 1); text(b.note, 12, 0, 1); y -= 4; } else { text(more, 15, 1); y -= 4; }
+      H = Math.min(H, y - BOT);
+      const L = lay(ps, H);
+      L.at.forEach(([dx, dy, w, h], n) => { const im = ps[n], id = imgs.length; imgs.push(im); const x = (M + dx).toFixed(1), top = y - dy;
+        ops.push(`q ${w.toFixed(1)} 0 0 ${h.toFixed(1)} ${x} ${(top - h).toFixed(1)} cm /Im${id} Do Q`); ops.push(`BT /F1 10 Tf 0.35 0.35 0.35 rg ${x} ${(top - h - 11).toFixed(1)} Td (${clean(im.label || "")}) Tj ET`); });
+      y -= L.h + 8; });
+  };
+  for (let bi = 0; bi < blocks.length; bi++) { const b = blocks[bi];
+    if (b.issue) { issue(b, blocks[bi + 1]); continue; }
+    if (b.h1) { text(b.h1, big ? 24 : 20, 1); y -= 2; }
+    else if (b.h2) { y -= 8; need(big ? 60 : 40); sec(b.h2); }
+    else if (b.p != null) text(b.p, (b.size || 11) + (big ? 2 : 0), b.bold, b.gray);
     else if (b.qrs) { const cw = Wd / 3, sz = 150; let col = 0; y -= 12;
       for (const q of b.qrs) { if (!col) need(sz + 34); const n = q.m.length, u = sz / (n + 8), x0 = M + col * cw + (cw - sz) / 2, top = y, R = [];
         q.m.forEach((row, r) => row.forEach((on, c) => { if (on) R.push(`${(x0 + (c + 4) * u).toFixed(2)} ${(top - (r + 5) * u).toFixed(2)} ${u.toFixed(3)} ${u.toFixed(3)} re`); }));
@@ -1128,6 +1149,31 @@ function pdfReport(title, blocks) {
   return new Blob(parts, {type: "application/pdf"});
 }
 function jpegOf(dataUrl, label) { return new Promise(ok => { if (!dataUrl) return ok(null); const im = new Image(); im.onload = () => { const bin = atob(dataUrl.split(",")[1]), b = new Uint8Array(bin.length); for (let k = 0; k < bin.length; k++) b[k] = bin.charCodeAt(k); ok({data: 1, bytes: b, w: im.naturalWidth, h: im.naturalHeight, label}); }; im.onerror = () => ok(null); im.src = dataUrl; }); }
+// Report photos (v2.10.4): the full-size ones, from this phone or from Park Universe's private photos; without signal or sign-in, the small copy kept with the issue.
+function jpegBlob(blob, label, max) { return shrink(blob, max, .74).then(async b => { const im = await new Promise((ok, no) => { const i = new Image(), u = URL.createObjectURL(b); i.onload = () => { URL.revokeObjectURL(u); ok(i); }; i.onerror = no; i.src = u; });
+  return {data: 1, bytes: new Uint8Array(await b.arrayBuffer()), w: im.naturalWidth, h: im.naturalHeight, label}; }).catch(() => null); }
+async function reportToken() { if (!puCan() || navigator.onLine === false) return "";
+  if (puShared()) { const r = await puSharedToken(); return r.j && r.j.access_token || ""; }
+  if (autoBusy) return ""; autoBusy = true;   // a sign-in refresh is used once, so never while a sync is using it
+  try { const r = await puReq("POST", "/auth/v1/token?grant_type=refresh_token", {refresh_token: D.puAuth.refresh}); if (r.code !== 200 || !r.j || !r.j.access_token) return ""; if (r.j.refresh_token) { D.puAuth.refresh = r.j.refresh_token; save(); } return r.j.access_token; }
+  finally { autoBusy = false; } }
+async function reportPhotos(L) {
+  const out = {}, srv = {}, max = L.length > 12 ? 1100 : 1500, ids = L.map(x => "fr_" + x.id); let token = "";
+  try { token = await Promise.race([reportToken(), new Promise(ok => setTimeout(ok, 9000, ""))]); } catch (e) {}
+  if (token) for (let k = 0; k < ids.length; k += 40) { try { const q = "in.(" + ids.slice(k, k + 40).map(encodeURIComponent).join(",") + ")";
+    const [ph, it] = await Promise.all([puReq("GET", "/rest/v1/photos?select=id,item_id,path&deleted=eq.false&order=id&item_id=" + q, null, token), puReq("GET", "/rest/v1/items?select=id,label&id=" + q, null, token)]);
+    (Array.isArray(ph.j) ? ph.j : []).forEach(p => (srv[p.item_id] = srv[p.item_id] || []).push(p)); (Array.isArray(it.j) ? it.j : []).forEach(i => { (out[i.id.slice(3)] = out[i.id.slice(3)] || {}).label = i.label; }); } catch (e) {} }
+  const net = async path => { const c = new AbortController(), t = setTimeout(() => c.abort(), 15000); try { const r = await fetch(PU_URL + "/storage/v1/object/authenticated/pu-photos/" + path, {headers: {apikey: PU_KEY, Authorization: "Bearer " + token}, signal: c.signal}); return r.ok ? await r.blob() : null; } catch (e) { return null; } finally { clearTimeout(t); } };
+  const one = async x => { const o = out[x.id] = out[x.id] || {}, q = (D.park.iq || []).find(i => i.id === x.id), f = (D.park.fq || []).find(i => i.id === x.id), S1 = srv["fr_" + x.id] || [], pics = [];
+    const local = async (nm, lb) => { const p = nm && await PH.get(nm).catch(() => null), j = p && await jpegBlob(p.blob, lb, max); if (j) pics.push(j); return !!j; };
+    const far = async (p, lb) => { const b = p && await net(p.path), j = b && await jpegBlob(b, lb, max); if (j) pics.push(j); return !!j; };
+    const isA = p => /-after$/.test(p.id), bf = S1.filter(p => !isA(p)).slice(0, 4);
+    if (q) for (const nm of q.photos.slice(0, 4)) await local(nm, "Before"); else for (const p of bf) await far(p, "Before");
+    if (!pics.length) { const j = await jpegOf(x.before, "Before"); if (j) pics.push(j); }
+    if (x.fixedAt && (x.after || f && f.photo || S1.some(isA)) && !(f && await local(f.photo, "After")) && !await far(S1.find(isA), "After")) { const j = await jpegOf(x.after, "After"); if (j) pics.push(j); }
+    o.pics = pics; };
+  const todo = L.slice(); await Promise.all([0, 1, 2, 3].map(async () => { while (todo.length) await one(todo.shift()); }));
+  return out; }
 function periodOf(p) { const now = Date.now(), t = stamp(), dayStart = epochOf(t.iso, "00:00");
   if (p === "today") return [dayStart, now + 1, "Today, " + t.us];
   if (p === "week") return [dayStart - 6 * 864e5, now + 1, "Last 7 days"];
@@ -1140,10 +1186,11 @@ async function buildReport(p) {
   const B = [{h1: "Park and pool report"}, {p: label + " - prepared by " + who + " on " + stamp().us + " " + stamp().clock, gray: 1},
     {h2: "Summary"}, {p: `${v.length} check-ins at ${new Set(v.map(x => x[1])).size} parks. ${c.length} safety checks (${c.filter(x => !x[2]).length} failed). ${found.length} issues found, ${fixed.length} fixed, ${stillOpen.length} open now. ${rd.length} pool readings.`},
     {p: `Overdue now: ${overdueParks().length} parks not visited in ${odPark()} days.`}];
-  if (fixed.length) { B.push({h2: "Issues fixed"}); for (const x of fixed) { B.push({p: `${x.issue} - ${x.site}`, bold: 1, keep: 190}, {p: `Found ${stamp(x.t).us}, fixed ${stamp(x.fixedAt).us}${x.fixNote ? ". " + x.fixNote : ""}`, gray: 1});
-    const ims = (await Promise.all([jpegOf(x.before, "Before"), jpegOf(x.after, "After")])).filter(Boolean); if (ims.length) B.push({imgs: ims}); } }
-  if (stillOpen.length) { B.push({h2: "Open issues"}); for (const x of stillOpen.slice(0, 40)) { B.push({p: `${x.issue} - ${x.site}${x.repeat >= 3 ? " (repeat problem, " + x.repeat + " times in 90 days)" : ""}`, bold: 1, keep: x.before ? 190 : 0}, {p: `Found ${stamp(x.t).us}${x.note ? ". " + x.note : ""}`, gray: 1});
-    const im = await jpegOf(x.before, "Before"); if (im) B.push({imgs: [im]}); } }
+  const show = stillOpen.slice(0, 40), PX = await reportPhotos([...new Set(fixed.concat(show))]);
+  // an "Other" that was renamed in Park Universe shows its new name
+  const nm = x => { const l = (PX[x.id] || {}).label || ""; return x.issue === "Other" && l && !/^(Other|Repeat)\b/.test(l) ? l : x.issue; };
+  fixed.forEach((x, k) => B.push({sec: k ? "" : "Issues fixed", issue: `${nm(x)} - ${x.site}`, note: `Found ${stamp(x.t).us}, fixed ${stamp(x.fixedAt).us}${x.fixNote ? ". " + x.fixNote : ""}`, pics: PX[x.id].pics}));
+  show.forEach((x, k) => B.push({sec: k ? "" : "Open issues", issue: `${nm(x)} - ${x.site}${x.repeat >= 3 ? " (repeat problem, " + x.repeat + " times in 90 days)" : ""}`, note: `Found ${stamp(x.t).us}${x.note ? ". " + x.note : ""}`, pics: PX[x.id].pics}));
   const fails = c.filter(x => !x[2]); if (fails.length) { B.push({h2: "Failed safety checks"}); fails.forEach(x => B.push({p: `${stamp(x[0]).us} ${stamp(x[0]).clock} - ${x[1]}`})); }
   if (v.length) { B.push({h2: "Check-ins"}); v.slice().sort((x, y) => x[0] - y[0]).forEach(x => B.push({p: `${stamp(x[0]).us} ${stamp(x[0]).clock} - ${x[1]} (${x[2]} min)`, size: 10})); }
   if (rd.length) { B.push({h2: "Pool readings"}); rd.forEach(r => B.push({p: `${r[0]} ${r[1]} - ${r[2]}: FC ${r[3] || "-"}, CC ${r[4] || "-"}, pH ${r[5] || "-"}${r[9] ? " (" + r[9] + ")" : ""}`, size: 10})); }
@@ -1944,8 +1991,8 @@ const A = {
   koOn() { D.keepOn = true; save(); render(); if (!navigator.wakeLock) toast("This phone's browser can't keep the screen on: set a longer screen timeout in Settings", true); else toast("Screen stays on while you're checked in"); },
   koOff() { D.keepOn = false; save(); render(); },
   ntOff() { D.notify = false; save(); render(); },
-  async pdfShare(e) { e.target.disabled = true; try { const r = await buildReport(val("rPer") || "today"); await shareFile(r.name, r.blob, "application/pdf"); } catch (x) { toast("Couldn't make the PDF: " + x.message, true); } e.target.disabled = false; },
-  async pdfSave(e) { e.target.disabled = true; try { const r = await buildReport(val("rPer") || "today"); await saveFile(r.name, r.blob, "application/pdf"); } catch (x) { toast("Couldn't make the PDF: " + x.message, true); } e.target.disabled = false; },
+  async pdfShare(e) { e.target.disabled = true; toast("Making the report with your photos..."); try { const r = await buildReport(val("rPer") || "today"); await shareFile(r.name, r.blob, "application/pdf"); } catch (x) { toast("Couldn't make the PDF: " + x.message, true); } e.target.disabled = false; },
+  async pdfSave(e) { e.target.disabled = true; toast("Making the report with your photos..."); try { const r = await buildReport(val("rPer") || "today"); await saveFile(r.name, r.blob, "application/pdf"); } catch (x) { toast("Couldn't make the PDF: " + x.message, true); } e.target.disabled = false; },
   async fixSave(e) { const x = D.park.open.find(o => o.id === sheet.fixId); if (!x) return close(); e.target.disabled = true;
     const t = Date.now(), note = val("fxNote").trim(); let name = "";
     if (sheet.photos[0]) { const s = stamp(t); name = `${slug(x.site)}_${s.iso}_${s.hm.replace(":", "")}_${slug(x.issue)}_after.jpg`;
