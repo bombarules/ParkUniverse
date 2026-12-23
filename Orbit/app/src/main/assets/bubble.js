@@ -1,5 +1,5 @@
 /* 80238Bubble link (v2.39.0)
- * 80238Bubble (the MCA parks app) keeps its data in the same Supabase project, in the mca_kv table.
+ * 80238Bubble (the Park Facilities app) keeps its data in the same Supabase project, in the mca_kv table.
  * This file reads it for signed-in team members and shares it with the rest of Park Universe:
  *   - places removed in 80238Bubble are hidden here too (and putting one back clears it there)
  *   - park card: "Open in 80238Bubble" plus its money, happiness and visitor numbers

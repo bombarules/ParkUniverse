@@ -1,4 +1,4 @@
-// Sites: 7 pools and 72 parks, from the MCA parks map app.
+// Sites: 7 pools and 72 parks, from the Park Facilities map app.
 // Positions are approximate (from the map's pin layout). The device learns
 // the real spot the first time you check in at a site with a GPS fix.
 // Pools with 0,0 have no known position yet.

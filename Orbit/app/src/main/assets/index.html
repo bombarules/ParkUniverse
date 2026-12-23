@@ -703,18 +703,18 @@ function closeApps(){$("drawer").hidden=true;$("dq").blur()}
 $("dApps").onclick=openApps;$("dX").onclick=closeApps;$("dq").oninput=drawApps;
 $("dLive").onclick=function(){location.href="apps/live.html"};
 
-/* ---------------- snow removal page (from the MCA parks map) ---------------- */
+/* ---------------- snow removal page (from the Park Facilities map) ---------------- */
 var SNOW={};
 function openSnow(i){var p=PL[i],s=SNOW[slug(p.n)]||{},ph="",el=$("snow");
   if(s.photos&&s.photos.length)s.photos.forEach(function(u){ph+='<img alt="Snow removal reference photo" src="'+esc(u)+'">'});else for(var k=0;k<3;k++)ph+="<div>Photo coming soon</div>";
   el.innerHTML='<div class="hd"><button id="sbk">&larr; Back</button><b>&#10052; Snow removal</b></div><div class="sb"><h2>'+esc(p.n)+'</h2><p class="mut">'+esc((p.addr||"").replace(/, Denver, CO 80238$/,""))+' \u00b7 '+esc(catOf(p)[0])+'</p>'+
    '<h3>Photos</h3><div class="ph">'+ph+'</div><h3>Snow removal boundaries</h3>'+
-   '<div class="bx"><b>Curb to curb</b>'+esc(s.curb||"Edge-to-edge limits for this property will be added.")+(s.curb?"":'<div class="tbc">To be confirmed by MCA</div>')+'</div>'+
-   '<div class="bx"><b>Sidewalk to sidewalk</b>'+esc(s.walk||"Walks and paths around the park zones will be added.")+(s.walk?"":'<div class="tbc">To be confirmed by MCA</div>')+'</div>'+
+   '<div class="bx"><b>Curb to curb</b>'+esc(s.curb||"Edge-to-edge limits for this property will be added.")+(s.curb?"":'<div class="tbc">To be confirmed by Park Facilities</div>')+'</div>'+
+   '<div class="bx"><b>Sidewalk to sidewalk</b>'+esc(s.walk||"Walks and paths around the park zones will be added.")+(s.walk?"":'<div class="tbc">To be confirmed by Park Facilities</div>')+'</div>'+
    (s.notes?'<div class="bx"><b>Notes</b>'+esc(s.notes)+'</div>':'')+
    '<h3>Around mailboxes</h3><div class="dd"><section class="do"><h4>&#10003; Do</h4><ul><li>Keep a clear, walkable path to every mailbox or cluster box unit.</li><li>Clear the full area in front so box doors open all the way.</li><li>Stack snow on the park side, away from boxes, curb ramps, crosswalks and hydrants.</li><li>Hand-shovel close to boxes and posts.</li></ul></section>'+
    '<section class="dont"><h4>&#10005; Don\u2019t</h4><ul><li>Don\u2019t push or pile plowed snow against or in front of mailboxes.</li><li>Don\u2019t block curb ramps or sidewalks with snow cleared from the street.</li><li>Don\u2019t strike boxes, posts or pavers with a plow blade or blower.</li></ul></section></div>'+
-   '<h3>MCA resources</h3><div class="btns"><a class="p" target="_blank" rel="noopener" href="https://www.mca80238.com/what-we-do/snow-removal">MCA snow removal</a><a href="tel:3033880724">Call 303.388.0724</a></div><p class="fine">General guidance. MCA confirms the specific rules and boundaries for each property.</p></div>';
+   '<h3>Resources</h3><div class="btns"><a class="p" target="_blank" rel="noopener" href="https://www.mca80238.com/what-we-do/snow-removal">MCA snow removal</a><a href="tel:3033880724">Call 303.388.0724</a></div><p class="fine">General guidance. Park Facilities confirms the specific rules and boundaries for each property.</p></div>';
   $("sbk").onclick=function(){el.hidden=true};el.hidden=false;el.scrollTop=0}
 
 /* ---------------- housekeeping ---------------- */
