@@ -247,6 +247,9 @@ Work → **Add to the map**:
 - Opening Apps downloads a private page (Bambi, Jefe, OverLook) only when it has changed.
 - PPPCheck v2.12.1: GPS off and nothing new fetched while you're in another app; waiting work still gets sent.
 
+## v2.46.1: small laptop screens
+- In the handheld layout the bottom bar sits above the Mapbox logo and credits, and the + button is smaller and clear of the other buttons.
+
 ## v2.44.0
 - **All photos on a report**: Reports shows every before and after photo of a report, from Park Pool Check or added here; tap one to see it full size. Editing a report has *Add before photos* and *Add after photos* (several at once).
   They upload the next time the map syncs. Park Pool Check v2.12 can change a saved issue and its photos too, and those changes land on the same report.
