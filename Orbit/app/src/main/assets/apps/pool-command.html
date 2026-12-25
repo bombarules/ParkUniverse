@@ -5,172 +5,161 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>PoolCommand</title><link rel="icon" type="image/png" href="../icons/app-poolcmd.png"><link rel="apple-touch-icon" href="../icons/app-poolcmd.png">
 <style>
-@font-face{font-family:"Barlow Condensed";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow Condensed";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-600-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow Condensed";font-weight:700;font-style:normal;font-display:swap;src:url(fonts/barlow-condensed-latin-700-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow";font-weight:400;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-400-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow";font-weight:500;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-500-normal.woff2) format("woff2")}
-@font-face{font-family:"Barlow";font-weight:600;font-style:normal;font-display:swap;src:url(fonts/barlow-latin-600-normal.woff2) format("woff2")}
-:root{
-  color-scheme: light;
-  --board:#DDE3DA;        /* strip-board panel */
-  --board-edge:#C3CCC0;
-  --strip:#F6EBC8;        /* buff strip: pool open */
-  --strip-cold:#D6E5F2;   /* blue strip: pool not open */
-  --ink:#1B2631;
-  --ink-2:#4A5866;
-  --line:rgba(27,38,49,.16);
-  --go:#2A8A4C;
-  --hold:#C98502;
-  --stop:#C2362C;
-  --maint:#3F6FA0;
-  --surface:#FBFAF6;
-  --sheet:#FFFFFF;
-  --tab:#1E3A4C;
-  --tab-ink:#E9EFE6;
-  --fc:"Barlow Condensed","Roboto Condensed","Arial Narrow",sans-serif;
-  --fb:Barlow,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif;
-}
-@media (prefers-color-scheme: dark){
-  :root{
-    color-scheme: dark;
-    --board:#151D23; --board-edge:#24303A;
-    --strip:#3A3526; --strip-cold:#22313F;
-    --ink:#EDEAE0; --ink-2:#A7B0B8; --line:rgba(237,234,224,.16);
-    --go:#4CC27A; --hold:#F0B43A; --stop:#F06A5E; --maint:#7FB0E0;
-    --surface:#1C252C; --sheet:#202A32; --tab:#0F171C; --tab-ink:#DCE4DA;
-  }
-}
+@font-face{font-family:Inter;font-weight:100 900;font-display:swap;src:url(pool-command/inter-latin-wght-normal.woff2) format("woff2")}
+:root{color-scheme:dark;
+  --bg:#020D2B;--card:#041539;--edge:#17295A;--sheet:#071A42;--well:#0B2150;
+  --ink:#F4F6FC;--ink-2:#A3AFD3;--line:rgba(150,172,230,.2);
+  --gold:#E5B567;--go:#2BD673;--hold:#F5A32B;--stop:#FF6B5E;--maint:#6FB1FF;
+  --fb:Inter,Roboto,system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%}
-body{background:var(--board);color:var(--ink);font:400 16px/1.45 var(--fb);
-  padding-top:env(safe-area-inset-top,0px)}
+html{background:var(--bg)}
+body{margin:0;min-height:100vh;background:var(--bg);color:var(--ink);font:400 16px/1.45 var(--fb);padding-top:env(safe-area-inset-top,0px)}
 button,input,select,textarea{font:inherit;color:inherit}
 button{cursor:pointer}
-:focus-visible{outline:3px solid var(--maint);outline-offset:2px}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round;flex:none;display:block}
+:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
 .num{font-variant-numeric:tabular-nums}
-main{max-width:640px;margin:0 auto;padding:16px 14px calc(96px + env(safe-area-inset-bottom,0px))}
+main{max-width:640px;margin:0 auto;padding:14px 10px calc(104px + env(safe-area-inset-bottom,0px))}
 
-/* ---------- header ---------- */
-.top{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;margin:4px 2px 14px}
-.brand{font:700 2.1rem/1 var(--fc);letter-spacing:.01em;margin:0}
-.clock{font:600 2.1rem/1 var(--fc);font-variant-numeric:tabular-nums}
-.summary{margin:0 2px 16px;color:var(--ink-2);font-size:1.02rem}
-.summary b{color:var(--ink);font-weight:600}
+.head{display:flex;align-items:center;gap:12px;margin:2px 4px 14px}
+.head .logo{width:46px;height:46px;color:var(--gold);stroke-width:1.3}
+.head .t{flex:1;min-width:0}
+.head h1{margin:0;font-size:1.5rem;line-height:1.15;font-weight:600;letter-spacing:-.02em;color:var(--gold)}
+.head p{margin:2px 0 0;font-size:.82rem;line-height:1.35;color:var(--ink-2)}
+.round{position:relative;width:46px;height:46px;border-radius:50%;border:1px solid var(--edge);background:var(--card);display:grid;place-items:center;padding:0;flex:none}
+.round img{width:100%;height:100%;border-radius:50%;object-fit:cover}
+.dot{position:absolute;top:8px;right:9px;width:10px;height:10px;border-radius:50%;background:var(--stop);box-shadow:0 0 0 2px var(--card)}
 
-/* ---------- weather hold ---------- */
-.holdbar{display:flex;align-items:center;justify-content:space-between;gap:10px;
-  border:2px dashed var(--board-edge);border-radius:14px;padding:12px 14px;margin-bottom:16px}
-.holdbar p{margin:0;flex:1;color:var(--ink-2);font-size:.95rem}
-.btn{white-space:nowrap;border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--tab);color:var(--tab-ink);min-height:48px}
-.btn.ghost{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--line)}
+.sum{display:flex;align-items:center;gap:12px;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px;margin-bottom:10px;flex-wrap:wrap}
+.drop{width:40px;height:40px;border-radius:50%;border:1.5px solid var(--gold);color:var(--gold);display:grid;place-items:center;flex:none}
+.sum .t{flex:1;min-width:0}
+.sum b{display:block;font-weight:600}
+.sum .t span{font-size:.84rem;color:var(--ink-2)}
+.pill{display:flex;align-items:center;gap:4px;border:1.5px solid var(--gold);color:var(--gold);background:none;border-radius:999px;padding:0 10px 0 16px;min-height:44px;font-weight:500;font-size:.92rem;white-space:nowrap}
+.pill svg{width:17px;height:17px}
+.segs{flex-basis:100%;display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.segs i{height:3px;border-radius:2px;background:#33446F}
+.segs .ok{background:var(--go)}.segs .warn,.segs .hold{background:var(--hold)}.segs .bad{background:var(--stop)}.segs .maint{background:var(--maint)}
+
+.pc{display:flex;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:8px;margin-bottom:9px}
+.pc:active{background:var(--well)}
+.pc>img{width:29%;max-width:150px;border-radius:9px;object-fit:cover;align-self:stretch;min-height:98px;height:98px;flex:none;background:var(--well)}
+.pc.idle>img{filter:saturate(.45) brightness(.72)}
+.pc .b{flex:1;min-width:0;display:flex;flex-direction:column;justify-content:space-between;gap:7px}
+.row1{display:flex;align-items:flex-start;gap:8px}
+.row1 .t{flex:1;min-width:0}
+.pn{display:block;font-weight:600;font-size:1.06rem;line-height:1.25;letter-spacing:-.01em}
+.pk{display:block;font-size:.8rem;color:var(--ink-2);line-height:1.35}
+.badge2{display:inline-flex;align-items:center;gap:4px;border-radius:999px;padding:3px 9px 3px 7px;font-size:.8rem;font-weight:600;white-space:nowrap;border:1px solid;color:var(--c);border-color:color-mix(in srgb,var(--c) 45%,transparent);background:color-mix(in srgb,var(--c) 15%,transparent)}
+.badge2 svg{width:15px;height:15px;stroke-width:2}
+.ok{--c:var(--go)}.warn,.hold{--c:var(--hold)}.bad{--c:var(--stop)}.maint{--c:var(--maint)}.off{--c:var(--ink-2)}
+.ms{display:grid;grid-template-columns:.8fr 1.1fr 1fr}
+.m{display:block;padding:0 8px;border-left:1px solid var(--line);min-width:0}
+.m:first-child{padding-left:0;border:0}.m:last-child{padding-right:2px}
+.m .l{display:block;font-size:.75rem;color:var(--ink-2);line-height:1.3}
+.m .v{display:block;font-weight:600;font-size:1.04rem;line-height:1.3;white-space:nowrap;font-variant-numeric:tabular-nums}
+.m .v small{font-weight:400;font-size:.74rem;color:var(--ink-2)}
+.bar{display:block;height:3px;border-radius:2px;background:#1D2F5E;margin-top:3px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:2px;background:var(--go)}
+.bar.warn i{background:var(--hold)}.bar.bad i{background:var(--stop)}.bar.plain i{background:var(--maint)}
+.upd{display:flex;align-items:center;justify-content:center;gap:8px;margin:4px auto 0;background:none;border:0;color:var(--ink-2);font-size:.84rem;min-height:44px}
+.upd svg{width:16px;height:16px}
+
+.btn{white-space:nowrap;border:0;border-radius:12px;padding:12px 16px;font-weight:600;background:var(--gold);color:#1C1303;min-height:48px}
+.btn.ghost{background:transparent;color:var(--gold);box-shadow:inset 0 0 0 1.5px var(--gold)}
 .btn.warn{background:var(--hold);color:#1B1300}
-.btn.danger{background:var(--stop);color:#fff}
-.btn.small{min-height:40px;padding:8px 12px;font-size:.92rem}
-.hold-on{background:repeating-linear-gradient(-45deg,var(--hold) 0 14px,#1B1300 14px 28px);
-  border-radius:16px;padding:6px;margin-bottom:16px}
-.hold-in{background:var(--sheet);border-radius:11px;padding:16px}
-.hold-in .count{font:700 4.2rem/1 var(--fc);font-variant-numeric:tabular-nums;margin:2px 0 6px}
-.hold-in p{margin:0 0 12px;color:var(--ink-2)}
+.btn.danger{background:transparent;color:var(--stop);box-shadow:inset 0 0 0 1.5px var(--stop)}
+.btn.small{min-height:44px;padding:8px 14px;font-size:.92rem}
+.hold-on{background:repeating-linear-gradient(-45deg,var(--hold) 0 14px,#1B1300 14px 28px);border-radius:16px;padding:5px;margin-bottom:10px}
+.hold-in{background:var(--card);border-radius:12px;padding:14px}
+.hold-in .count{font-weight:600;font-size:3.6rem;line-height:1.05;letter-spacing:-.03em;font-variant-numeric:tabular-nums;margin:2px 0 6px}
+.hold-in p{margin:0 0 12px;color:var(--ink-2);font-size:.92rem}
 .hold-in .row{display:flex;gap:10px;flex-wrap:wrap}
 .hold-done .count{color:var(--go)}
 
-/* ---------- strip board ---------- */
-.rack{background:var(--board-edge);border-radius:16px;padding:6px;display:grid;gap:6px}
-.strip{display:grid;grid-template-columns:10px minmax(0,1.8fr) minmax(0,.9fr) minmax(0,.9fr) minmax(0,1.05fr);
-  align-items:stretch;background:var(--strip);border:0;border-radius:6px;padding:0;text-align:left;
-  min-height:76px;width:100%;overflow:hidden;box-shadow:0 1px 0 rgba(0,0,0,.18)}
-.strip.cold{background:var(--strip-cold)}
-.edge{background:var(--go)}
-.s-closed .edge{background:var(--stop)}
-.s-maint .edge{background:var(--maint)}
-.s-hold .edge{background:repeating-linear-gradient(180deg,var(--hold) 0 8px,#1B1300 8px 16px)}
-.cell{padding:9px 10px;border-left:1px solid var(--line);display:flex;flex-direction:column;justify-content:center;min-width:0}
-.cell:nth-child(2){border-left:0}
-.call{font:700 1.5rem/1.02 var(--fc);letter-spacing:.01em;overflow-wrap:anywhere}
-.stat{font-size:.86rem;color:var(--ink-2);margin-top:2px}
-.k{font-size:.74rem;color:var(--ink-2)}
-.v{font:600 1.35rem/1.1 var(--fc);font-variant-numeric:tabular-nums}
-.v.bad{color:var(--stop)}
-.v.warn{color:var(--hold)}
-.v.none{color:var(--ink-2);font-weight:500}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin:4px 4px 12px}
+h2{font-size:1.5rem;line-height:1.15;font-weight:600;letter-spacing:-.02em;color:var(--gold);margin:6px 4px 12px}
+.top h2{margin:0}
+h3{font-size:1.02rem;font-weight:600;line-height:1.3;margin:20px 4px 8px}
+.card{background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:14px;margin-bottom:10px}
+.muted,.summary,.empty,.k{color:var(--ink-2)}
+.k{font-size:.8rem}
+.summary{margin:0 4px 14px;font-size:.95rem}
+.empty{padding:14px 4px}
 .due{color:var(--stop);font-weight:600}
-.legend{display:flex;gap:14px;flex-wrap:wrap;margin:12px 4px 0;color:var(--ink-2);font-size:.85rem}
-.legend i{display:inline-block;width:10px;height:14px;border-radius:2px;vertical-align:-2px;margin-right:5px}
-
-/* ---------- generic sections ---------- */
-h2{font:700 1.6rem/1.1 var(--fc);margin:6px 2px 12px}
-h3{font:600 1.15rem/1.2 var(--fc);margin:18px 0 8px;letter-spacing:.01em}
-.card{background:var(--surface);border-radius:14px;padding:14px;margin-bottom:12px}
-.muted{color:var(--ink-2)}
-.empty{color:var(--ink-2);padding:18px 4px}
 .chips{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 10px;scrollbar-width:none}
-.chip{border:0;border-radius:999px;padding:8px 14px;background:var(--surface);white-space:nowrap;min-height:40px}
-.chip[aria-pressed="true"]{background:var(--tab);color:var(--tab-ink)}
+.chip{border:1px solid var(--edge);border-radius:999px;padding:8px 14px;background:var(--card);white-space:nowrap;min-height:44px}
+.chip[aria-pressed="true"]{border-color:var(--gold);color:var(--gold)}
 .feed{display:grid;gap:8px}
-.entry{background:var(--surface);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
-.entry time{font:600 1.05rem/1.3 var(--fc);font-variant-numeric:tabular-nums;color:var(--ink-2)}
+.entry{background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:12px 14px;display:grid;grid-template-columns:auto 1fr;gap:4px 12px}
+.entry time{font-variant-numeric:tabular-nums;color:var(--ink-2)}
 .entry .what{font-weight:600}
 .entry .txt{grid-column:2;white-space:pre-wrap;word-break:break-word}
-.tag{display:inline-block;font-size:.78rem;border-radius:6px;padding:1px 7px;margin-left:6px;background:var(--board);color:var(--ink-2);font-weight:500}
-.tag.red{background:var(--stop);color:#fff}
+.tag{display:inline-block;font-size:.78rem;border-radius:6px;padding:1px 7px;margin-left:6px;background:var(--well);color:var(--ink-2);font-weight:500}
+.tag.red{background:var(--stop);color:#2A0502}
+.al{display:flex;align-items:center;gap:12px;width:100%;text-align:left;background:var(--card);border:1px solid var(--edge);border-radius:14px;padding:12px 14px;margin-bottom:8px;min-height:60px}
+.al>svg{color:var(--c)}
+.al .t{flex:1;min-width:0}
+.al b{display:block;font-weight:600}
+.al span span{display:block;font-size:.88rem;color:var(--ink-2)}
+.al .go{color:var(--ink-2);width:18px;height:18px}
 
-/* ---------- forms ---------- */
-label{display:block;font-size:.85rem;color:var(--ink-2);margin-bottom:4px}
-input,select,textarea{width:100%;border:2px solid var(--line);background:var(--sheet);border-radius:10px;padding:10px 12px;min-height:48px}
+label{display:block;font-size:.84rem;color:var(--ink-2);margin-bottom:4px}
+input,select,textarea{width:100%;border:1.5px solid var(--edge);background:var(--bg);border-radius:10px;padding:10px 12px;min-height:48px}
+input::placeholder,textarea::placeholder{color:#7F8DB8}
 textarea{min-height:84px;resize:vertical}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px;align-items:end}
 .grid4{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .field{margin-bottom:10px}
-.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--board);border-radius:12px;padding:4px;gap:4px}
-.seg button{border:0;border-radius:9px;min-height:44px;background:transparent;font-weight:600}
-.seg button[aria-pressed="true"]{background:var(--sheet);box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.seg{display:grid;grid-template-columns:repeat(3,1fr);background:var(--bg);border-radius:12px;padding:4px;gap:4px}
+.seg.two{grid-template-columns:1fr 1fr;margin-bottom:12px;background:var(--card)}
+.seg button{border:0;border-radius:9px;min-height:44px;background:transparent;font-weight:500;color:var(--ink-2);font-size:.94rem;padding:0 4px}
+.seg button[aria-pressed="true"]{background:var(--well);color:var(--gold);font-weight:600}
 .seg button[data-s="open"][aria-pressed="true"]{color:var(--go)}
-.seg button[data-s="closed"][aria-pressed="true"]{color:var(--stop)}
+.seg button[data-s="closed"][aria-pressed="true"]{color:var(--ink)}
 .seg button[data-s="maint"][aria-pressed="true"]{color:var(--maint)}
+.pick{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.pick button{display:flex;align-items:center;gap:9px;background:var(--card);border:1px solid var(--edge);border-radius:12px;padding:6px;text-align:left;font-weight:500;font-size:.92rem;line-height:1.2;min-height:52px}
+.pick img{width:44px;height:40px;border-radius:7px;object-fit:cover;flex:none}
 
-/* ---------- sheet ---------- */
-.scrim{position:fixed;inset:0;background:rgba(10,16,20,.5);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
+.scrim{position:fixed;inset:0;background:rgba(0,4,18,.7);opacity:0;pointer-events:none;transition:opacity .2s;z-index:20}
 .scrim.on{opacity:1;pointer-events:auto}
-.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--sheet);
-  border-radius:20px 20px 0 0;padding:10px 16px calc(24px + env(safe-area-inset-bottom,0px));
-  transform:translateY(105%);transition:transform .25s ease;z-index:21;max-width:640px;margin:0 auto}
-.sheet.on{transform:none}
+.sheet{position:fixed;left:0;right:0;bottom:0;max-height:92vh;overflow-y:auto;background:var(--sheet);border-top:1px solid var(--edge);
+  border-radius:20px 20px 0 0;padding:10px 16px calc(24px + env(safe-area-inset-bottom,0px));transform:translateY(105%);visibility:hidden;transition:transform .25s ease,visibility .25s;z-index:21;max-width:640px;margin:0 auto}
+.sheet.on{transform:none;visibility:visible}
 .grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 10px}
 .sheet-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:12px}
-.sheet-head h2{margin:0;font-size:2rem}
-.x{border:0;background:var(--board);border-radius:50%;width:44px;height:44px;font-size:1.3rem;line-height:1}
-.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.95rem}
+.sheet-head h2{margin:0}
+.x{border:0;background:var(--well);border-radius:50%;width:44px;height:44px;font-size:1.3rem;line-height:1;flex:none}
+.hero{display:block;width:100%;height:150px;object-fit:cover;border-radius:14px;margin-bottom:12px}
+.hist{width:100%;border-collapse:collapse;font-variant-numeric:tabular-nums;font-size:.92rem}
 .hist th{font-weight:500;color:var(--ink-2);text-align:left;font-size:.8rem;padding:6px 4px;border-bottom:1px solid var(--line)}
 .hist td{padding:8px 4px;border-bottom:1px solid var(--line)}
 .spark{display:block;width:100%;height:64px}
-
-/* ---------- tasks ---------- */
-.prog{height:8px;border-radius:4px;background:var(--board);overflow:hidden;margin-top:8px}
+.prog{height:4px;border-radius:2px;background:#1D2F5E;overflow:hidden;margin-top:10px}
 .prog i{display:block;height:100%;background:var(--go)}
 .check{display:flex;align-items:center;gap:12px;padding:10px 2px;border-top:1px solid var(--line);min-height:52px}
 .check input{width:26px;height:26px;min-height:0;accent-color:var(--go);flex:none}
 .check span{flex:1}
-.del{border:0;background:none;color:var(--stop);font-size:1.4rem;width:40px;height:40px}
+.del{border:0;background:none;color:var(--stop);font-size:1.4rem;width:44px;height:44px}
 
-/* ---------- tab bar ---------- */
-nav.tabs{position:fixed;left:0;right:0;bottom:0;background:var(--tab);display:grid;grid-template-columns:repeat(4,1fr);
-  padding-bottom:env(safe-area-inset-bottom,0px);z-index:10}
-nav.tabs button{white-space:nowrap;border:0;background:none;color:var(--tab-ink);opacity:.62;min-height:62px;font:600 1.12rem/1 var(--fc);letter-spacing:.02em;position:relative}
-nav.tabs button[aria-current="page"]{opacity:1}
-nav.tabs button[aria-current="page"]::before{content:"";position:absolute;top:0;left:28%;right:28%;height:3px;background:var(--hold);border-radius:0 0 3px 3px}
-.badge{display:inline-block;min-width:18px;padding:0 5px;border-radius:9px;background:var(--stop);color:#fff;font:600 .72rem/18px var(--fb);margin-left:4px;vertical-align:2px}
-
-.toast{position:fixed;left:50%;bottom:calc(80px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;
-  background:var(--ink);color:var(--board);padding:10px 16px;border-radius:10px;transition:.2s;z-index:30;pointer-events:none;max-width:90vw}
+nav.tabs{position:fixed;left:0;right:0;bottom:0;background:#04123A;border-top:1px solid var(--edge);display:grid;grid-template-columns:repeat(6,1fr);align-items:center;padding:4px max(4px,calc(50vw - 320px)) calc(4px + env(safe-area-inset-bottom,0px));z-index:10}
+nav.tabs button{position:relative;border:0;background:none;color:#C6D0EC;min-height:62px;padding:0;font-size:.74rem;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}
+nav.tabs button[aria-current="page"]{color:var(--gold);font-weight:600}
+nav.tabs button[aria-current="page"]::after{content:"";position:absolute;bottom:2px;width:5px;height:5px;border-radius:50%;background:var(--gold)}
+nav.tabs .plus span{width:52px;height:52px;border-radius:50%;border:1.8px solid var(--gold);color:var(--gold);display:grid;place-items:center;background:var(--bg)}
+nav.tabs .dot{top:7px;right:calc(50% - 15px);box-shadow:0 0 0 2px #04123A}
+.upbar{display:flex;align-items:center;gap:10px;background:var(--well);border:1px solid var(--gold);border-radius:14px;padding:10px 10px 10px 14px;margin-bottom:10px}
+.upbar span{flex:1;font-size:.94rem;font-weight:500}
+.toast{position:fixed;left:50%;bottom:calc(88px + env(safe-area-inset-bottom,0px));transform:translate(-50%,20px);opacity:0;width:max-content;max-width:90vw;background:var(--ink);color:#07153A;font-weight:500;padding:10px 16px;border-radius:10px;transition:.2s;z-index:30;pointer-events:none}
 .toast.on{opacity:1;transform:translate(-50%,0)}
 .foot{color:var(--ink-2);font-size:.85rem;text-align:center;margin-top:22px}
-@media (max-width:380px){.call{font-size:1.25rem}.v{font-size:1.15rem}.grid4{grid-template-columns:1fr 1fr}}
+@media (max-width:350px){.pc>img{width:24%}.grid4{grid-template-columns:1fr 1fr}.head .logo{display:none}}
 @media (prefers-reduced-motion:reduce){*{transition:none!important}}
 </style>
 </head>
 <body>
-<main id="app" aria-live="polite"></main>
+<main id="app"></main>
 <nav class="tabs" id="tabs"></nav>
 <div class="scrim" id="scrim"></div>
 <section class="sheet" id="sheet" role="dialog" aria-modal="true"></section>
@@ -185,6 +174,24 @@ const STATUS={open:"Open",closed:"Closed",maint:"Maintenance",hold:"Weather hold
 const LOGTYPES=["Note","Incident","Rescue","First aid","Maintenance","Chemical"];
 const DEFAULT_TASKS=["Water clear, main drain visible","Chemistry tested and logged","Rescue tubes and backboard in place","Gates, deck and drains clear","Emergency phone tested","First aid kit stocked"];
 
+/* Descriptions shown under each name; edit per pool in the app. */
+const KIND={"splash-landing": "9888 E 59th Place", "aviator": "8054 E 28th Avenue", "f-15": "2831 Hanover Street", "jet-stream": "3574 Alton Street", "puddle-jumper": "2401 Xenia Street", "maverick": "8822 Beekman Place", "runway-35": "8863 E 47th Avenue"};
+/* Placeholder text from version 2.0, swapped for the address if it was never edited. */
+const SAMPLE_KIND={"splash-landing":"Outdoor • Leisure Pool","aviator":"Indoor • Lap Pool","f-15":"Outdoor • Lap Pool","jet-stream":"Outdoor • Current Pool","puddle-jumper":"Kids' Pool • Shallow","maverick":"Outdoor • Leisure Pool","runway-35":"Outdoor • Lap Pool"};
+const ICON={
+  wave:'<circle cx="24" cy="24" r="21"/><path d="M4 31c5-1 7-5 9-9 3-7 10-9 15-5-5 0-8 3-7 7 1 5 8 7 14 4 3-1 6-1 9 0M8 36c5-3 9-3 13 0s9 3 13 0c3-2 5-2 7-1M15 42c4-2 7-1 10 0s6 1 9-1"/><path d="M33 9c-2 3-2 5 0 5s2-2 0-5zM38 16c-1 2-1 4 0 4s1-2 0-4zM28 8c-1 1-1 3 0 3s1-2 0-3z"/>',
+  bell:'<path d="M6 16V10.500a6 6 0 0 1 12 0V16l1.500 2h-15zM10 20.500a2 2 0 0 0 4 0"/>',
+  drop:'<path d="M12 3c4 5 6.500 8 6.500 11.500a6.500 6.500 0 0 1-13 0C5.500 11 8 8 12 3zM9 15a3 3 0 0 0 3 3"/>',
+  home:'<path d="M3.500 11.500 12 4l8.500 7.500M5.500 10v10h4.500v-5.500h4V20h4.500V10" fill="currentColor"/>',
+  cal:'<rect x="4" y="5.500" width="16" height="15" rx="2.500"/><path d="M4 10h16M8.500 3.500v4M15.500 3.500v4M8 13.500h.01M12 13.500h.01M16 13.500h.01M8 17h.01M12 17h.01"/>',
+  gear:'<circle cx="12" cy="12" r="3"/><path d="M10.300 3h3.400l.5 2.600 1.700.7 2.200-1.500 2.400 2.400-1.500 2.200.7 1.700 2.600.5v3l-2.600.5-.7 1.700 1.500 2.200-2.400 2.400-2.200-1.500-1.700.7-.5 2.600h-3.400l-.5-2.600-1.700-.7-2.200 1.500-2.400-2.400 1.500-2.200-.7-1.700L1.700 14.600v-3l2.600-.5.7-1.700-1.500-2.200 2.400-2.400 2.200 1.500 1.700-.7z" transform="translate(1.100 .9) scale(.91)"/>',
+  plus:'<path d="M12 5v14M5 12h14"/>',go:'<path d="m9 5 7 7-7 7"/>',
+  ok:'<circle cx="12" cy="12" r="9"/><path d="m8 12.300 2.800 2.700L16 9.500"/>',
+  warn:'<path d="M12 4 2.800 20h18.400zM12 10v4.500M12 17.300v.01"/>',
+  off:'<circle cx="12" cy="12" r="9"/><path d="M8 12h8"/>',
+  sync:'<path d="M20 11a8 8 0 0 0-14.500-3.500M4 13a8 8 0 0 0 14.500 3.500M5 3.500v4.300h4.300M19 20.500v-4.300h-4.300"/>'};
+const ic=(n,c)=>`<svg class="i ${c||""}" viewBox="0 0 ${n==="wave"?"48 48":"24 24"}" aria-hidden="true">${ICON[n]}</svg>`;
+
 function uid(){return Date.now().toString(36)+Math.random().toString(36).slice(2,7)}
 function fresh(){return{
   v:1,
@@ -192,17 +199,27 @@ function fresh(){return{
   readings:[],parts:[],log:[],
   tasks:{items:DEFAULT_TASKS.slice(),done:{}},
   hold:null,
-  settings:{fc:[1,5],ph:[7.2,7.8],cc:0.4,checkHrs:2,holdMin:30,initials:""}
+  settings:{fc:[1,5],ph:[7.2,7.8],cc:0.4,checkHrs:2,holdMin:30,initials:"",unit:"F"}
 }}
 let S;
 try{S=JSON.parse(localStorage.getItem(KEY)||localStorage.getItem("parkcommand.v1"))||fresh()}catch(e){S=fresh()}
+function upgrade(){if(!S.settings.unit)S.settings.unit="F";S.pools.forEach(p=>{if(p.kind==null||p.kind===SAMPLE_KIND[p.id])p.kind=KIND[p.id]||""})}
+upgrade();
+/* Your own pool photos live beside the data, one key per pool, so backups stay small. */
+const PH="poolcommand.photo.";
+function photo(id,wide){let v=null;try{v=localStorage.getItem(PH+id)}catch(e){}
+  return v&&v.startsWith("data:image/jpeg;base64,")?v:"pool-command/"+encodeURIComponent(id)+(wide?"-wide":"")+".jpg"}
+/* Readings from before units existed are read by size: over 50 is Fahrenheit. */
+function temp(r){if(!r||r.temp===""||r.temp==null)return null;const t=+r.temp,u=r.u||(t>50?"F":"C"),w=S.settings.unit;
+  return +(u===w?t:w==="F"?t*9/5+32:(t-32)*5/9).toFixed(1)}
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("Couldn't save. Storage may be full.")}}
 
-let tab="board", openPool=null, logFilter="All", editTasks=false, taskPool=null, sheetKind=null;
+let update=null, alertView="alerts", tab="board", openPool=null, logFilter="All", editTasks=false, taskPool=null, sheetKind=null;
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 const pad=n=>String(n).padStart(2,"0");
-const hm=t=>{const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())};
+const hm=t=>new Date(t).toLocaleTimeString(undefined,{hour:"numeric",minute:"2-digit"});
+const hm24=t=>{const d=new Date(t);return pad(d.getHours())+":"+pad(d.getMinutes())};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
 const dayLabel=t=>{const k=dayKey(t),today=dayKey(Date.now()),y=dayKey(Date.now()-864e5);
   return k===today?"Today":k===y?"Yesterday":new Date(t).toLocaleDateString(undefined,{weekday:"short",month:"short",day:"numeric"})};
@@ -219,10 +236,18 @@ function rateFC(v){if(v==null||v==="")return"none";const[lo,hi]=S.settings.fc;if
 function ratePH(v){if(v==null||v==="")return"none";const[lo,hi]=S.settings.ph;if(v<lo-0.2||v>hi+0.2)return"bad";if(v<lo||v>hi)return"warn";return""}
 function rateCC(v){if(v==null||v==="")return"none";const m=S.settings.cc;if(v>m*1.5)return"bad";if(v>m)return"warn";return""}
 function isDue(p){if(p.status!=="open")return false;const r=lastReading(p.id);return!r||Date.now()-r.t>S.settings.checkHrs*36e5}
-function poolAlerts(p){const r=lastReading(p.id),a=[];
-  if(isDue(p))a.push("check due");
-  if(r&&p.status==="open"){if(rateFC(r.fc)==="bad")a.push("chlorine out of range");if(ratePH(r.ph)==="bad")a.push("pH out of range");if(rateCC(r.cc)==="bad")a.push("combined chlorine high")}
+function poolAlerts(p){const r=lastReading(p.id),a=[],s=S.settings;if(p.status!=="open")return a;
+  const add=(lvl,msg)=>{if(lvl==="bad"||lvl==="warn")a.push({lvl,msg})};
+  if(r){const side=(v,x)=>v<x[0]?", below "+x[0]:", above "+x[1];
+    add(rateFC(r.fc),"Chlorine "+r.fc+" ppm"+side(r.fc,s.fc));add(ratePH(r.ph),"pH "+r.ph+side(r.ph,s.ph));add(rateCC(r.cc),"Combined chlorine "+r.cc+" ppm, above "+s.cc)}
+  if(isDue(p))a.push({lvl:"warn",due:true,msg:r?"Test due, last tested "+ago(r.t):"Test due, no readings yet"});
   return a}
+function state(p){
+  if(p.status==="hold")return["hold","On hold","warn"];if(p.status==="maint")return["maint","Maintenance","off"];if(p.status!=="open")return["off","Closed","off"];
+  const a=poolAlerts(p);
+  if(a.some(x=>x.lvl==="bad"))return["bad","Act now","warn"];if(a.some(x=>x.due))return["warn","Test due","warn"];if(a.length)return["warn","Adjust","warn"];
+  return["ok","OK","ok"]}
+const badge=p=>{const s=state(p);return`<span class="badge2 ${s[0]}">${ic(s[2])}${s[1]}</span>`};
 
 /* ---------- weather hold ---------- */
 function holdLeft(){if(!S.hold)return 0;return Math.max(0,S.hold.strike+S.settings.holdMin*6e4-Date.now())}
@@ -245,37 +270,43 @@ function endHold(){
 function addLog(poolId,type,text){S.log.push({id:uid(),pool:poolId,t:Date.now(),type,text,by:S.settings.initials||""})}
 
 /* ---------- views ---------- */
+function metric(label,v,unit,cls,pct){return`<span class="m"><span class="l">${label}</span><span class="v">${v==null||v===""?"–":esc(v)+unit}</span><span class="bar ${cls}"><i style="width:${v==null||v===""?0:Math.max(6,Math.min(100,pct))}%"></i></span></span>`}
+function poolCard(p){const r=lastReading(p.id)||{},t=temp(r),s=S.settings;
+  return`<button class="pc ${p.status==="open"?"":"idle"}" data-pool="${esc(p.id)}"><img src="${photo(p.id)}" alt="">
+    <span class="b"><span class="row1"><span class="t"><span class="pn">${esc(p.name)}</span><span class="pk">${esc(p.kind)}</span></span>${badge(p)}</span>
+    <span class="ms">${metric("pH",r.ph,"",ratePH(r.ph),(r.ph-6.8)/1.4*100)}${metric("Chlorine",r.fc," <small>ppm</small>",rateFC(r.fc),r.fc/(s.fc[1]*1.4)*100)}${metric("Temp",t,"°"+s.unit,"plain",((s.unit==="F"?(t-32)*5/9:t)-15)/22*100)}</span></span></button>`}
 function vBoard(){
-  const open=S.pools.filter(p=>p.status==="open").length;
-  const counts={};S.pools.forEach(p=>counts[p.status]=(counts[p.status]||0)+1);
-  const parts=[];if(counts.closed)parts.push(counts.closed+" closed");if(counts.maint)parts.push(counts.maint+" in maintenance");if(counts.hold)parts.push(counts.hold+" on weather hold");
-  const alerts=S.pools.map(p=>[p,poolAlerts(p)]).filter(x=>x[1].length);
-  let h=`<div class="top"><h1 class="brand">PoolCommand</h1><div class="clock" id="clock">${hm(Date.now())}</div></div>
-  <p class="summary"><b>${open} of 7 pools open</b>${parts.length?", "+parts.join(", "):""}.${alerts.length?` <span class="due">${alerts.length} need${alerts.length===1?"s":""} attention.</span>`:""}</p>`;
+  const ok=S.pools.filter(p=>state(p)[0]==="ok").length,n=S.pools.length,al=S.pools.some(p=>poolAlerts(p).length);
+  const newest=S.readings.reduce((m,r)=>Math.max(m,r.t),0);
+  let h=`<header class="head">${ic("wave","logo")}<div class="t"><h1>PoolCommand</h1><p>Pool Health Dashboard<br><span id="clock">${stamp()}</span></p></div>
+    <button class="round" data-tab="alerts" aria-label="Alerts">${ic("bell")}${al?'<span class="dot"></span>':""}</button>
+    <button class="round" data-tab="more" aria-label="Settings"><img src="${photo(S.pools[0].id)}" alt=""></button></header>`;
+  if(update)h+=`<div class="upbar"><span>A newer PoolCommand is ready (${esc(update.label)}).</span><button class="btn small" data-act="update">Update</button><button class="x" data-act="noupdate" aria-label="Not now">×</button></div>`;
   if(S.hold){
     const left=holdLeft(),done=left===0;
     h+=`<div class="hold-on ${done?"hold-done":""}"><div class="hold-in">
-      <div class="muted">${done?"Clear to reopen":"Weather hold. Pools reopen in"}</div>
+      <div class="muted">${done?"Clear to reopen":"Weather hold. Pools can reopen in"}</div>
       <div class="count" id="holdcount">${fmtLeft(left)}</div>
       <p>Last strike at ${hm(S.hold.strike)}${S.hold.strikes>1?" ("+S.hold.strikes+" strikes)":""}. Clock is ${S.settings.holdMin} minutes from the last strike.</p>
-      <div class="row"><button class="btn warn" data-act="strike">Strike again</button><button class="btn ${done?"":"ghost"}" data-act="endhold">End hold and reopen</button></div>
+      <div class="row"><button class="btn warn" data-act="strike">Strike again</button><button class="btn ghost" data-act="endhold">End hold and reopen</button></div>
     </div></div>`;
-  }else{
-    h+=`<div class="holdbar"><p>Thunder or lightning? Clear every open pool and start a ${S.settings.holdMin}-minute clock.</p><button class="btn warn" data-act="hold">Weather hold</button></div>`;
   }
-  h+=`<div class="rack">`+S.pools.map(p=>{
-    const r=lastReading(p.id),due=isDue(p),cold=p.status!=="open";
-    const fc=r&&r.fc!==""&&r.fc!=null?r.fc:null, ph=r&&r.ph!==""&&r.ph!=null?r.ph:null;
-    return `<button class="strip s-${p.status} ${cold?"cold":""}" data-pool="${p.id}" aria-label="${esc(p.name)}, ${STATUS[p.status]}">
-      <span class="edge"></span>
-      <span class="cell"><span class="call">${esc(p.name)}</span><span class="stat">${STATUS[p.status]}</span></span>
-      <span class="cell"><span class="k">Chlorine</span><span class="v ${rateFC(fc)}">${fc==null?"—":fc}</span></span>
-      <span class="cell"><span class="k">pH</span><span class="v ${ratePH(ph)}">${ph==null?"—":ph}</span></span>
-      <span class="cell"><span class="k">Checked</span><span class="v ${r?"":"none"} ${due?"bad":""}" style="font-size:1.05rem">${r?hm(r.t):"Never"}</span>${due?'<span class="k due">Due</span>':""}</span>
-    </button>`}).join("")+`</div>
-  <div class="legend"><span><i style="background:var(--go)"></i>Open</span><span><i style="background:var(--stop)"></i>Closed</span><span><i style="background:var(--maint)"></i>Maintenance</span><span><i style="background:repeating-linear-gradient(180deg,var(--hold) 0 4px,#1B1300 4px 8px)"></i>Weather hold</span></div>
-  <p class="foot">Tap a pool to log a reading, change its status or record a part.</p>`;
-  return h;
+  h+=`<div class="sum"><span class="drop">${ic("drop")}</span><div class="t"><b>${n} Pools</b><span>${ok} of ${n} operating normally</span></div>
+    <button class="pill" data-tab="pools">View All${ic("go")}</button><div class="segs" aria-hidden="true">${S.pools.map(p=>`<i class="${state(p)[0]}"></i>`).join("")}</div></div>`;
+  return h+S.pools.map(poolCard).join("")+`<button class="upd" data-act="refresh">${newest?"Last reading "+ago(newest):"Tap a pool to log its first reading"}${ic("sync")}</button>`;
+}
+function stamp(){const d=new Date();return d.toLocaleDateString(undefined,{weekday:"short",month:"long",day:"numeric"})+" • "+hm(d)}
+const statusSeg=p=>p.status==="hold"?'<p class="muted" style="margin:0">On weather hold. End the hold from Home to reopen.</p>':
+  `<div class="seg" role="group" aria-label="${esc(p.name)} status">${["open","closed","maint"].map(s=>`<button data-s="${s}" data-status="${s}" data-pid="${esc(p.id)}" aria-pressed="${p.status===s}">${STATUS[s]}</button>`).join("")}</div>`;
+function vPools(){
+  return`<h2>Pools</h2><p class="summary">Open or close pools here. Tap a name for readings and parts.</p>`+S.pools.map(p=>{const r=lastReading(p.id);
+    return`<div class="card" style="padding:10px"><button data-pool="${esc(p.id)}" style="all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:12px;align-items:center;width:100%;margin-bottom:10px"><img src="${photo(p.id)}" alt="" style="width:60px;height:48px;object-fit:cover;border-radius:8px"><span style="flex:1;min-width:0"><span class="pn">${esc(p.name)}</span><span class="pk">${r?"Tested "+ago(r.t):"Never tested"}</span></span>${badge(p)}</button>${statusSeg(p)}</div>`}).join("");
+}
+function vAlerts(){
+  const seg=`<div class="seg two" role="group" aria-label="View">${[["alerts","Needs attention"],["log","Shift log"]].map(([k,l])=>`<button data-view="${k}" aria-pressed="${alertView===k}">${l}</button>`).join("")}</div>`;
+  if(alertView==="log")return`<div class="top"><h2>Alerts</h2><button class="btn small" data-act="newlog">Add entry</button></div>`+seg+vLog();
+  const a=[];S.pools.forEach(p=>poolAlerts(p).forEach(x=>a.push([p,x])));a.sort((x,y)=>(x[1].lvl==="bad"?0:1)-(y[1].lvl==="bad"?0:1));
+  return`<div class="top" style="min-height:44px"><h2>Alerts</h2></div>`+seg+(a.length?a.map(([p,x])=>`<button class="al ${x.lvl}" data-pool="${esc(p.id)}">${ic("warn")}<span class="t"><b>${esc(p.name)}</b><span>${esc(x.msg)}</span></span>${ic("go","go")}</button>`).join(""):`<p class="empty">Nothing needs attention. Open pools show up here when a reading is out of range or a test is due.</p>`)
 }
 function fmtLeft(ms){const s=Math.ceil(ms/1000);return pad(Math.floor(s/60))+":"+pad(s%60)}
 
@@ -286,8 +317,7 @@ function vLog(){
   S.parts.forEach(x=>items.push({t:x.t,pool:x.pool,what:"Part replaced",txt:x.part+(x.note?"\n"+x.note:""),by:x.by}));
   const kinds=["All","Reading","Part replaced",...LOGTYPES];
   const list=items.filter(i=>logFilter==="All"||i.what===logFilter).sort((a,b)=>b.t-a.t).slice(0,300);
-  let h=`<div class="top"><h2 style="margin:0">Shift log</h2><button class="btn small" data-act="newlog">Add entry</button></div>
-  <div class="chips">${kinds.map(k=>`<button class="chip" data-filter="${esc(k)}" aria-pressed="${k===logFilter}">${esc(k)}</button>`).join("")}</div>`;
+  let h=`  <div class="chips">${kinds.map(k=>`<button class="chip" data-filter="${esc(k)}" aria-pressed="${k===logFilter}">${esc(k)}</button>`).join("")}</div>`;
   if(!list.length)return h+`<p class="empty">Nothing logged yet. Readings, parts and notes you add show up here, newest first.</p>`;
   let day="";h+=`<div class="feed">`;
   list.forEach(i=>{const d=dayLabel(i.t);if(d!==day){day=d;h+=`<h3>${esc(d)}</h3>`}
@@ -295,13 +325,17 @@ function vLog(){
     h+=`<div class="entry"><time>${hm(i.t)}</time><div class="what">${esc(i.what)}${p?`<span class="tag">${esc(p.name)}</span>`:""}${i.red?'<span class="tag red">Flag</span>':""}${i.by?`<span class="tag">${esc(i.by)}</span>`:""}</div><div class="txt">${esc(i.txt)}</div></div>`});
   return h+`</div>`;
 }
-function fmtReading(r){const a=[];if(r.fc!==""&&r.fc!=null)a.push("FC "+r.fc);if(r.cc!==""&&r.cc!=null)a.push("CC "+r.cc);if(r.ph!==""&&r.ph!=null)a.push("pH "+r.ph);if(r.temp!==""&&r.temp!=null)a.push(r.temp+"°");return a.join(", ")+(r.note?"\n"+r.note:"")}
+function fmtReading(r){const a=[];if(r.fc!==""&&r.fc!=null)a.push("FC "+r.fc);if(r.cc!==""&&r.cc!=null)a.push("CC "+r.cc);if(r.ph!==""&&r.ph!=null)a.push("pH "+r.ph);if(r.temp!==""&&r.temp!=null)a.push(temp(r)+"°"+S.settings.unit);return a.join(", ")+(r.note?"\n"+r.note:"")}
 function poolReadingBad(r){return rateFC(r.fc)==="bad"||ratePH(r.ph)==="bad"||rateCC(r.cc)==="bad"}
 
+const st0=()=>S.settings;
 function vTasks(){
   const today=dayKey(Date.now()),done=S.tasks.done[today]||{},n=S.tasks.items.length;
-  let h=`<div class="top"><h2 style="margin:0">Opening checks</h2><button class="btn small ghost" data-act="edittasks">${editTasks?"Done":"Edit list"}</button></div>
-  <p class="summary">${new Date().toLocaleDateString(undefined,{weekday:"long",month:"long",day:"numeric"})}. Checks reset each morning.</p>`;
+  const open=S.pools.filter(p=>p.status==="open").map(p=>{const r=lastReading(p.id);return[p,r?r.t+st0().checkHrs*36e5:0]}).sort((a,b)=>a[1]-b[1]);
+  let h=editTasks?"":`<h2>Schedule</h2><h3 style="margin:0 0 6px">Next water tests</h3>`+(open.length?open.map(([p,t])=>{const late=t<Date.now();
+    return`<button class="al ${late?"warn":"ok"}" data-pool="${esc(p.id)}">${ic("drop")}<span class="t"><b>${esc(p.name)}</b><span>${!t?"Due now, no readings yet":late?"Was due "+(dayKey(t)===dayKey(Date.now())?"at "+hm(t):dayLabel(t)):"Due at "+hm(t)}</span></span>${ic("go","go")}</button>`}).join(""):`<p class="empty" style="padding-top:0">No pools are open. Open pools are listed here by when their next test is due.</p>`);
+  h+=`<div class="top" style="margin-top:20px"><h3 style="margin:0">Opening checks</h3><button class="btn small ghost" data-act="edittasks">${editTasks?"Done":"Edit list"}</button></div>
+  <p class="summary">Checks reset each morning.</p>`;
   if(editTasks){
     h+=`<div class="card">${S.tasks.items.map((t,i)=>`<div class="check"><span>${esc(t)}</span><button class="del" data-deltask="${i}" aria-label="Remove ${esc(t)}">×</button></div>`).join("")}
     <div class="check"><input id="newtask" placeholder="Add a check" style="width:auto;flex:1;height:48px;min-height:48px"><button class="btn small" data-act="addtask">Add</button></div></div>`;
@@ -309,7 +343,7 @@ function vTasks(){
   }
   S.pools.forEach(p=>{const d=done[p.id]||[],c=d.length,openNow=taskPool===p.id;
     h+=`<div class="card"><button data-taskpool="${p.id}" style="all:unset;display:block;width:100%;cursor:pointer" aria-expanded="${openNow}">
-      <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="call" style="font-size:1.35rem">${esc(p.name)}</span><span class="num muted">${c} of ${n}</span></div>
+      <div style="display:flex;justify-content:space-between;align-items:baseline"><span class="pn">${esc(p.name)}</span><span class="num muted">${c} of ${n}</span></div>
       <div class="prog"><i style="width:${n?c/n*100:0}%"></i></div></button>
       ${openNow?S.tasks.items.map((t,i)=>`<label class="check" style="color:var(--ink);font-size:1rem;margin:0"><input type="checkbox" data-task="${p.id}:${i}" ${d.includes(i)?"checked":""}><span>${esc(t)}</span></label>`).join(""):""}
     </div>`});
@@ -319,10 +353,11 @@ function vTasks(){
 function vMore(){
   const st=S.settings;
   const ver=bridge()&&bridge().version?bridge().version():"web";
-  return `<h2>Settings and data</h2>
-  <div class="card"><h3 style="margin-top:0">Your initials</h3><p class="muted" style="margin-top:0">Added to everything you log, so the shift record shows who did what.</p>
+  return `<h2>Settings</h2>
+  <div class="card"><h3 style="margin:0 0 6px">Your initials</h3><p class="muted" style="margin-top:0">Added to everything you log, so the shift record shows who did what.</p>
     <input id="initials" maxlength="6" value="${esc(st.initials)}" placeholder="e.g. DC" autocapitalize="characters"></div>
-  <div class="card"><h3 style="margin-top:0">Ranges</h3><p class="muted" style="margin-top:0">Set these to match your local health code. Values outside them are flagged on the board.</p>
+  <div class="card"><h3 style="margin:0 0 6px">Temperature</h3><div class="seg two" style="margin:0;background:var(--bg)" role="group" aria-label="Temperature unit">${["F","C"].map(u=>`<button data-unit="${u}" aria-pressed="${st.unit===u}">°${u}</button>`).join("")}</div></div>
+  <div class="card"><h3 style="margin:0 0 6px">Ranges</h3><p class="muted" style="margin-top:0">Set these to match your local health code. Values outside them are flagged on Home and in Alerts.</p>
     <div class="grid2"><div class="field"><label for="fclo">Free chlorine low (ppm)</label><input id="fclo" type="number" step="0.1" inputmode="decimal" value="${st.fc[0]}"></div>
     <div class="field"><label for="fchi">Free chlorine high (ppm)</label><input id="fchi" type="number" step="0.1" inputmode="decimal" value="${st.fc[1]}"></div>
     <div class="field"><label for="phlo">pH low</label><input id="phlo" type="number" step="0.1" inputmode="decimal" value="${st.ph[0]}"></div>
@@ -331,11 +366,12 @@ function vMore(){
     <div class="field"><label for="chk">Test every (hours)</label><input id="chk" type="number" step="0.5" inputmode="decimal" value="${st.checkHrs}"></div>
     <div class="field"><label for="holdm">Weather hold (minutes)</label><input id="holdm" type="number" step="1" inputmode="numeric" value="${st.holdMin}"></div></div>
     <button class="btn" data-act="savesettings">Save settings</button></div>
-  <div class="card"><h3 style="margin-top:0">Export</h3><p class="muted" style="margin-top:0">Send readings as a spreadsheet file, or back up everything so you can restore it on another phone.</p>
+  <div class="card"><h3 style="margin:0 0 6px">Export</h3><p class="muted" style="margin-top:0">Send readings as a spreadsheet file, or back up everything so you can restore it on another phone. Pool photos are not included.</p>
     <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" data-act="csv">Share readings (CSV)</button><button class="btn ghost" data-act="backup">Share full backup</button><button class="btn ghost" data-act="restore">Restore backup</button></div></div>
-  <div class="card"><h3 style="margin-top:0">Start over</h3><p class="muted" style="margin-top:0">Erases every reading, log entry and part on this phone. Share a backup first.</p>
+  <div class="card"><h3 style="margin:0 0 6px">Start over</h3><p class="muted" style="margin-top:0">Erases every reading, log entry, part and pool photo on this phone. Share a backup first.</p>
     <button class="btn danger" data-act="wipe">Erase all data</button></div>
-  <p class="foot">PoolCommand ${esc(ver)}. Data is stored on this phone only.</p>`;
+  ${bridge()&&bridge().build?`<button class="btn ghost" style="width:100%" data-act="checkupdate">Check for update</button>`:""}
+  <p class="foot">PoolCommand ${esc(ver)}${bridge()&&bridge().build?" (build "+bridge().build()+")":""}. Data is stored on this phone only.</p>`;
 }
 
 /* ---------- pool sheet ---------- */
@@ -353,16 +389,16 @@ function sheetPool(p){
   const last=rs.slice(-12), parts=S.parts.filter(x=>x.pool===p.id).sort((a,b)=>b.t-a.t);
   const fcs=last.map(r=>parseFloat(r.fc)).filter(v=>!isNaN(v)), phs=last.map(r=>parseFloat(r.ph)).filter(v=>!isNaN(v));
   const alerts=poolAlerts(p);
-  return `<div class="grab"></div><div class="sheet-head"><h2>${esc(p.name)}</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
-  ${p.status==="hold"?`<p class="card" style="margin-top:0">On weather hold. End the hold from the board to reopen.</p>`:
-  `<div class="seg" role="group" aria-label="Status">${["open","closed","maint"].map(s=>`<button data-s="${s}" data-status="${s}" aria-pressed="${p.status===s}">${STATUS[s]}</button>`).join("")}</div>`}
-  ${alerts.length?`<p class="due" style="margin:12px 2px 0">Needs attention: ${esc(alerts.join(", "))}.</p>`:""}
+  return `<div class="grab"></div><div class="sheet-head"><div><h2>${esc(p.name)}</h2><span class="pk">${esc(p.kind)}</span></div><button class="x" data-act="close" aria-label="Close">×</button></div>
+  <img class="hero" src="${photo(p.id,true)}" alt="">
+  ${statusSeg(p)}
+  ${alerts.map(a=>`<p style="margin:10px 2px 0;font-weight:500;color:var(--${a.lvl==="bad"?"stop":"hold"})">${esc(a.msg)}</p>`).join("")}
   <h3>Log a reading</h3>
   <div class="grid4">
     <div><label for="r-fc">Free Cl</label><input id="r-fc" type="number" step="0.1" inputmode="decimal"></div>
     <div><label for="r-cc">Comb. Cl</label><input id="r-cc" type="number" step="0.1" inputmode="decimal"></div>
     <div><label for="r-ph">pH</label><input id="r-ph" type="number" step="0.1" inputmode="decimal"></div>
-    <div><label for="r-t">Temp °</label><input id="r-t" type="number" step="1" inputmode="decimal"></div>
+    <div><label for="r-t">Temp °${S.settings.unit}</label><input id="r-t" type="number" step="1" inputmode="decimal"></div>
   </div>
   <div class="field" style="margin-top:8px"><input id="r-note" placeholder="Note (optional)"></div>
   <button class="btn" style="width:100%" data-act="savereading">Save reading</button>
@@ -370,14 +406,24 @@ function sheetPool(p){
     ${fcs.length>1?`<div class="k">Free chlorine, shaded band is your range</div>${spark(fcs,S.settings.fc[0],S.settings.fc[1])}`:""}
     ${phs.length>1?`<div class="k" style="margin-top:6px">pH</div>${spark(phs,S.settings.ph[0],S.settings.ph[1])}`:""}
     <table class="hist"><thead><tr><th>When</th><th>FC</th><th>CC</th><th>pH</th><th>Temp</th></tr></thead><tbody>
-    ${last.slice().reverse().slice(0,8).map(r=>`<tr><td>${dayKey(r.t)===dayKey(Date.now())?hm(r.t):esc(dayLabel(r.t))+" "+hm(r.t)}</td><td class="${rateFC(r.fc)==="bad"?"due":""}">${esc(r.fc)}</td><td>${esc(r.cc)}</td><td class="${ratePH(r.ph)==="bad"?"due":""}">${esc(r.ph)}</td><td>${esc(r.temp)}</td></tr>`).join("")}
+    ${last.slice().reverse().slice(0,8).map(r=>`<tr><td>${dayKey(r.t)===dayKey(Date.now())?hm(r.t):esc(dayLabel(r.t))+" "+hm(r.t)}</td><td class="${rateFC(r.fc)==="bad"?"due":""}">${esc(r.fc)}</td><td>${esc(r.cc)}</td><td class="${ratePH(r.ph)==="bad"?"due":""}">${esc(r.ph)}</td><td>${temp(r)==null?"":temp(r)+"°"}</td></tr>`).join("")}
     </tbody></table>`:""}
   <h3>Part replaced</h3>
   <div class="field"><input id="p-part" placeholder="Part, e.g. Pump 2 shaft seal"></div>
   <div class="field"><input id="p-note" placeholder="Note, e.g. vendor, cost, why (optional)"></div>
   <button class="btn ghost" style="width:100%" data-act="savepart">Log part</button>
   ${parts.length?`<div style="margin-top:10px">${parts.slice(0,6).map(x=>`<div class="check" style="display:block"><b>${esc(x.part)}</b> <span class="muted num">${esc(dayLabel(x.t))}, ${hm(x.t)}</span>${x.note?`<div class="muted">${esc(x.note)}</div>`:""}</div>`).join("")}</div>`:""}
+  <h3>Photo and description</h3>
+  <div class="field"><label for="p-kind">Description</label><input id="p-kind" value="${esc(p.kind)}" maxlength="40"></div>
+  <input id="p-photo" type="file" accept="image/*" hidden>
+  <button class="btn ghost" style="width:100%" data-act="pickphoto">Use my own photo</button>
   `;
+}
+function sheetAdd(){
+  return `<div class="grab"></div><div class="sheet-head"><h2>Add</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
+  ${S.hold?`<p class="muted" style="margin:0">Weather hold is running. Manage it from Home.</p>`:`<button class="btn warn" style="width:100%" data-act="hold">Start weather hold</button><p class="k" style="margin:6px 2px 0">Clears every open pool and starts a ${S.settings.holdMin}-minute clock.</p>`}
+  <h3>Reading or part for</h3><div class="pick">${S.pools.map(p=>`<button data-pool="${esc(p.id)}"><img src="${photo(p.id)}" alt="">${esc(p.name)}</button>`).join("")}</div>
+  <h3>Shift log</h3><button class="btn ghost" style="width:100%" data-act="newlog">Add log entry</button>`;
 }
 function sheetNewLog(){
   return `<div class="grab"></div><div class="sheet-head"><h2>Add entry</h2><button class="x" data-act="close" aria-label="Close">×</button></div>
@@ -392,9 +438,10 @@ function sheetRestore(){
   <div class="field"><textarea id="rs-text" style="min-height:160px" placeholder='{"v":1, ...}'></textarea></div>
   <button class="btn danger" style="width:100%" data-act="dorestore">Replace data with this backup</button>`;
 }
-function openSheet(kind,id){sheetKind=kind;openPool=id||null;drawSheet();$("#sheet").classList.add("on");$("#scrim").classList.add("on")}
+function openSheet(kind,id){sheetKind=kind;openPool=id||null;drawSheet();$("#sheet").scrollTop=0;$("#sheet").classList.add("on");$("#scrim").classList.add("on")}
 function drawSheet(){const s=$("#sheet");
   if(sheetKind==="pool")s.innerHTML=sheetPool(pool(openPool));
+  else if(sheetKind==="add")s.innerHTML=sheetAdd();
   else if(sheetKind==="log")s.innerHTML=sheetNewLog();
   else if(sheetKind==="restore")s.innerHTML=sheetRestore()}
 function closeSheet(){$("#sheet").classList.remove("on");$("#scrim").classList.remove("on");sheetKind=null;openPool=null}
@@ -402,13 +449,10 @@ window.pcBack=function(){if(sheetKind){closeSheet();return true}if(tab!=="board"
 
 /* ---------- render ---------- */
 function render(){
-  const v={board:vBoard,log:vLog,tasks:vTasks,more:vMore}[tab];
-  $("#app").innerHTML=v();
-  const due=S.pools.filter(p=>poolAlerts(p).length).length;
-  const today=dayKey(Date.now()),done=S.tasks.done[today]||{};
-  const left=S.pools.filter(p=>p.status==="open"&&(done[p.id]||[]).length<S.tasks.items.length).length;
-  $("#tabs").innerHTML=[["board","Board",due],["log","Log",0],["tasks","Checks",left],["more","More",0]]
-    .map(([k,l,b])=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':""}>${l}${b?`<span class="badge">${b}</span>`:""}</button>`).join("");
+  $("#app").innerHTML={board:vBoard,pools:vPools,tasks:vTasks,alerts:vAlerts,more:vMore}[tab]();
+  const al=S.pools.some(p=>poolAlerts(p).length);
+  const b=(k,l,i,d)=>`<button data-tab="${k}" ${tab===k?'aria-current="page"':""}>${ic(i)}${l}${d?'<span class="dot"></span>':""}</button>`;
+  $("#tabs").innerHTML=b("board","Home","home")+b("pools","Pools","drop")+`<button class="plus" data-act="add" aria-label="Add"><span>${ic("plus")}</span></button>`+b("tasks","Schedule","cal")+b("alerts","Alerts","bell",al)+b("more","Settings","gear");
   if(sheetKind)drawSheet();
 }
 function num(id){const v=$(id).value.trim();return v===""?"":parseFloat(v)}
@@ -422,16 +466,24 @@ document.addEventListener("click",e=>{
   if(d.filter){logFilter=d.filter;render();return}
   if(d.taskpool){taskPool=taskPool===d.taskpool?null:d.taskpool;render();return}
   if(d.deltask!=null){S.tasks.items.splice(+d.deltask,1);S.tasks.done={};save();render();return}
-  if(d.status){const p=pool(openPool);if(p.status!==d.status){addLog(p.id,"Note",p.name+" set to "+STATUS[d.status]+".");p.status=d.status;save();render();buzz(30)}return}
+  if(d.view){alertView=d.view;render();return}
+  if(d.unit){S.settings.unit=d.unit;save();render();return}
+  if(d.status){const p=pool(d.pid);if(p.status!==d.status){addLog(p.id,"Note",p.name+" set to "+STATUS[d.status]+".");p.status=d.status;save();render();buzz(30)}return}
   switch(d.act){
     case"close":closeSheet();break;
-    case"hold":startHold();break;
+    case"hold":closeSheet();tab="board";startHold();window.scrollTo(0,0);break;
+    case"add":openSheet("add");break;
+    case"update":bridge().openUpdate(update.url);toast("When it has downloaded, open it and tap Install.");break;
+    case"noupdate":update=null;render();break;
+    case"checkupdate":checkUpdate(true);break;
+    case"refresh":render();toast("Up to date.");break;
+    case"pickphoto":$("#p-photo").click();break;
     case"strike":strikeAgain();break;
     case"endhold":
       if(holdLeft()>0&&!confirm("The clock hasn't run out. End the hold and reopen anyway?"))break;
       endHold();break;
     case"savereading":{
-      const r={id:uid(),pool:openPool,t:Date.now(),fc:num("#r-fc"),cc:num("#r-cc"),ph:num("#r-ph"),temp:num("#r-t"),note:$("#r-note").value.trim(),by:S.settings.initials||""};
+      const r={id:uid(),pool:openPool,t:Date.now(),fc:num("#r-fc"),cc:num("#r-cc"),ph:num("#r-ph"),temp:num("#r-t"),u:S.settings.unit,note:$("#r-note").value.trim(),by:S.settings.initials||""};
       if(r.fc===""&&r.cc===""&&r.ph===""&&r.temp===""){toast("Enter at least one value.");break}
       S.readings.push(r);save();render();buzz(30);
       toast(poolReadingBad(r)?"Saved. A value is out of range.":"Reading saved.");break}
@@ -455,9 +507,9 @@ document.addEventListener("click",e=>{
     case"dorestore":{
       try{const n=JSON.parse($("#rs-text").value);if(!n||n.v!==1||!Array.isArray(n.pools))throw 0;
         if(!confirm("Replace all data on this phone with this backup?"))break;
-        S=n;save();closeSheet();render();toast("Backup restored.")}catch(err){toast("That text isn't a PoolCommand backup.")}break}
+        S=n;upgrade();save();closeSheet();render();toast("Backup restored.")}catch(err){toast("That text isn't a PoolCommand backup.")}break}
     case"wipe":
-      if(confirm("Erase every reading, log entry and part? This can't be undone.")){S=fresh();save();render();toast("All data erased.")}break;
+      if(confirm("Erase every reading, log entry, part and photo? This can't be undone.")){S=fresh();upgrade();S.pools.forEach(p=>{try{localStorage.removeItem(PH+p.id)}catch(e){}});save();render();toast("All data erased.")}break;
   }
 });
 document.addEventListener("change",e=>{
@@ -467,15 +519,25 @@ document.addEventListener("change",e=>{
     const idx=+i;if(t.checked){if(!a.includes(idx))a.push(idx)}else a.splice(a.indexOf(idx),1);
     for(const d in S.tasks.done)if(d!==k)delete S.tasks.done[d];
     save();render();buzz(15)}
+  if(t.id==="p-kind"){pool(openPool).kind=t.value.trim();save();render()}
+  if(t.id==="p-photo"&&t.files[0])usePhoto(openPool,t.files[0]);
   if(t.id==="initials"){S.settings.initials=t.value.trim().toUpperCase();save()}
 });
 document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.id==="newtask")$('[data-act="addtask"]').click();if(e.key==="Escape"&&sheetKind)closeSheet()});
 $("#scrim").addEventListener("click",closeSheet);
 
+function usePhoto(id,file){
+  const fail=()=>toast("That photo couldn't be used. Try another one."),fr=new FileReader(),im=new Image();
+  fr.onerror=im.onerror=fail;fr.onload=()=>{im.src=fr.result};
+  im.onload=()=>{const k=Math.min(1,900/im.width),c=document.createElement("canvas");c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+    c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+    try{localStorage.setItem(PH+id,c.toDataURL("image/jpeg",.8));render();toast("Photo updated.")}catch(e){fail()}};
+  fr.readAsDataURL(file);
+}
 function csv(){
   const q=v=>{v=String(v==null?"":v);return/[",\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const rows=[["date","time","pool","free_chlorine","combined_chlorine","ph","temp","note","initials"]];
-  S.readings.slice().sort((a,b)=>a.t-b.t).forEach(r=>rows.push([dayKey(r.t),hm(r.t),(pool(r.pool)||{}).name,r.fc,r.cc,r.ph,r.temp,r.note,r.by]));
+  const rows=[["date","time","pool","free_chlorine","combined_chlorine","ph","temp_"+S.settings.unit.toLowerCase(),"note","initials"]];
+  S.readings.slice().sort((a,b)=>a.t-b.t).forEach(r=>rows.push([dayKey(r.t),hm24(r.t),(pool(r.pool)||{}).name,r.fc,r.cc,r.ph,temp(r),r.note,r.by]));
   return rows.map(r=>r.map(q).join(",")).join("\n");
 }
 function share(title,text){
@@ -486,12 +548,30 @@ function share(title,text){
   toast("Sharing isn't available here.");
 }
 
+/* ---------- updates: same way Park Universe does it ---------- */
+const REL="https://api.github.com/repos/bombarules/PoolCommand/releases/latest",UPK="poolcommand.updatecheck";
+function checkUpdate(manual){
+  const b=bridge();if(!b||!b.build||!b.openUpdate)return;
+  let last=0;try{last=+localStorage.getItem(UPK)||0}catch(e){}
+  if(!manual&&Date.now()-last<6*36e5)return;
+  if(manual)toast("Checking for a newer version.");
+  fetch(REL,{headers:{Accept:"application/vnd.github+json"}}).then(r=>{if(!r.ok)throw 0;return r.json()}).then(rel=>{
+    try{localStorage.setItem(UPK,Date.now())}catch(e){}
+    const m=/^v([\d.]+)-b(\d+)$/.exec(rel.tag_name||""),apk=(rel.assets||[]).find(a=>a.name==="PoolCommand.apk");
+    if(m&&apk&&+m[2]>b.build()){update={label:m[1]+", build "+m[2],url:apk.browser_download_url};
+      if(manual){tab="board";render();window.scrollTo(0,0)}else if(tab==="board"&&!sheetKind)render()}
+    else if(manual)toast("You have the newest version.")
+  }).catch(()=>{if(manual)toast("Couldn't check. Try again when you have signal.")});
+}
+setTimeout(()=>checkUpdate(false),3000);
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)checkUpdate(false)});
+
 /* ---------- tick: clock, hold countdown ---------- */
 setInterval(()=>{
-  const c=$("#clock");if(c)c.textContent=hm(Date.now());
+  const c=$("#clock");if(c)c.textContent=stamp();
   if(S.hold){const left=holdLeft(),el=$("#holdcount");
     if(el)el.textContent=fmtLeft(left);
-    if(left===0&&!S.hold.notified){S.hold.notified=true;save();buzz([400,150,400,150,400]);toast("Hold clock finished. Clear to reopen.");render()}}
+    if(left===0&&!S.hold.notified){S.hold.notified=true;save();buzz([400,150,400,150,400]);toast("Hold clock finished. Clear to reopen.");if(tab==="board"&&!sheetKind)render()}}
 },1000);
 let lastMin=new Date().getMinutes();
 setInterval(()=>{const m=new Date().getMinutes();if(m!==lastMin){lastMin=m;if(tab==="board"&&!sheetKind)render()}},5000);

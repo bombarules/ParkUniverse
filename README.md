@@ -768,6 +768,12 @@ Menu ⋮ → **Offline map…** (also a tile under **Work**).
 - Files: `OfflineTiles.java` (saving and serving the map pieces), `offline.js` (the screen), `glyphs/` (label font,
   Open Sans, Apache 2.0). The web version shows the screen but can't save the map; that needs the phone app.
 
+## New PoolCommand (v2.45)
+- The built-in PoolCommand has the new navy and gold look: a photo card for each pool, plus Pools, Schedule, Alerts and Settings tabs.
+  Readings, parts and logs already saved in Park Universe carry over.
+- It is the page from the PoolCommand repo (2.2) with the link that opens straight to a pool. Files: `apps/pool-command.html` and
+  `apps/pool-command/` (photos and font). It keeps its own data, separate from the standalone PoolCommand app.
+
 ## Park Pool Check on the phone
 The T-Deck's Park Check and Pool Check as a phone web app: `https://bombarules.github.io/ParkUniverse/parkpoolcheck/`
 (folder `Orbit/app/src/main/assets/parkpoolcheck/`, published by the same Pages job as the web map).
