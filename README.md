@@ -793,3 +793,14 @@ Open it on the phone, Add to Home Screen, allow Location. Data stays on that pho
 - Items saved from a WAAS fix get `props.fix = "waas"`, the same as T-Deck marks, so their card shows "GPS ±m · WAAS".
 - Not in the Android app (no Web Serial there); phones keep using their own GPS. Code: `assets/usbgps.js`.
 
+## Handheld layout and keyboard shortcuts (v2.46)
+- **Handheld layout** turns on by itself on short, wide screens (a UMPC like the UB02 at 115% scaling, a phone held
+  sideways): the dock becomes a slim row, the round buttons shrink, and the ⋮ menu, park card, Places, Work and Assets
+  open as side panels so the map stays visible. Menu ⋮ → **Layout** switches it: Handheld when it fits / Handheld / Standard.
+  **H** hides the dock and buttons for a full-screen map (tap ▴ or press H to bring them back).
+- **Keyboard shortcuts** (when you're not typing in a box): `/` search, `M` menu, `P` Places, `F` Fly over, `A` Assets,
+  `W` Work, `L` Live, `1`–`6` dock buttons, `D` What's due, `S` Storm, `T` QR tags, `G` USB GPS, `C` my location,
+  `V` whole community, arrows move the map (Shift = farther), `+`/`−` zoom, `H` hide bars, `Esc` close, `?` the list.
+  In the menu and lists ↑/↓ move between items and Enter opens one; ↓ from the search box goes into the results.
+- Code: `assets/handheld.js`.
+
