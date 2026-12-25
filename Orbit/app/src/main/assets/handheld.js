@@ -24,7 +24,8 @@
   var css = document.createElement("style");
   css.textContent = [
     /* slim dock: icon and label side by side */
-    "html.hh .dock{bottom:8px!important;padding:4px;gap:2px;border-radius:18px;width:auto;max-width:calc(100% - 16px)}",
+    /* the bar stays above the Mapbox logo and credits, which must stay visible */
+    "html.hh .dock{bottom:25px!important;padding:4px;gap:2px;border-radius:18px;width:auto;max-width:calc(100% - 16px)}",
     "html.hh .dock button{flex:0 0 auto;flex-direction:row;gap:6px;padding:6px 11px;border-radius:14px;font-size:12.5px}",
     "html.hh .dock button i{font-size:18px}html.hh .dock i[data-3d] .i3d{width:20px;height:20px}",
     "html.hh .dock .bdg{position:static;margin-left:2px}",
@@ -32,6 +33,7 @@
     "html.hh .top{padding-top:8px}html.hh .rcol{gap:6px}",
     "html.hh .rbtn{width:38px;height:38px;border-radius:12px;font-size:17px}",
     "html.hh .brand:not(.open){padding:6px;border-radius:12px}",
+    "html.hh #qaBtn{width:38px;height:38px;border-radius:12px;font-size:21px;bottom:calc(var(--dockH,69px) + 5px)}",
     /* menu: full-height panel on the right */
     "html.hh .menu{top:8px!important;bottom:8px!important;right:56px!important;left:auto!important;margin:0!important;width:min(340px,calc(100% - 72px))!important;max-height:none!important;overflow:auto}",
     "html.hh .menu button{padding:9px 12px;font-size:14.5px}",
